@@ -63,41 +63,51 @@
   .dica { color: #52606d; margin: 4px 0 8px; }
   .fn { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .salvarlinha { min-height: 30px; padding: 2px 10px; font-size: 13px; }
+  .pergunta { border: 1px solid var(--borda); border-radius: 8px; padding: 16px; max-width: min(420px, 90vw); }
+  .pergunta p { margin: 0 0 12px; }
+  .pergunta input { width: 100%; margin-bottom: 12px; }
   .mudagrupo { width: auto; min-width: 0; font-size: 12px; padding: 2px; color: #52606d; }
   select { max-width: 100%; }
   @media (max-width: 700px) {
     nav button { padding: 4px 8px; font-size: 13px; }
     .barra > * { flex: 1 1 auto; min-width: 0; }
   }
-  /* Celular e Fold (fechado ou aberto): cada pessoa vira um cartão (manhã à esquerda, tarde à direita);
-     em telas mais largas os cartões ficam lado a lado */
+  /* Celular e Fold: lista compacta — uma linha por pessoa com NOME, MANHÃ e TARDE;
+     tocar no nome abre obra, atividade e observação daquela pessoa */
   @media (max-width: 1100px) {
-    .rolagem { max-height: none; overflow: visible; border: 0; background: none; }
-    #grade thead { display: block; position: static; }
-    #grade #gcab { display: none; } /* "#grade #id" para vencer a regra "#grade tr" dos cartões */
+    .rolagem { max-height: none; overflow: visible; }
+    #grade, #grade tbody, #grade thead { display: block; position: static; }
+    #grade tr { display: grid; grid-template-columns: minmax(0, 1fr) 6.6em 6.6em; gap: 2px 6px; align-items: center;
+                padding: 6px 8px; background: var(--lin); border-bottom: 1px solid var(--borda); }
+    #grade tr[hidden] { display: none; }
+    #grade tr.alt { background: #fff6d6; }
+    #grade #gcab { background: #e8edf2; font-size: 13px; }
+    #grade tbody td, #grade #gcab th { display: none; position: static; border: 0; padding: 0; white-space: normal; background: none; min-width: 0; }
+    #grade tbody td:nth-child(1), #grade #gcab th:nth-child(1) { display: block; grid-area: 1 / 1; font-weight: 700; font-size: 14px;
+      position: static; border-right: 0; } /* desfaz a 1ª coluna presa/borda da tabela do PC */
+    #grade tbody td:nth-child(1) { cursor: pointer; }
+    #grade tbody td:nth-child(1) .fn::before { content: "▸"; color: #52606d; }
+    #grade tbody tr.aberto td:nth-child(1) .fn::before { content: "▾"; }
+    #grade tbody .fn { justify-content: flex-start; gap: 4px; }
+    #grade tbody .fn .salvarlinha { margin-left: auto; }
+    #grade tbody td:nth-child(2) { display: block; grid-area: 2 / 1; font-size: 12px; color: #52606d; }
+    #grade tbody td:nth-child(5), #grade #gcab th:nth-child(5) { display: block; grid-area: 1 / 2 / 3 / 3; }
+    #grade tbody td:nth-child(8), #grade #gcab th:nth-child(8) { display: block; grid-area: 1 / 3 / 3 / 4; }
+    #grade td input, #grade td select { min-width: 0; min-height: 34px; font-size: 14px; padding: 2px 4px; }
+    /* linha aberta: detalhes em duas colunas (manhã à esquerda, tarde à direita) */
+    #grade tbody tr.aberto { grid-template-columns: 1fr 1fr; }
+    #grade tbody tr.aberto td:nth-child(1) { grid-area: 1 / 1 / 2 / 3; }
+    #grade tbody tr.aberto td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; }
+    #grade tbody tr.aberto td:nth-child(5) { grid-area: 3 / 1; }  #grade tbody tr.aberto td:nth-child(8)  { grid-area: 3 / 2; }
+    #grade tbody tr.aberto td:nth-child(6) { display: block; grid-area: 4 / 1; }  #grade tbody tr.aberto td:nth-child(9)  { display: block; grid-area: 4 / 2; }
+    #grade tbody tr.aberto td:nth-child(7) { display: block; grid-area: 5 / 1; }  #grade tbody tr.aberto td:nth-child(10) { display: block; grid-area: 5 / 2; }
+    #grade tbody tr.aberto td:nth-child(11) { display: block; grid-area: 6 / 1 / 7 / 3; }
+    #grade tbody tr.aberto td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 12px; color: #52606d; }
     #grade.fechado #gfil { display: none; }
     #grade #gfil { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; padding: 0; border: 0; background: none; }
     #gfil th { display: block; position: static; padding: 0; border: 0; background: none; }
     #gfil select { width: 100%; max-width: 100%; min-height: 40px; font-size: 16px; }
     #bfil { display: inline-block; }
-    #grade { display: block; }
-    #grade tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
-    #grade tr { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 4px 8px; padding: 10px;
-                background: var(--lin); border: 1px solid var(--borda); border-radius: 8px; }
-    #grade tr[hidden] { display: none; }
-    #grade tr.alt { background: #fff6d6; }
-    #grade td { display: block; position: static; border: 0; padding: 0; white-space: normal; background: none; min-width: 0; }
-    #grade td:nth-child(1) { grid-area: 1 / 1 / 2 / 3; font-weight: 700; border-right: 0; }
-    #grade td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; font-size: 13px; color: #52606d; }
-    #grade td:nth-child(3) { grid-area: 2 / 1 / 3 / 3; justify-self: end; font-size: 13px; color: #52606d; }
-    #grade td:nth-child(4) { display: none; } /* equipe: já tem o filtro no topo */
-    #grade td:nth-child(5) { grid-area: 3 / 1; }  #grade td:nth-child(8)  { grid-area: 3 / 2; }
-    #grade td:nth-child(6) { grid-area: 4 / 1; }  #grade td:nth-child(9)  { grid-area: 4 / 2; }
-    #grade td:nth-child(7) { grid-area: 5 / 1; }  #grade td:nth-child(10) { grid-area: 5 / 2; }
-    #grade td:nth-child(11) { grid-area: 6 / 1 / 7 / 3; }
-    #grade td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 12px; color: #52606d; }
-    #grade td input, #grade td select { min-width: 0; }
-    #grade td { background: none; }
     #rsaida table, #cadastros table, #historico table, #usuarios table { display: block; overflow-x: auto; max-width: 100%; }
   }
   @media (min-width: 600px) and (max-width: 1100px) { #grade #gfil { grid-template-columns: repeat(3, 1fr); } }
@@ -235,6 +245,22 @@ const hoje = new Date().toLocaleDateString("sv-SE");
 const br = iso => iso.split("-").reverse().join("/");
 const pct = x => (x * 100).toFixed(1).replace(".", ",") + "%";
 const aviso = (t, erro) => { $("#msg").textContent = t || ""; $("#msg").className = erro ? "erro" : ""; };
+// Confirmação/pergunta desenhada na própria página: confirm()/prompt() nativos são bloqueados
+// ou cancelados sozinhos em alguns navegadores embutidos, e a ação sumia sem aviso.
+function perguntar(msg, comSenha) {
+  return new Promise(ok => {
+    const campo = comSenha ? h("input", { type: "password", autocomplete: "new-password" }) : null;
+    const sim = h("button", { type: "button" }, comSenha ? "OK" : "Sim");
+    const nao = h("button", { type: "button", className: "sec" }, "Cancelar");
+    const d = h("dialog", { className: "pergunta" }, h("p", {}, msg), ...(campo ? [campo] : []), h("div", { className: "barra" }, sim, nao));
+    const fim = v => { d.close(); d.remove(); ok(v); };
+    sim.onclick = () => fim(comSenha ? campo.value : true);
+    nao.onclick = () => fim(comSenha ? "" : false);
+    d.oncancel = e => { e.preventDefault(); fim(comSenha ? "" : false); };
+    document.body.append(d); d.showModal(); (campo || sim).focus();
+  });
+}
+const confirmar = msg => perguntar(msg, false);
 
 // ---- sessão e API ----
 let token = localStorage.getItem("token") || "";
@@ -292,7 +318,7 @@ $("#fprimeiro").onsubmit = async e => {
   await receber(await api("criarAdmin", $("#puusuario").value, $("#pusenha").value));
 };
 $("#bsair").onclick = async () => {
-  if (sujo() && !confirm("Há alterações não salvas. Sair mesmo?")) return;
+  if (sujo() && !(await confirmar("Há alterações não salvas. Sair mesmo?"))) return;
   try { await api("sair"); } catch (e) { /* sem rede ou sessão já vencida: sai do mesmo jeito */ }
   localStorage.removeItem("token"); localStorage.removeItem("eu");
   linhas = []; tab.sujo = false; // sem aviso de "alterações não salvas" no reload
@@ -373,7 +399,9 @@ function criarLinha(r) {
   r._tr = h("tr", {}, ...COLUNAS.map(c => {
     if (c === "NOME") {
       r._btn = h("button", { type: "button", className: "salvarlinha", title: "Salvar só esta pessoa", onclick: () => salvarLinha(r) }, "Salvar");
-      return h("td", {}, h("span", { className: "fn" }, r.NOME || "", r._btn));
+      // na lista do celular, tocar no nome abre/fecha os detalhes (no PC a classe não muda nada)
+      return h("td", { onclick: e => { if (!e.target.closest("button")) r._tr.classList.toggle("aberto"); } },
+        h("span", { className: "fn" }, r.NOME || "", r._btn));
     }
     if (!CAMPOS.includes(c)) return h("td", {}, r[c] || "");
     const e = c === "MANHÃ" || c === "TARDE"
@@ -416,7 +444,7 @@ function filtrar() {
 }
 
 async function carregar() {
-  if (alteradas().length && !confirm("Há alterações não salvas. Descartar?")) return;
+  if (alteradas().length && !(await confirmar("Há alterações não salvas. Descartar?"))) return;
   const data = $("#data").value;
   if (!data) return aviso("Escolha a data.", true);
   aviso("Carregando...");
@@ -518,7 +546,7 @@ function celFuncao(funcao, grupoAtual) {
   sel.value = grupoAtual === "SEM GRUPO" ? "" : grupoAtual;
   sel.onchange = async () => {
     const novo = sel.value || "SEM GRUPO";
-    if (!confirm(`Mudar ${funcao} de ${grupoAtual} para ${novo}?\nVale para todas as pessoas com essa função, inclusive nos dias passados.`)) {
+    if (!(await confirmar(`Mudar ${funcao} de ${grupoAtual} para ${novo}? Vale para todas as pessoas com essa função, inclusive nos dias passados.`))) {
       sel.value = grupoAtual === "SEM GRUPO" ? "" : grupoAtual;
       return;
     }
@@ -578,7 +606,7 @@ let tab = { nome: "", cab: [], linhas: [], sujo: false };
 
 async function abrirTabela() {
   const nome = $("#ctab").value;
-  if (tab.sujo && !confirm("Há alterações não salvas. Descartar?")) { $("#ctab").value = tab.nome; return; }
+  if (tab.sujo && !(await confirmar("Há alterações não salvas. Descartar?"))) { $("#ctab").value = tab.nome; return; }
   const t = await api("getTabela", nome);
   tab = { nome, cab: t.cabecalho, linhas: t.linhas, sujo: false };
   $("#cdica").textContent = nome === "Pessoas" ? "Para quem saiu, marque ATIVO = NÃO (o histórico continua)." : "";
@@ -607,7 +635,7 @@ function desenharTabela() {
     return h("td", {}, e);
   }), h("td", {}, tab.nome === "Pessoas" && !l._novo ? "" : h("button", {
     className: "sec", textContent: "Remover",
-    onclick: () => { if (confirm("Remover esta linha?")) { tab.linhas.splice(tab.linhas.indexOf(l), 1); tab.sujo = true; desenharTabela(); } },
+    onclick: async () => { if (await confirmar("Remover esta linha?")) { tab.linhas.splice(tab.linhas.indexOf(l), 1); tab.sujo = true; desenharTabela(); } },
   })))));
 }
 
@@ -656,8 +684,8 @@ async function listarUsuarios() {
     p.value = u.perfil;
     p.onchange = () => acaoUsuario(u.usuario, p.value, u.ativo, "", "Perfil de " + u.usuario + " alterado.");
     const alterna = h("button", { className: "sec", onclick: () => acaoUsuario(u.usuario, u.perfil, !u.ativo, "", u.usuario + (u.ativo ? " desativado." : " ativado.")) }, u.ativo ? "Desativar" : "Ativar");
-    const redefine = h("button", { className: "sec", onclick: () => {
-      const s = prompt("Nova senha para " + u.usuario + " (6 a 100 caracteres):");
+    const redefine = h("button", { className: "sec", onclick: async () => {
+      const s = await perguntar("Nova senha para " + u.usuario + " (6 a 100 caracteres):", true);
       if (s) acaoUsuario(u.usuario, u.perfil, u.ativo, s, "Senha de " + u.usuario + " redefinida.");
     } }, "Redefinir senha");
     return h("tr", {}, h("td", {}, u.usuario), h("td", {}, p), h("td", {}, u.ativo ? "SIM" : "NÃO"), h("td", {}, alterna, " ", redefine));
