@@ -6,7 +6,8 @@
 <title>Apontamento Diário</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d8a">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
   :root { --cor: #2f5d8a; --borda: #d0d7de; --fundo: #f4f6f8; }
@@ -14,7 +15,9 @@
   body { margin: 0; font: 15px system-ui, sans-serif; background: var(--fundo); color: #1f2933; }
   [hidden] { display: none !important; }
   header { background: var(--cor); color: #fff; padding: 8px 12px; position: sticky; top: 0; z-index: 10; }
-  header h1 { margin: 0 0 6px; font-size: 18px; }
+  header h1 { margin: 0 0 6px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  header h1 img { height: 28px; }
+  .logo { display: block; height: 96px; margin: 16px auto 0; }
   .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .topo > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   header .sec { min-height: 32px; font-size: 13px; padding: 2px 8px; }
@@ -34,9 +37,22 @@
   table { border-collapse: separate; border-spacing: 0; width: 100%; }
   th, td { border-bottom: 1px solid var(--borda); padding: 3px 6px; white-space: nowrap; text-align: left; background: #fff; }
   th { position: sticky; top: 0; background: #e8edf2; z-index: 2; }
-  #grade td:first-child, #grade th:first-child { position: sticky; left: 0; z-index: 1; border-right: 2px solid var(--borda); }
+  /* grade: o cabeçalho inteiro (títulos + filtros) é que fica fixo; só a 1ª coluna prende também à esquerda */
+  #grade thead { position: sticky; top: 0; z-index: 2; }
+  #grade th { position: static; }
+  #grade { --lin: #fff; }
+  #grade.fds { --lin: #ddd; }
+  #grade td { background: var(--lin); }
+  #gfil th { padding: 2px 4px; }
+  #gfil select { min-width: 0; min-height: 30px; font-size: 13px; max-width: 16em; }
+  #bfil { display: none; }
+  .legenda { display: flex; gap: 4px; overflow-x: auto; white-space: nowrap; margin-bottom: 8px; }
+  .legenda:empty { display: none; }
+  .legenda span { padding: 2px 8px; border-radius: 10px; font-size: 12px; border: 1px solid #0003; }
+  td select option { background: #fff; color: #1f2933; }
+  #grade td:first-child, #grade th:first-child { position: sticky; left: 0; top: auto; z-index: 1; border-right: 2px solid var(--borda); }
   #grade th:first-child { z-index: 3; }
-  tr.alt td { background: #fff6d6; }
+  #grade tr.alt td { background: #fff6d6; }
   td input, td select { min-width: 9em; width: 100%; min-height: 36px; font-size: 16px; }
   .cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .card { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 10px 16px; min-width: 150px; }
@@ -57,11 +73,17 @@
      em telas mais largas os cartões ficam lado a lado */
   @media (max-width: 1100px) {
     .rolagem { max-height: none; overflow: visible; border: 0; background: none; }
-    #grade thead { display: none; }
+    #grade thead { display: block; position: static; }
+    #grade #gcab { display: none; } /* "#grade #id" para vencer a regra "#grade tr" dos cartões */
+    #grade.fechado #gfil { display: none; }
+    #grade #gfil { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; padding: 0; border: 0; background: none; }
+    #gfil th { display: block; position: static; padding: 0; border: 0; background: none; }
+    #gfil select { width: 100%; max-width: 100%; min-height: 40px; font-size: 16px; }
+    #bfil { display: inline-block; }
     #grade { display: block; }
     #grade tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
     #grade tr { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 4px 8px; padding: 10px;
-                background: #fff; border: 1px solid var(--borda); border-radius: 8px; }
+                background: var(--lin); border: 1px solid var(--borda); border-radius: 8px; }
     #grade tr[hidden] { display: none; }
     #grade tr.alt { background: #fff6d6; }
     #grade td { display: block; position: static; border: 0; padding: 0; white-space: normal; background: none; min-width: 0; }
@@ -75,10 +97,13 @@
     #grade td:nth-child(11) { grid-area: 6 / 1 / 7 / 3; }
     #grade td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 12px; color: #52606d; }
     #grade td input, #grade td select { min-width: 0; }
+    #grade td { background: none; }
     #rsaida table, #cadastros table, #historico table, #usuarios table { display: block; overflow-x: auto; max-width: 100%; }
   }
+  @media (min-width: 600px) and (max-width: 1100px) { #grade #gfil { grid-template-columns: repeat(3, 1fr); } }
   @media print {
-    header, .barra, #msg, .mudagrupo { display: none; }
+    header, .barra, #msg, .mudagrupo, #gfil, .legenda { display: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { background: #fff; }
     th { position: static; }
   }
@@ -87,7 +112,7 @@
 <body>
 <header>
   <div class="topo">
-    <h1>Apontamento Diário</h1>
+    <h1><img src="icon-192.png" alt="">Apontamento Diário</h1>
     <div>
       <button class="sec" id="binstalar" hidden>Instalar app</button>
       <span id="usr" hidden>
@@ -108,6 +133,7 @@
 <div id="msg" role="status"></div>
 
 <main id="login">
+  <img class="logo" src="icon-192.png" alt="">
   <form class="form" id="flogin">
     <label>Usuário <input id="lusuario" autocomplete="username" autocapitalize="none" required></label>
     <label>Senha <input id="lsenha" type="password" autocomplete="current-password" required></label>
@@ -127,8 +153,10 @@
   <div class="barra">
     <input type="date" id="data">
     <button id="bcarregar">Carregar</button>
-    <select id="fequipe"></select>
     <input type="search" id="fbusca" placeholder="Buscar nome">
+    <button class="sec" id="bfil" aria-expanded="false"></button>
+    <button class="sec" id="blimpar">Limpar filtros</button>
+    <span id="ncont"></span>
   </div>
   <div class="barra">
     <button class="sec" id="bant">Copiar dia anterior</button>
@@ -137,8 +165,9 @@
     <button id="bsalvar">Salvar tudo</button>
     <span id="nalt"></span>
   </div>
-  <div class="rolagem"><table id="grade">
-    <thead><tr id="gcab"></tr></thead><tbody id="gcorpo"></tbody>
+  <div class="legenda" id="legenda"></div>
+  <div class="rolagem"><table id="grade" class="fechado">
+    <thead><tr id="gcab"></tr><tr id="gfil"></tr></thead><tbody id="gcorpo"></tbody>
   </table></div>
   <datalist id="obras"></datalist>
 </section>
@@ -284,7 +313,7 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); convite = e; 
 $("#binstalar").onclick = async () => { convite.prompt(); await convite.userChoice; convite = null; $("#binstalar").hidden = true; };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
-let cad;
+let cad, cores = {}; // cores: situação -> #RRGGBB (só as válidas)
 const valores = col => cad.listas.map(l => l[col]).filter(Boolean);
 function opts(sel, itens) {
   const v = sel.value;
@@ -296,7 +325,18 @@ function preencher() {
   opts($("#rfuncao"), ["TODAS", ...cad.funcoes.map(f => f["FUNÇÃO"])]);
   opts($("#rtc"), ["TODOS", ...valores("TC")]);
   opts($("#hnome"), cad.pessoas.map(p => p.NOME).filter(Boolean).sort());
+  cores = {};
+  cad.situacoes.forEach(s => { if (/^#[0-9a-fA-F]{6}$/.test(s.COR)) cores[s["SITUAÇÃO"]] = s.COR; });
+  $("#legenda").replaceChildren(...Object.keys(cores).map(n => { const e = h("span", {}, n); pintar(e, n); return e; }));
+  linhas.forEach(sync);
 }
+// Fundo da cor da situação (texto branco se escuro); sem cor, volta ao fundo base.
+function pintar(el, sit, base = "") {
+  const c = cores[sit];
+  el.style.background = c || base;
+  el.style.color = c ? (0.299 * parseInt(c.slice(1, 3), 16) + 0.587 * parseInt(c.slice(3, 5), 16) + 0.114 * parseInt(c.slice(5), 16) < 140 ? "#fff" : "#1f2933") : "";
+}
+const fimDeSemana = iso => [0, 6].includes(new Date(iso + "T12:00:00").getDay());
 const sujo = () => alteradas().length > 0 || tab.sujo;
 addEventListener("beforeunload", e => { if (sujo()) { e.preventDefault(); e.returnValue = ""; } });
 
@@ -321,6 +361,7 @@ function sync(r) {
     const e = r._el[c], v = r[c] || "";
     if (e.tagName === "SELECT" && ![...e.options].some(o => o.value === v)) e.append(h("option", { value: v }, v));
     e.value = v;
+    if (e.tagName === "SELECT") pintar(e, v);
   });
   r._tr.classList.toggle("alt", snap(r) !== r._orig);
   r._btn.hidden = snap(r) === r._orig || r._salvando;
@@ -348,9 +389,30 @@ function criarLinha(r) {
   return r._tr;
 }
 
+const VAZIO = "\u0001"; // valor do filtro "(vazio)"
+const FIL = {}; // coluna -> select de filtro
+const val = (r, c) => String(r[c] ?? "");
+const mq = matchMedia("(max-width: 1100px)");
+function opcoesFiltro(c) {
+  const s = FIL[c], v = s.value, vals = [...new Set(linhas.map(r => val(r, c)))];
+  const it = [["", mq.matches ? c + ": todos" : "Todos"], ...vals.filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR")).map(x => [x, x])];
+  if (vals.includes("")) it.push([VAZIO, "(vazio)"]);
+  if (v && !it.some(i => i[0] === v)) it.push([v, v === VAZIO ? "(vazio)" : v]); // mantém a seleção mesmo se as edições a esvaziaram
+  s.replaceChildren(...it.map(([x, t]) => h("option", { value: x }, t)));
+  s.value = v;
+}
+mq.onchange = () => COLUNAS.forEach(opcoesFiltro);
+
+// Só esconde linhas; edições e "Salvar tudo" continuam valendo para as ocultas.
 function filtrar() {
-  const eq = $("#fequipe").value, q = $("#fbusca").value.toLowerCase();
-  linhas.forEach(r => r._tr.hidden = (eq && r.EQUIPE !== eq) || !String(r.NOME).toLowerCase().includes(q));
+  const q = $("#fbusca").value.toLowerCase(), ativos = COLUNAS.filter(c => FIL[c].value);
+  let n = 0;
+  linhas.forEach(r => {
+    const ok = val(r, "NOME").toLowerCase().includes(q) && ativos.every(c => FIL[c].value === VAZIO ? val(r, c) === "" : val(r, c) === FIL[c].value);
+    r._tr.hidden = !ok; n += ok;
+  });
+  $("#ncont").textContent = n + " de " + linhas.length + " pessoas";
+  $("#bfil").textContent = "Filtros (" + ativos.length + " ativos)";
 }
 
 async function carregar() {
@@ -368,9 +430,8 @@ async function carregar() {
   }).concat(dia.filter(l => !nomes.has(l.NOME))); // inativos que já têm apontamento no dia
   linhas.forEach(r => r._orig = snap(r));
   dataCarregada = data;
-  const eqs = [...new Set(linhas.map(r => r.EQUIPE).filter(Boolean))].sort();
-  opts($("#fequipe"), ["", ...eqs]);
-  $("#fequipe").options[0].textContent = "Todas as equipes";
+  COLUNAS.forEach(opcoesFiltro);
+  $("#grade").classList.toggle("fds", fimDeSemana(data));
   $("#gcorpo").replaceChildren(...linhas.map(criarLinha));
   linhas.forEach(sync);
   filtrar();
@@ -435,8 +496,16 @@ $("#bant").onclick = copiarAnterior;
 $("#bmt").onclick = manhaTarde;
 $("#bpres").onclick = marcarPresente;
 $("#bsalvar").onclick = salvar;
-$("#fequipe").onchange = $("#fbusca").oninput = filtrar;
+$("#fbusca").oninput = filtrar;
+$("#blimpar").onclick = () => { $("#fbusca").value = ""; COLUNAS.forEach(c => FIL[c].value = ""); filtrar(); };
+$("#bfil").onclick = () => $("#bfil").setAttribute("aria-expanded", $("#grade").classList.toggle("fechado") ? "false" : "true");
 $("#gcab").replaceChildren(...COLUNAS.map(c => h("th", {}, c)));
+$("#gfil").replaceChildren(...COLUNAS.map(c => {
+  const s = FIL[c] = h("select", { title: "Filtrar " + c, onchange: filtrar, onfocus: () => opcoesFiltro(c) });
+  return h("th", {}, s);
+}));
+COLUNAS.forEach(opcoesFiltro);
+filtrar();
 
 // ---- RESUMO ----
 const linhaTab = (tag, cels) => h("tr", {}, ...cels.map(c => c instanceof Node ? h(tag, {}, c) : h(tag, { colSpan: Array.isArray(c) ? c[1] : 1 }, String(Array.isArray(c) ? c[0] : c))));
@@ -516,9 +585,20 @@ async function abrirTabela() {
   desenharTabela();
 }
 
+// COR: seletor de cor + "×" para ficar sem cor (valor vazio).
+function celCor(l, c) {
+  const e = h("input", { type: "color", value: /^#[0-9a-fA-F]{6}$/.test(l[c]) ? l[c] : "#ffffff" });
+  const marca = () => e.style.opacity = l[c] ? 1 : 0.3;
+  e.oninput = () => { l[c] = e.value; tab.sujo = true; marca(); };
+  marca();
+  return h("span", { className: "fn" }, e, h("button", { type: "button", className: "sec", title: "Sem cor", textContent: "×",
+    onclick: () => { l[c] = ""; e.value = "#ffffff"; tab.sujo = true; marca(); } }));
+}
+
 function desenharTabela() {
   $("#ccab").replaceChildren(...tab.cab.map(c => h("th", {}, c)), h("th", {}));
   $("#ccorpo").replaceChildren(...tab.linhas.map(l => h("tr", {}, ...tab.cab.map(c => {
+    if (tab.nome === "Situações" && c === "COR") return h("td", {}, celCor(l, c));
     const o = OPC[tab.nome + "." + c];
     const e = o ? h("select", {}, ...["", ...o()].map(x => h("option", { value: x }, x))) : h("input", { type: "text" });
     if (o && ![...e.options].some(x => x.value === (l[c] || ""))) e.append(h("option", { value: l[c] }, l[c]));
@@ -556,7 +636,11 @@ $("#bhist").onclick = async () => {
   if (!$("#hmes").value) return aviso("Escolha o mês.", true);
   aviso("Buscando...");
   const l = await api("getHistorico", $("#hnome").value, $("#hmes").value);
-  $("#hcorpo").replaceChildren(...l.map(r => h("tr", {}, ...HCOLS.map(c => h("td", {}, c === "DATA" ? br(r.DATA) : r[c] || "")))));
+  $("#hcorpo").replaceChildren(...l.map(r => h("tr", {}, ...HCOLS.map(c => {
+    const td = h("td", {}, c === "DATA" ? br(r.DATA) : r[c] || "");
+    pintar(td, c === "MANHÃ" || c === "TARDE" ? r[c] : "", fimDeSemana(r.DATA) ? "#ddd" : "");
+    return td;
+  }))));
   aviso(l.length + " dia(s) com apontamento.");
 };
 
