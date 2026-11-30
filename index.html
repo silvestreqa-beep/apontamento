@@ -573,6 +573,7 @@ async function resumo() {
   const tcs = Object.keys(r.porTC).filter(k => k !== "TOTAL");
   const card = (t, v) => h("div", { className: "card" }, t, h("b", {}, v));
   const linhaTC = (n, o) => [n, o.total, o.presente, o.falta, o.atestado, o.feriasAfast, pct(o.pct)];
+  const linhaDireta = (n, o) => [n, o.total, o.presente, o.falta, pct(o.total ? o.presente / o.total : 0)];
   const blocos = r.grupos.map(g => {
     const soma = tc => { const s = [0, 0, 0]; g.linhas.forEach(l => { const c = l.porTC[tc]; if (c) { s[0] += c.total; s[1] += c.presente; s[2] += c.falta; } }); return s; };
     const cels = l => [...tcs.flatMap(tc => { const c = l.porTC[tc] || {}; return [c.total || 0, c.presente || 0, c.falta || 0]; }), l.total, l.presente, l.falta];
@@ -589,6 +590,9 @@ async function resumo() {
       card("Atestados/Afast.", r.cards.atestadosAfast), card("Taxa de presença", pct(r.cards.taxa))),
     tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "ATESTADO", "FÉRIAS/AFAST.", "% PRESENÇA"]],
       tcs.map(t => linhaTC(t, r.porTC[t])), linhaTC("TOTAL GERAL", r.porTC.TOTAL)),
+    h("h3", {}, "EQUIPE DIRETA TOTAL (CLT + DIARISTAS + TERCEIRIZADOS)"),
+    tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "% PRESENÇA"]],
+      tcs.filter(t => r.direta.porTC[t]).map(t => linhaDireta(t, r.direta.porTC[t])), linhaDireta("TOTAL", r.direta)),
     ...blocos.flat());
   aviso("");
 }
