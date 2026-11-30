@@ -58,10 +58,24 @@
   #grade th:first-child { z-index: 3; }
   #grade tr.alt td { background: #fff6d6; }
   td input, td select { min-width: 9em; width: 100%; min-height: 36px; font-size: 16px; }
-  .cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; position: relative; }
   .card { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 10px 16px; min-width: 150px; }
   .card b { display: block; font-size: 26px; }
   .card small { display: block; max-width: 16em; font-size: 12px; color: #52606d; }
+  /* cartão Ausências: painel com os nomes abre no hover, no foco (teclado) e no toque (.toggled) */
+  .card.comlista { position: relative; cursor: pointer; }
+  .card.comlista small.ver { color: var(--cor); }
+  .painelaus { display: none; position: absolute; top: 100%; left: 0; z-index: 20; width: min(360px, calc(100vw - 24px)); max-height: 60vh; overflow: auto;
+    background: #fff; border: 1px solid var(--borda); border-radius: 8px; box-shadow: 0 6px 20px #0004; padding: 8px 12px; font-size: 13px; cursor: default; }
+  .card.comlista:hover .painelaus, .card.comlista:focus-within .painelaus, .card.comlista.toggled .painelaus { display: block; }
+  .painelaus div { padding: 2px 0; }
+  .painelaus span { padding: 0 6px; border-radius: 8px; border: 1px solid #0003; }
+  /* aviso flutuante reutilizável (flutuar()) */
+  #flutuante { position: fixed; right: 12px; bottom: 12px; z-index: 30; max-width: 380px; display: flex; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid var(--borda); border-left: 4px solid #d97706; border-radius: 8px; box-shadow: 0 6px 20px #0004; padding: 10px 12px; }
+  #flutuante:empty { display: none; }
+  #flutuante div { flex: 1; }
+  #flutuante small { display: block; color: #52606d; }
   #rsaida table { width: auto; margin-bottom: 12px; }
   #rsaida td + td, #rsaida th + th { text-align: right; }
   tfoot td { font-weight: 700; background: #e8edf2; }
@@ -76,6 +90,9 @@
   @media (max-width: 700px) {
     nav button { padding: 4px 8px; font-size: 13px; }
     .barra > * { flex: 1 1 auto; min-width: 0; }
+    .card.comlista { position: static; } /* o painel se ancora em .cards e ocupa a largura da tela */
+    .painelaus { left: 0; right: 0; width: auto; }
+    #flutuante { left: 12px; right: 12px; max-width: none; }
   }
   /* Celular e Fold: lista compacta — uma linha por pessoa com NOME, MANHÃ e TARDE;
      tocar no nome abre obra, atividade e observação daquela pessoa */
@@ -117,7 +134,7 @@
   }
   @media (min-width: 600px) and (max-width: 1100px) { #grade #gfil { grid-template-columns: repeat(3, 1fr); } }
   @media print {
-    header, .barra, #msg, .mudagrupo, #gfil, .legenda { display: none; }
+    header, .barra, #msg, .mudagrupo, #gfil, .legenda, #flutuante, .painelaus, small.ver { display: none !important; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { background: #fff; }
     th { position: static; }
@@ -146,6 +163,7 @@
   </nav>
 </header>
 <div id="msg" role="status"></div>
+<div id="flutuante" role="status" aria-live="polite"></div>
 
 <main id="login">
   <img class="logo" src="icon-192.png" alt="">
@@ -274,6 +292,20 @@ function perguntar(msg, comSenha) {
   });
 }
 const confirmar = msg => perguntar(msg, false);
+
+// Aviso flutuante: um só por vez (o novo substitui o anterior), some sozinho; rotulo+fn = botão de ação opcional.
+let tempoFlutuante;
+function flutuar(texto, detalhe, rotulo, fn, ms = 15000) {
+  const fechar = () => { clearTimeout(tempoFlutuante); $("#flutuante").replaceChildren(); };
+  clearTimeout(tempoFlutuante);
+  $("#flutuante").replaceChildren(
+    h("div", {}, h("b", {}, texto), ...(detalhe ? [h("small", {}, detalhe)] : [])),
+    ...(rotulo ? [h("button", { type: "button", onclick: () => { fechar(); fn(); } }, rotulo)] : []),
+    h("button", { type: "button", className: "sec", title: "Fechar", "aria-label": "Fechar", onclick: fechar }, "×"));
+  tempoFlutuante = setTimeout(fechar, ms);
+}
+// Fecha o painel de ausências aberto por toque quando se toca fora dele.
+document.addEventListener("click", e => document.querySelectorAll(".card.toggled").forEach(c => c.contains(e.target) || c.classList.remove("toggled")));
 
 // ---- sessão e API ----
 let token = localStorage.getItem("token") || "";
@@ -479,6 +511,23 @@ async function carregar() {
   linhas.forEach(sync);
   filtrar();
   aviso("");
+  avisarSemApont();
+}
+
+// Leva à lista só com quem está sem apontamento no turno (carrega a data antes, se vier de outra aba).
+async function verSemApont(data, col) {
+  mostrar("apontamento");
+  if (data !== dataCarregada) { $("#data").value = data; await carregar(); if (dataCarregada !== data) return; }
+  $("#blimpar").click();
+  opcoesFiltro(col); FIL[col].value = VAZIO; filtrar();
+  $("#grade").scrollIntoView();
+}
+// Conta entre todas as linhas carregadas (não só as visíveis) quem está sem manhã e/ou sem tarde.
+function avisarSemApont() {
+  const sm = linhas.filter(r => !r["MANHÃ"]).length, st = linhas.filter(r => !r["TARDE"]).length;
+  const algum = linhas.filter(r => !r["MANHÃ"] || !r["TARDE"]).length, d = br(dataCarregada);
+  if (!algum) return flutuar("✓ Todos apontados em " + d, "", "", null, 4000);
+  flutuar(`⚠ ${algum} pessoa(s) sem apontamento em ${d}`, `manhã: ${sm} · tarde: ${st}`, "Ver", () => verSemApont(dataCarregada, sm ? "MANHÃ" : "TARDE"));
 }
 
 async function copiarAnterior() {
@@ -521,6 +570,7 @@ async function salvarLinha(r) {
     aviso(r.NOME + " salvo.");
   } catch (e) { /* api() já mostrou o erro; a linha continua pendente */ }
   r._salvando = false; sync(r);
+  avisarSemApont();
 }
 
 async function salvar() {
@@ -589,7 +639,8 @@ async function resumo() {
   const r = await api("getResumo", $("#rdata").value, { turno: $("#rturno").value, funcao: $("#rfuncao").value, tc: $("#rtc").value });
   const tcs = Object.keys(r.porTC).filter(k => k !== "TOTAL");
   const card = (t, v, det) => h("div", { className: "card" }, t, h("b", {}, String(v)), ...(det ? [h("small", {}, det)] : []));
-  const aus = r.cards.ausencias, dir = r.cards.direta;
+  const aus = r.cards.ausencias, dir = r.cards.direta, sem = r.semApontamento || [];
+  const dataR = $("#rdata").value, turnoR = $("#rturno").value;
   const motivos = Object.entries(aus.porMotivo).sort((a, b) => b[1] - a[1]).map(([m, n]) => n + " " + m.toLowerCase()).join(" · ");
   // total = presente + falta + atestado + férias/afast. + outras ausências (a linha fecha)
   const linhaTC = (n, o) => [n, o.total, o.presente, o.falta, o.atestado, o.feriasAfast, o.outros || 0, pct(o.pct)];
@@ -602,17 +653,27 @@ async function resumo() {
       g.linhas.map(l => [admin() && [...GRUPOS_FUNCAO, "SEM GRUPO"].includes(g.nome) && l.funcao !== "(sem função)" ? celFuncao(l.funcao, g.nome) : l.funcao, ...cels(l)]),
       ["TOTAL DO GRUPO", ...tcs.flatMap(soma), g.total, g.presente, g.falta])];
   });
+  const cartaoAus = card("Ausências", aus.total, motivos || "nenhuma");
+  if (aus.pessoas.length) {
+    cartaoAus.classList.add("comlista"); cartaoAus.tabIndex = 0;
+    cartaoAus.onclick = () => { if (!cartaoAus.classList.toggle("toggled")) cartaoAus.blur(); };
+    cartaoAus.append(h("small", { className: "ver" }, "ver nomes ▾"), h("div", { className: "painelaus" },
+      ...aus.pessoas.map(p => { const m = h("span", {}, p.motivo); pintar(m, p.motivo); return h("div", {}, p.nome + " — ", m); })));
+  }
   $("#rsaida").replaceChildren(
-    h("p", {}, `${br($("#rdata").value)} - ${$("#rturno").value}`),
+    h("p", {}, `${br(dataR)} - ${turnoR}`),
     h("div", { className: "cards" },
       card("Efetivo Total", r.cards.presentes),
       card("Equipe direta", dir.total, dir.presente + " presentes · CLT + diaristas + terceirizados"),
-      card("Ausências", aus.total, motivos || "nenhuma"),
+      cartaoAus,
       card("Taxa de presença", pct(r.cards.taxa))),
     tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "ATESTADO", "FÉRIAS/AFAST.", "OUTRAS AUS.", "% PRESENÇA"]],
       tcs.map(t => linhaTC(t, r.porTC[t])), linhaTC("TOTAL GERAL", r.porTC.TOTAL)),
-    ...blocos.flat());
+    ...blocos.flat(),
+    ...(sem.length ? [h("details", {}, h("summary", {}, `Sem apontamento (${sem.length})`),
+      h("ul", {}, ...sem.map(p => h("li", {}, p.nome + (p.funcao ? " — " + p.funcao : "")))))] : []));
   aviso("");
+  if (sem.length) flutuar(`⚠ ${sem.length} pessoa(s) sem apontamento (${turnoR}) em ${br(dataR)}`, "", "Ver", () => verSemApont(dataR, turnoR));
 }
 $("#batualizar").onclick = resumo;
 
