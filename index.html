@@ -642,8 +642,9 @@ async function resumo() {
   const aus = r.cards.ausencias, dir = r.cards.direta, sem = r.semApontamento || [];
   const dataR = $("#rdata").value, turnoR = $("#rturno").value;
   const motivos = Object.entries(aus.porMotivo).sort((a, b) => b[1] - a[1]).map(([m, n]) => n + " " + m.toLowerCase()).join(" · ");
-  // total = presente + falta + atestado + férias/afast. + outras ausências (a linha fecha)
-  const linhaTC = (n, o) => [n, o.total, o.presente, o.falta, o.atestado, o.feriasAfast, o.outros || 0, pct(o.pct)];
+  // total = efetivo disponível = presente + falta + atestado + outras ausências; férias/afast. ficam fora (à parte)
+  const linhaTC = (n, o) => [n, o.total, o.presente, o.falta, o.atestado, o.outros || 0, o.feriasAfast, pct(o.pct)];
+  const detAus = aus.total ? `${aus.naTaxa || 0} afeta(m) a taxa · ${aus.fora || 0} fora (férias/afast.)` + (motivos ? " — " + motivos : "") : "nenhuma";
   const blocos = r.grupos.map(g => {
     const soma = tc => { const s = [0, 0, 0]; g.linhas.forEach(l => { const c = l.porTC[tc]; if (c) { s[0] += c.total; s[1] += c.presente; s[2] += c.falta; } }); return s; };
     const cels = l => [...tcs.flatMap(tc => { const c = l.porTC[tc] || {}; return [c.total || 0, c.presente || 0, c.falta || 0]; }), l.total, l.presente, l.falta];
@@ -653,12 +654,13 @@ async function resumo() {
       g.linhas.map(l => [admin() && [...GRUPOS_FUNCAO, "SEM GRUPO"].includes(g.nome) && l.funcao !== "(sem função)" ? celFuncao(l.funcao, g.nome) : l.funcao, ...cels(l)]),
       ["TOTAL DO GRUPO", ...tcs.flatMap(soma), g.total, g.presente, g.falta])];
   });
-  const cartaoAus = card("Ausências", aus.total, motivos || "nenhuma");
+  const cartaoAus = card("Ausências", aus.total, detAus);
   if (aus.pessoas.length) {
     cartaoAus.classList.add("comlista"); cartaoAus.tabIndex = 0;
     cartaoAus.onclick = () => { if (!cartaoAus.classList.toggle("toggled")) cartaoAus.blur(); };
     cartaoAus.append(h("small", { className: "ver" }, "ver nomes ▾"), h("div", { className: "painelaus" },
-      ...aus.pessoas.map(p => { const m = h("span", {}, p.motivo); pintar(m, p.motivo); return h("div", {}, p.nome + " — ", m); })));
+      ...aus.pessoas.map(p => { const m = h("span", {}, p.motivo); pintar(m, p.motivo);
+        return h("div", {}, p.nome + " — ", m, p.foraDaTaxa ? h("small", {}, " (fora da taxa)") : ""); })));
   }
   $("#rsaida").replaceChildren(
     h("p", {}, `${br(dataR)} - ${turnoR}`),
@@ -666,8 +668,8 @@ async function resumo() {
       card("Efetivo Total", r.cards.presentes),
       card("Equipe direta", dir.total, dir.presente + " presentes · CLT + diaristas + terceirizados"),
       cartaoAus,
-      card("Taxa de presença", pct(r.cards.taxa))),
-    tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "ATESTADO", "FÉRIAS/AFAST.", "OUTRAS AUS.", "% PRESENÇA"]],
+      card("Taxa de presença", pct(r.cards.taxa), `${r.cards.presentes} de ${r.porTC.TOTAL.total} disponíveis (férias/afast. não entram)`)),
+    tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "ATESTADO", "OUTRAS AUS.", "FÉRIAS/AFAST. (fora)", "% PRESENÇA"]],
       tcs.map(t => linhaTC(t, r.porTC[t])), linhaTC("TOTAL GERAL", r.porTC.TOTAL)),
     ...blocos.flat(),
     ...(sem.length ? [h("details", {}, h("summary", {}, `Sem apontamento (${sem.length})`),
