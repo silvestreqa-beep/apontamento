@@ -85,6 +85,7 @@
   .pergunta { border: 1px solid var(--borda); border-radius: 8px; padding: 16px; max-width: min(420px, 90vw); }
   .pergunta p { margin: 0 0 12px; }
   .pergunta input { width: 100%; margin-bottom: 12px; }
+  .linkcampo { flex: 1 1 16em; min-width: 0; }
   .mudagrupo { width: auto; min-width: 0; font-size: 12px; padding: 2px; color: #52606d; }
   select { max-width: 100%; }
   @media (max-width: 700px) {
@@ -179,6 +180,13 @@
     <label>Confirmar senha <input id="puconf" type="password" autocomplete="new-password" required></label>
     <button>Criar administrador</button>
   </form>
+  <form class="form" id="fconta" hidden>
+    <b>Criar sua conta</b>
+    <label>Usuário <input id="nuusuario" autocomplete="username" autocapitalize="none" required></label>
+    <label>Senha (mínimo 6 caracteres) <input id="nusenha" type="password" autocomplete="new-password" required></label>
+    <label>Confirmar senha <input id="nuconf" type="password" autocomplete="new-password" required></label>
+    <button>Criar conta</button>
+  </form>
 </main>
 
 <div id="app" hidden>
@@ -191,7 +199,7 @@
     <button class="sec" id="blimpar">Limpar filtros</button>
     <span id="ncont"></span>
   </div>
-  <div class="barra">
+  <div class="barra" data-escrita>
     <button class="sec" id="bant">Copiar dia anterior</button>
     <button class="sec" id="bmt">Manhã → Tarde</button>
     <button class="sec" id="bpres">Marcar todos PRESENTE</button>
@@ -235,11 +243,13 @@
     <button id="bhist">Buscar</button>
   </div>
   <div class="rolagem"><table><thead><tr id="hcab"></tr></thead><tbody id="hcorpo"></tbody></table></div>
-  <h3>Exportar para Excel</h3>
-  <div class="barra">
-    <label>De <input type="date" id="xde"></label>
-    <label>Até <input type="date" id="xate"></label>
-    <button id="bxlsx">Baixar Excel</button>
+  <div data-escrita>
+    <h3>Exportar para Excel</h3>
+    <div class="barra">
+      <label>De <input type="date" id="xde"></label>
+      <label>Até <input type="date" id="xate"></label>
+      <button id="bxlsx">Baixar Excel</button>
+    </div>
   </div>
 </section>
 
@@ -253,6 +263,28 @@
   <div class="rolagem"><table>
     <thead><tr><th>USUÁRIO</th><th>PERFIL</th><th>ATIVO</th><th></th></tr></thead><tbody id="ucorpo"></tbody>
   </table></div>
+  <h3>Convidar</h3>
+  <div class="barra">
+    <select id="ivperfil"><option>APONTADOR</option><option>ADMIN</option></select>
+    <button id="ivgerar">Gerar link de convite</button>
+  </div>
+  <div class="barra" id="ivcaixa" hidden>
+    <input class="linkcampo" id="ivlink" readonly aria-label="Link de convite">
+    <button class="sec" data-copiar="#ivlink">Copiar</button>
+    <button class="sec" data-zap="#ivlink" data-msg="Link para criar sua conta no Apontamento Diário: ">Enviar pelo WhatsApp</button>
+  </div>
+  <p class="dica">Vale uma vez, por 7 dias.</p>
+  <h3>Link para visitantes (somente leitura)</h3>
+  <p class="dica">Quem tiver este link vê nomes e motivos de ausência (inclusive atestados). Não encaminhe em grupos públicos. Desative quando não precisar mais.</p>
+  <div class="barra" id="vcaixa" hidden>
+    <input class="linkcampo" id="vlink" readonly aria-label="Link para visitantes">
+    <button class="sec" data-copiar="#vlink">Copiar</button>
+    <button class="sec" data-zap="#vlink" data-msg="Link para ver o Apontamento Diário (somente leitura): ">Enviar pelo WhatsApp</button>
+  </div>
+  <div class="barra">
+    <button id="vgerar">Gerar link</button>
+    <button class="sec" id="vdesativar" hidden>Desativar link</button>
+  </div>
 </section>
 
 <section id="senha" hidden>
@@ -311,6 +343,7 @@ document.addEventListener("click", e => document.querySelectorAll(".card.toggled
 let token = localStorage.getItem("token") || "";
 let eu = JSON.parse(localStorage.getItem("eu") || "null"); // {usuario, perfil}
 const admin = () => eu && eu.perfil === "ADMIN";
+const visitante = () => eu && eu.perfil === "VISITANTE";
 
 async function api(acao, ...args) {
   let j;
@@ -326,7 +359,7 @@ async function api(acao, ...args) {
     token = ""; // eu fica em memória só para detectar troca de usuário no próximo login
     localStorage.removeItem("token"); localStorage.removeItem("eu");
     mostrarLogin();
-    aviso("Sessão expirada. Entre novamente.", true);
+    aviso(visitante() ? "Este link de visitante foi desativado." : "Sessão expirada. Entre novamente.", true);
   } else aviso(j.erro, true);
   throw new Error(j.erro);
 }
@@ -337,8 +370,10 @@ function mostrarLogin() {
 }
 async function mostrarApp() {
   $("#login").hidden = true; $("#app").hidden = false; $("nav").hidden = false; $("#usr").hidden = false;
-  $("#quem").textContent = eu.usuario;
+  $("#quem").textContent = visitante() ? "Visitante — somente leitura" : eu.usuario;
+  $("#bsenha").hidden = visitante();
   document.querySelectorAll("[data-admin]").forEach(e => e.hidden = !admin());
+  document.querySelectorAll("[data-escrita]").forEach(e => e.hidden = visitante());
   mostrar("apontamento");
   if (!cad) { cad = await api("getCadastros"); preencher(); await carregar(); }
 }
@@ -346,7 +381,7 @@ function receber(s) {
   const outro = eu && eu.usuario !== s.usuario && cad; // outra pessoa entrou na tela da anterior: recomeça limpo
   token = s.token; eu = { usuario: s.usuario, perfil: s.perfil };
   localStorage.setItem("token", token); localStorage.setItem("eu", JSON.stringify(eu));
-  ["#lsenha", "#pusenha", "#puconf"].forEach(i => $(i).value = "");
+  ["#lsenha", "#pusenha", "#puconf", "#nusenha", "#nuconf"].forEach(i => $(i).value = "");
   aviso("");
   if (outro) { linhas = []; tab.sujo = false; return location.reload(); }
   return mostrarApp();
@@ -416,7 +451,7 @@ function mostrar(id) {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.aba === id));
   document.querySelectorAll("#app > section").forEach(s => s.hidden = s.id !== id);
   if (id === "cadastros" && !tab.nome) abrirTabela();
-  if (id === "usuarios") listarUsuarios();
+  if (id === "usuarios") { listarUsuarios(); verVisitante(); }
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => mostrar(b.dataset.aba));
 
@@ -454,6 +489,7 @@ function criarLinha(r) {
       ? h("select", {}, h("option", { value: "" }, ""), ...cad.situacoes.map(s => h("option", { value: s["SITUAÇÃO"] }, s["SITUAÇÃO"])))
       : h("input", { type: "text" });
     if (c.startsWith("OBRA")) e.setAttribute("list", "obras");
+    e.disabled = visitante();
     e.oninput = () => { r[c] = e.value; sync(r); };
     r._el[c] = e;
     const td = h("td", {}, e);
@@ -834,6 +870,57 @@ $("#fnovo").onsubmit = async e => {
   if (await acaoUsuario($("#unome").value, $("#uperfil").value, true, $("#usenha").value, "Usuário criado.")) $("#fnovo").reset();
 };
 
+// ---- convite (?convite=), link de visitante (?ver=) e seus painéis no ADMIN ----
+const linkDe = (param, t) => location.origin + location.pathname + "?" + param + "=" + t;
+let tokenConvite = "";
+async function usarLink(tipo, t) {
+  if (token && eu) {
+    const q = tipo === "convite" ? "Você já está conectado neste aparelho. Sair para usar o convite?" : "Você já está conectado. Sair para entrar como visitante?";
+    if (!(await confirmar((sujo() ? "Há alterações não salvas. " : "") + q))) return;
+    try { await api("sair"); } catch (e) { /* sem rede ou sessão vencida: sai do mesmo jeito */ }
+    token = ""; localStorage.removeItem("token"); localStorage.removeItem("eu"); // eu e cad ficam: receber() recarrega a página
+    mostrarLogin();
+  }
+  if (tipo === "ver") return receber(await api("entrarVisitante", t));
+  await api("verConvite", t); // inválido: api() já mostrou a mensagem e o login segue na tela
+  tokenConvite = t;
+  $("#flogin").hidden = $("#fprimeiro").hidden = true; $("#fconta").hidden = false;
+}
+$("#fconta").onsubmit = async e => {
+  e.preventDefault();
+  if ($("#nusenha").value !== $("#nuconf").value) return aviso("As senhas não conferem.", true);
+  await receber(await api("aceitarConvite", tokenConvite, $("#nuusuario").value, $("#nusenha").value));
+};
+
+$("#ivgerar").onclick = async () => {
+  const r = await api("criarConvite", $("#ivperfil").value);
+  $("#ivlink").value = linkDe("convite", r.token); $("#ivcaixa").hidden = false;
+};
+async function verVisitante() {
+  const r = await api("verLinkVisitante");
+  $("#vlink").value = r.token ? linkDe("ver", r.token) : "";
+  $("#vcaixa").hidden = $("#vdesativar").hidden = !r.token;
+  $("#vgerar").textContent = r.token ? "Gerar novo link" : "Gerar link";
+}
+$("#vgerar").onclick = async () => {
+  if (!$("#vcaixa").hidden && !(await confirmar("O link antigo para de funcionar para quem já o recebeu. Gerar um novo?"))) return;
+  await api("gerarLinkVisitante");
+  await verVisitante();
+};
+$("#vdesativar").onclick = async () => {
+  if (!(await confirmar("Desativar o link? Quem estiver usando é desconectado na hora."))) return;
+  await api("revogarLinkVisitante");
+  await verVisitante();
+};
+// Copiar: o texto fica selecionado, então se o navegador negar a área de transferência basta copiar à mão.
+document.querySelectorAll("[data-copiar]").forEach(b => b.onclick = async () => {
+  const c = $(b.dataset.copiar);
+  c.select();
+  try { await navigator.clipboard.writeText(c.value); aviso("Link copiado."); } catch (e) { aviso("Copie o texto selecionado.", true); }
+});
+document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
+  open("https://wa.me/?text=" + encodeURIComponent(b.dataset.msg + $(b.dataset.zap).value), "_blank", "noopener"));
+
 // ---- início ----
 $("#data").value = $("#rdata").value = hoje;
 $("#hmes").value = hoje.slice(0, 7);
@@ -842,6 +929,10 @@ if (token && eu) mostrarApp();
 else {
   mostrarLogin();
   api("estado").then(r => { if (!r.temUsuarios) { $("#flogin").hidden = true; $("#fprimeiro").hidden = false; } }).catch(() => {});
+}
+{ // bloco só para não criar nomes globais
+  const q = new URLSearchParams(location.search), t = q.get("convite") || q.get("ver");
+  if (t) { history.replaceState(null, "", location.pathname); usarLink(q.get("convite") ? "convite" : "ver", t); }
 }
 </script>
 </body>

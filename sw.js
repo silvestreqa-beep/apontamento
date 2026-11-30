@@ -1,4 +1,4 @@
-const CACHE = "apontamento-v9";
+const CACHE = "apontamento-v10";
 const ARQUIVOS = ["./", "index.html", "config.js", "xlsx.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.png"];
 
 addEventListener("install", e => {
@@ -13,8 +13,10 @@ addEventListener("activate", e => {
 addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
+  // guarda sem a query: links ?convite= / ?ver= trazem tokens que não devem ficar no cache do aparelho
+  const u = new URL(r.url); u.search = "";
   e.respondWith(fetch(r).then(res => {
-    if (res.ok) { const copia = res.clone(); caches.open(CACHE).then(c => c.put(r, copia)); }
+    if (res.ok) { const copia = res.clone(); caches.open(CACHE).then(c => c.put(u.href, copia)); }
     return res;
-  }).catch(() => caches.match(r).then(x => x || caches.match("index.html"))));
+  }).catch(() => caches.match(u.href).then(x => x || caches.match("index.html"))));
 });
