@@ -57,6 +57,7 @@
   .cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .card { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 10px 16px; min-width: 150px; }
   .card b { display: block; font-size: 26px; }
+  .card small { display: block; max-width: 16em; font-size: 12px; color: #52606d; }
   #rsaida table { width: auto; margin-bottom: 12px; }
   #rsaida td + td, #rsaida th + th { text-align: right; }
   tfoot td { font-weight: 700; background: #e8edf2; }
@@ -571,9 +572,10 @@ async function resumo() {
   aviso("Calculando...");
   const r = await api("getResumo", $("#rdata").value, { turno: $("#rturno").value, funcao: $("#rfuncao").value, tc: $("#rtc").value });
   const tcs = Object.keys(r.porTC).filter(k => k !== "TOTAL");
-  const card = (t, v) => h("div", { className: "card" }, t, h("b", {}, v));
+  const card = (t, v, det) => h("div", { className: "card" }, t, h("b", {}, String(v)), ...(det ? [h("small", {}, det)] : []));
+  const aus = r.cards.ausencias, dir = r.cards.direta;
+  const motivos = Object.entries(aus.porMotivo).sort((a, b) => b[1] - a[1]).map(([m, n]) => n + " " + m.toLowerCase()).join(" · ");
   const linhaTC = (n, o) => [n, o.total, o.presente, o.falta, o.atestado, o.feriasAfast, pct(o.pct)];
-  const linhaDireta = (n, o) => [n, o.total, o.presente, o.falta, pct(o.total ? o.presente / o.total : 0)];
   const blocos = r.grupos.map(g => {
     const soma = tc => { const s = [0, 0, 0]; g.linhas.forEach(l => { const c = l.porTC[tc]; if (c) { s[0] += c.total; s[1] += c.presente; s[2] += c.falta; } }); return s; };
     const cels = l => [...tcs.flatMap(tc => { const c = l.porTC[tc] || {}; return [c.total || 0, c.presente || 0, c.falta || 0]; }), l.total, l.presente, l.falta];
@@ -586,13 +588,12 @@ async function resumo() {
   $("#rsaida").replaceChildren(
     h("p", {}, `${br($("#rdata").value)} - ${$("#rturno").value}`),
     h("div", { className: "cards" },
-      card("Total presentes", r.cards.presentes), card("Faltas", r.cards.faltas),
+      card("Efetivo Total", r.cards.presentes),
+      card("Equipe direta", dir.total, dir.presente + " presentes · CLT + diaristas + terceirizados"),
+      card("Ausências", aus.total, motivos || "nenhuma"),
       card("Atestados/Afast.", r.cards.atestadosAfast), card("Taxa de presença", pct(r.cards.taxa))),
     tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "ATESTADO", "FÉRIAS/AFAST.", "% PRESENÇA"]],
       tcs.map(t => linhaTC(t, r.porTC[t])), linhaTC("TOTAL GERAL", r.porTC.TOTAL)),
-    h("h3", {}, "EQUIPE DIRETA TOTAL (CLT + DIARISTAS + TERCEIRIZADOS)"),
-    tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "% PRESENÇA"]],
-      tcs.filter(t => r.direta.porTC[t]).map(t => linhaDireta(t, r.direta.porTC[t])), linhaDireta("TOTAL", r.direta)),
     ...blocos.flat());
   aviso("");
 }
