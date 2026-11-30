@@ -212,6 +212,12 @@
     <button id="bhist">Buscar</button>
   </div>
   <div class="rolagem"><table><thead><tr id="hcab"></tr></thead><tbody id="hcorpo"></tbody></table></div>
+  <h3>Exportar para Excel</h3>
+  <div class="barra">
+    <label>De <input type="date" id="xde"></label>
+    <label>Até <input type="date" id="xate"></label>
+    <button id="bxlsx">Baixar Excel</button>
+  </div>
 </section>
 
 <section id="usuarios" hidden>
@@ -238,6 +244,7 @@
 </div>
 
 <script src="config.js"></script>
+<script src="xlsx.js"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -382,6 +389,7 @@ const COLUNAS = ["NOME", "FUNÇÃO", "TC", "EQUIPE", ...CAMPOS];
 let linhas = [], dataCarregada = "";
 const snap = r => JSON.stringify(CAMPOS.map(c => r[c] || ""));
 const alteradas = () => linhas.filter(r => snap(r) !== r._orig);
+const desligou = ls => ls.some(r => r["MANHÃ"] === "DESLIGADO" || r["TARDE"] === "DESLIGADO");
 
 function sync(r) {
   CAMPOS.forEach(c => {
@@ -451,7 +459,8 @@ async function carregar() {
   aviso("Carregando...");
   const dia = await api("getDia", data);
   const porNome = Object.fromEntries(dia.map(l => [l.NOME, l]));
-  const ativos = cad.pessoas.filter(p => p.ATIVO !== "NÃO");
+  // desligado some só depois do dia do desligamento (nesse dia o apontamento DESLIGADO já a traz)
+  const ativos = cad.pessoas.filter(p => p.ATIVO !== "NÃO" || (p["DESLIGADO EM"] && data < p["DESLIGADO EM"]));
   const nomes = new Set(ativos.map(p => p.NOME));
   linhas = ativos.map(p => porNome[p.NOME] || {
     EQUIPE: p.EQUIPE, NOME: p.NOME, "FUNÇÃO": p["FUNÇÃO"], "CLASSIFICAÇÃO": p["CLASSIFICAÇÃO"],
@@ -503,6 +512,7 @@ async function salvarLinha(r) {
   try {
     await api("salvarDia", dataCarregada, [dados]);
     r._orig = s; // o que foi enviado; se mexeram na linha durante o envio, ela continua marcada
+    if (desligou([dados])) cad = await api("getCadastros"); // a lista já reflete o desligamento
     aviso(r.NOME + " salvo.");
   } catch (e) { /* api() já mostrou o erro; a linha continua pendente */ }
   r._salvando = false; sync(r);
@@ -514,6 +524,7 @@ async function salvar() {
   aviso("Salvando...");
   const env = alt.map(r => Object.fromEntries(Object.entries(r).filter(([k]) => k[0] !== "_")));
   const n = await api("salvarDia", dataCarregada, env);
+  if (desligou(alt)) cad = await api("getCadastros");
   linhas = []; // já salvo: recarregar sem pedir confirmação
   $("#data").value = dataCarregada;
   await carregar();
@@ -592,7 +603,7 @@ async function resumo() {
       card("Efetivo Total", r.cards.presentes),
       card("Equipe direta", dir.total, dir.presente + " presentes · CLT + diaristas + terceirizados"),
       card("Ausências", aus.total, motivos || "nenhuma"),
-      card("Atestados/Afast.", r.cards.atestadosAfast), card("Taxa de presença", pct(r.cards.taxa))),
+      card("Taxa de presença", pct(r.cards.taxa))),
     tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "ATESTADO", "FÉRIAS/AFAST.", "OUTRAS AUS.", "% PRESENÇA"]],
       tcs.map(t => linhaTC(t, r.porTC[t])), linhaTC("TOTAL GERAL", r.porTC.TOTAL)),
     ...blocos.flat());
@@ -615,7 +626,7 @@ async function abrirTabela() {
   if (tab.sujo && !(await confirmar("Há alterações não salvas. Descartar?"))) { $("#ctab").value = tab.nome; return; }
   const t = await api("getTabela", nome);
   tab = { nome, cab: t.cabecalho, linhas: t.linhas, sujo: false };
-  $("#cdica").textContent = nome === "Pessoas" ? "Para quem saiu, marque ATIVO = NÃO (o histórico continua)." : "";
+  $("#cdica").textContent = nome === "Pessoas" ? "Para quem saiu, marque ATIVO = NÃO (o histórico continua). Apontar DESLIGADO já faz isso e preenche DESLIGADO EM. Para readmitir: ATIVO = SIM e apague DESLIGADO EM." : "";
   desenharTabela();
 }
 
@@ -678,6 +689,26 @@ $("#bhist").onclick = async () => {
   aviso(l.length + " dia(s) com apontamento.");
 };
 
+// ---- EXPORTAR ----
+const DIAS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+const XCOLS = ["DATA", "DIA", "EQUIPE", "NOME", "FUNÇÃO", "CLASSIFICAÇÃO", "EMPRESA", "TC", "MANHÃ", "OBRA MANHÃ", "ATIVIDADE MANHÃ", "TARDE", "OBRA TARDE", "ATIVIDADE TARDE", "TAREFA", "OBSERVAÇÃO"];
+$("#bxlsx").onclick = async () => {
+  const de = $("#xde").value, ate = $("#xate").value;
+  if (!de || !ate) return aviso("Escolha as datas De e Até.", true);
+  if (de > ate) return aviso("A data De deve ser anterior ou igual à data Até.", true);
+  aviso("Gerando o Excel...");
+  const d = await api("exportar", de, ate);
+  const tabela = (nome, t) => ({ nome, cabecalho: t.cabecalho, linhas: t.linhas.map(l => t.cabecalho.map(c => l[c])) });
+  const ap = d.apontamentos.sort((a, b) => a.DATA.localeCompare(b.DATA) || String(a.NOME).localeCompare(String(b.NOME), "pt-BR"));
+  const abas = [{ nome: "Apontamentos", cabecalho: XCOLS, colunasData: [0],
+    linhas: ap.map(l => XCOLS.map(c => c === "DIA" ? DIAS[new Date(l.DATA + "T12:00:00").getDay()] : l[c])) },
+    tabela("Pessoas", d.pessoas), tabela("Obras", d.obras), tabela("Funções", d.funcoes), tabela("Situações", d.situacoes)];
+  const a = h("a", { href: URL.createObjectURL(new Blob([gerarXlsx(abas)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })), download: `Apontamento_${de}_a_${ate}.xlsx` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  aviso(ap.length + " apontamento(s) exportado(s).");
+};
+
 // ---- USUÁRIOS (só ADMIN) ----
 // Tenta a alteração e redesenha a lista de qualquer jeito, para os seletores voltarem ao valor real se o servidor recusar.
 async function acaoUsuario(usuario, perfil, ativo, senha, ok) {
@@ -705,6 +736,7 @@ $("#fnovo").onsubmit = async e => {
 // ---- início ----
 $("#data").value = $("#rdata").value = hoje;
 $("#hmes").value = hoje.slice(0, 7);
+$("#xde").value = hoje.slice(0, 8) + "01"; $("#xate").value = hoje;
 if (token && eu) mostrarApp();
 else {
   mostrarLogin();
