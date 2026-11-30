@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apontamento Diário</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f5d8a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root { --cor: #2f5d8a; --borda: #d0d7de; --fundo: #f4f6f8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px system-ui, sans-serif; background: var(--fundo); color: #1f2933; }
+  [hidden] { display: none !important; }
+  header { background: var(--cor); color: #fff; padding: 8px 12px; position: sticky; top: 0; z-index: 10; }
+  header h1 { margin: 0 0 6px; font-size: 18px; }
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .topo > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  header .sec { min-height: 32px; font-size: 13px; padding: 2px 8px; }
+  nav { display: flex; gap: 6px; overflow-x: auto; }
+  nav button { background: transparent; color: #fff; border: 1px solid #fff8; }
+  nav button.on { background: #fff; color: var(--cor); }
+  #msg { padding: 8px 12px; font-weight: 600; }
+  #msg.erro { background: #fde8e8; color: #9b1c1c; }
+  section, main { padding: 8px 12px; }
+  .form { display: grid; gap: 8px; max-width: 360px; margin: 16px auto; }
+  .form label { display: grid; gap: 2px; }
+  button, input, select { font: inherit; min-height: 40px; border: 1px solid var(--borda); border-radius: 6px; padding: 4px 10px; background: #fff; }
+  button { cursor: pointer; background: var(--cor); color: #fff; border-color: var(--cor); }
+  button.sec { background: #fff; color: var(--cor); }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .rolagem { overflow: auto; max-height: 68vh; background: #fff; border: 1px solid var(--borda); }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  th, td { border-bottom: 1px solid var(--borda); padding: 3px 6px; white-space: nowrap; text-align: left; background: #fff; }
+  th { position: sticky; top: 0; background: #e8edf2; z-index: 2; }
+  #grade td:first-child, #grade th:first-child { position: sticky; left: 0; z-index: 1; border-right: 2px solid var(--borda); }
+  #grade th:first-child { z-index: 3; }
+  tr.alt td { background: #fff6d6; }
+  td input, td select { min-width: 9em; width: 100%; min-height: 36px; font-size: 16px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .card { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 10px 16px; min-width: 150px; }
+  .card b { display: block; font-size: 26px; }
+  #rsaida table { width: auto; margin-bottom: 12px; }
+  #rsaida td + td, #rsaida th + th { text-align: right; }
+  tfoot td { font-weight: 700; background: #e8edf2; }
+  .dica { color: #52606d; margin: 4px 0 8px; }
+  .fn { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .salvarlinha { min-height: 30px; padding: 2px 10px; font-size: 13px; }
+  .mudagrupo { width: auto; min-width: 0; font-size: 12px; padding: 2px; color: #52606d; }
+  select { max-width: 100%; }
+  @media (max-width: 700px) {
+    nav button { padding: 4px 8px; font-size: 13px; }
+    .barra > * { flex: 1 1 auto; min-width: 0; }
+  }
+  /* Celular e Fold (fechado ou aberto): cada pessoa vira um cartão (manhã à esquerda, tarde à direita);
+     em telas mais largas os cartões ficam lado a lado */
+  @media (max-width: 1100px) {
+    .rolagem { max-height: none; overflow: visible; border: 0; background: none; }
+    #grade thead { display: none; }
+    #grade { display: block; }
+    #grade tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+    #grade tr { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 4px 8px; padding: 10px;
+                background: #fff; border: 1px solid var(--borda); border-radius: 8px; }
+    #grade tr[hidden] { display: none; }
+    #grade tr.alt { background: #fff6d6; }
+    #grade td { display: block; position: static; border: 0; padding: 0; white-space: normal; background: none; min-width: 0; }
+    #grade td:nth-child(1) { grid-area: 1 / 1 / 2 / 3; font-weight: 700; border-right: 0; }
+    #grade td:nth-child(2) { grid-area: 2 / 1 / 3 / 3; font-size: 13px; color: #52606d; }
+    #grade td:nth-child(3) { grid-area: 2 / 1 / 3 / 3; justify-self: end; font-size: 13px; color: #52606d; }
+    #grade td:nth-child(4) { display: none; } /* equipe: já tem o filtro no topo */
+    #grade td:nth-child(5) { grid-area: 3 / 1; }  #grade td:nth-child(8)  { grid-area: 3 / 2; }
+    #grade td:nth-child(6) { grid-area: 4 / 1; }  #grade td:nth-child(9)  { grid-area: 4 / 2; }
+    #grade td:nth-child(7) { grid-area: 5 / 1; }  #grade td:nth-child(10) { grid-area: 5 / 2; }
+    #grade td:nth-child(11) { grid-area: 6 / 1 / 7 / 3; }
+    #grade td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: 12px; color: #52606d; }
+    #grade td input, #grade td select { min-width: 0; }
+    #rsaida table, #cadastros table, #historico table, #usuarios table { display: block; overflow-x: auto; max-width: 100%; }
+  }
+  @media print {
+    header, .barra, #msg, .mudagrupo { display: none; }
+    body { background: #fff; }
+    th { position: static; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="topo">
+    <h1>Apontamento Diário</h1>
+    <div>
+      <button class="sec" id="binstalar" hidden>Instalar app</button>
+      <span id="usr" hidden>
+        <span id="quem"></span>
+        <button class="sec" id="bsenha">Trocar senha</button>
+        <button class="sec" id="bsair">Sair</button>
+      </span>
+    </div>
+  </div>
+  <nav hidden>
+    <button class="on" data-aba="apontamento">APONTAMENTO</button>
+    <button data-aba="resumo">RESUMO</button>
+    <button data-aba="cadastros" data-admin>CADASTROS</button>
+    <button data-aba="historico">HISTÓRICO</button>
+    <button data-aba="usuarios" data-admin>USUÁRIOS</button>
+  </nav>
+</header>
+<div id="msg" role="status"></div>
+
+<main id="login">
+  <form class="form" id="flogin">
+    <label>Usuário <input id="lusuario" autocomplete="username" autocapitalize="none" required></label>
+    <label>Senha <input id="lsenha" type="password" autocomplete="current-password" required></label>
+    <button>Entrar</button>
+  </form>
+  <form class="form" id="fprimeiro" hidden>
+    <b>Primeiro acesso — criar administrador</b>
+    <label>Usuário <input id="puusuario" autocomplete="username" autocapitalize="none" required></label>
+    <label>Senha (mínimo 6 caracteres) <input id="pusenha" type="password" autocomplete="new-password" required></label>
+    <label>Confirmar senha <input id="puconf" type="password" autocomplete="new-password" required></label>
+    <button>Criar administrador</button>
+  </form>
+</main>
+
+<div id="app" hidden>
+<section id="apontamento">
+  <div class="barra">
+    <input type="date" id="data">
+    <button id="bcarregar">Carregar</button>
+    <select id="fequipe"></select>
+    <input type="search" id="fbusca" placeholder="Buscar nome">
+  </div>
+  <div class="barra">
+    <button class="sec" id="bant">Copiar dia anterior</button>
+    <button class="sec" id="bmt">Manhã → Tarde</button>
+    <button class="sec" id="bpres">Marcar todos PRESENTE</button>
+    <button id="bsalvar">Salvar tudo</button>
+    <span id="nalt"></span>
+  </div>
+  <div class="rolagem"><table id="grade">
+    <thead><tr id="gcab"></tr></thead><tbody id="gcorpo"></tbody>
+  </table></div>
+  <datalist id="obras"></datalist>
+</section>
+
+<section id="resumo" hidden>
+  <div class="barra">
+    <input type="date" id="rdata">
+    <select id="rturno"><option>MANHÃ</option><option>TARDE</option></select>
+    <select id="rfuncao"></select>
+    <select id="rtc"></select>
+    <button id="batualizar">Atualizar</button>
+    <button class="sec" onclick="window.print()">Imprimir</button>
+  </div>
+  <div id="rsaida"></div>
+</section>
+
+<section id="cadastros" hidden>
+  <div class="barra">
+    <select id="ctab"><option>Pessoas</option><option>Obras</option><option>Funções</option><option>Situações</option><option>Listas</option></select>
+    <button class="sec" id="cadd">+ Adicionar linha</button>
+    <button id="csalvar">Salvar</button>
+  </div>
+  <p class="dica" id="cdica"></p>
+  <div class="rolagem"><table><thead><tr id="ccab"></tr></thead><tbody id="ccorpo"></tbody></table></div>
+</section>
+
+<section id="historico" hidden>
+  <div class="barra">
+    <select id="hnome"></select>
+    <input type="month" id="hmes">
+    <button id="bhist">Buscar</button>
+  </div>
+  <div class="rolagem"><table><thead><tr id="hcab"></tr></thead><tbody id="hcorpo"></tbody></table></div>
+</section>
+
+<section id="usuarios" hidden>
+  <form class="barra" id="fnovo">
+    <input id="unome" placeholder="Novo usuário" autocomplete="off" autocapitalize="none" required>
+    <input id="usenha" type="password" placeholder="Senha inicial" autocomplete="new-password" required>
+    <select id="uperfil"><option>APONTADOR</option><option>ADMIN</option></select>
+    <button>Criar usuário</button>
+  </form>
+  <div class="rolagem"><table>
+    <thead><tr><th>USUÁRIO</th><th>PERFIL</th><th>ATIVO</th><th></th></tr></thead><tbody id="ucorpo"></tbody>
+  </table></div>
+</section>
+
+<section id="senha" hidden>
+  <form class="form" id="fsenha">
+    <b>Trocar senha</b>
+    <label>Senha atual <input id="sa" type="password" autocomplete="current-password" required></label>
+    <label>Nova senha (mínimo 6 caracteres) <input id="sn" type="password" autocomplete="new-password" required></label>
+    <label>Confirmar nova senha <input id="sc" type="password" autocomplete="new-password" required></label>
+    <div class="barra"><button>Trocar senha</button><button type="button" class="sec" id="scancelar">Cancelar</button></div>
+  </form>
+</section>
+</div>
+
+<script src="config.js"></script>
+<script>
+// Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
+const $ = s => document.querySelector(s);
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const hoje = new Date().toLocaleDateString("sv-SE");
+const br = iso => iso.split("-").reverse().join("/");
+const pct = x => (x * 100).toFixed(1).replace(".", ",") + "%";
+const aviso = (t, erro) => { $("#msg").textContent = t || ""; $("#msg").className = erro ? "erro" : ""; };
+
+// ---- sessão e API ----
+let token = localStorage.getItem("token") || "";
+let eu = JSON.parse(localStorage.getItem("eu") || "null"); // {usuario, perfil}
+const admin = () => eu && eu.perfil === "ADMIN";
+
+async function api(acao, ...args) {
+  let j;
+  try {
+    const r = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ acao, token, args }) });
+    j = await r.json();
+  } catch (e) {
+    aviso("Sem conexão com a internet. Tente de novo.", true);
+    throw e;
+  }
+  if (j.ok) return j.dados;
+  if (j.erro === "SESSAO_EXPIRADA") {
+    token = ""; // eu fica em memória só para detectar troca de usuário no próximo login
+    localStorage.removeItem("token"); localStorage.removeItem("eu");
+    mostrarLogin();
+    aviso("Sessão expirada. Entre novamente.", true);
+  } else aviso(j.erro, true);
+  throw new Error(j.erro);
+}
+addEventListener("unhandledrejection", e => e.preventDefault()); // o erro já foi mostrado ao usuário
+
+function mostrarLogin() {
+  $("#login").hidden = false; $("#app").hidden = true; $("nav").hidden = true; $("#usr").hidden = true;
+}
+async function mostrarApp() {
+  $("#login").hidden = true; $("#app").hidden = false; $("nav").hidden = false; $("#usr").hidden = false;
+  $("#quem").textContent = eu.usuario;
+  document.querySelectorAll("[data-admin]").forEach(e => e.hidden = !admin());
+  mostrar("apontamento");
+  if (!cad) { cad = await api("getCadastros"); preencher(); await carregar(); }
+}
+function receber(s) {
+  const outro = eu && eu.usuario !== s.usuario && cad; // outra pessoa entrou na tela da anterior: recomeça limpo
+  token = s.token; eu = { usuario: s.usuario, perfil: s.perfil };
+  localStorage.setItem("token", token); localStorage.setItem("eu", JSON.stringify(eu));
+  ["#lsenha", "#pusenha", "#puconf"].forEach(i => $(i).value = "");
+  aviso("");
+  if (outro) { linhas = []; tab.sujo = false; return location.reload(); }
+  return mostrarApp();
+}
+
+$("#flogin").onsubmit = async e => {
+  e.preventDefault();
+  aviso("Entrando...");
+  await receber(await api("login", $("#lusuario").value, $("#lsenha").value));
+};
+$("#fprimeiro").onsubmit = async e => {
+  e.preventDefault();
+  if ($("#pusenha").value !== $("#puconf").value) return aviso("As senhas não conferem.", true);
+  await receber(await api("criarAdmin", $("#puusuario").value, $("#pusenha").value));
+};
+$("#bsair").onclick = async () => {
+  if (sujo() && !confirm("Há alterações não salvas. Sair mesmo?")) return;
+  try { await api("sair"); } catch (e) { /* sem rede ou sessão já vencida: sai do mesmo jeito */ }
+  localStorage.removeItem("token"); localStorage.removeItem("eu");
+  linhas = []; tab.sujo = false; // sem aviso de "alterações não salvas" no reload
+  location.reload();
+};
+$("#bsenha").onclick = () => mostrar("senha");
+$("#scancelar").onclick = () => { $("#fsenha").reset(); mostrar("apontamento"); };
+$("#fsenha").onsubmit = async e => {
+  e.preventDefault();
+  if ($("#sn").value !== $("#sc").value) return aviso("As senhas não conferem.", true);
+  await api("trocarSenha", $("#sa").value, $("#sn").value);
+  $("#fsenha").reset(); mostrar("apontamento");
+  aviso("Senha trocada.");
+};
+
+let convite; // evento beforeinstallprompt guardado até o clique
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); convite = e; $("#binstalar").hidden = false; });
+$("#binstalar").onclick = async () => { convite.prompt(); await convite.userChoice; convite = null; $("#binstalar").hidden = true; };
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+
+let cad;
+const valores = col => cad.listas.map(l => l[col]).filter(Boolean);
+function opts(sel, itens) {
+  const v = sel.value;
+  sel.replaceChildren(...itens.map(x => h("option", { value: x }, x)));
+  if ([...sel.options].some(o => o.value === v)) sel.value = v;
+}
+function preencher() {
+  opts($("#obras"), cad.obras.map(o => o["ABREVIAÇÃO"]).filter(Boolean));
+  opts($("#rfuncao"), ["TODAS", ...cad.funcoes.map(f => f["FUNÇÃO"])]);
+  opts($("#rtc"), ["TODOS", ...valores("TC")]);
+  opts($("#hnome"), cad.pessoas.map(p => p.NOME).filter(Boolean).sort());
+}
+const sujo = () => alteradas().length > 0 || tab.sujo;
+addEventListener("beforeunload", e => { if (sujo()) { e.preventDefault(); e.returnValue = ""; } });
+
+// ---- abas ----
+function mostrar(id) {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.aba === id));
+  document.querySelectorAll("#app > section").forEach(s => s.hidden = s.id !== id);
+  if (id === "cadastros" && !tab.nome) abrirTabela();
+  if (id === "usuarios") listarUsuarios();
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => mostrar(b.dataset.aba));
+
+// ---- APONTAMENTO ----
+const CAMPOS = ["MANHÃ", "OBRA MANHÃ", "ATIVIDADE MANHÃ", "TARDE", "OBRA TARDE", "ATIVIDADE TARDE", "OBSERVAÇÃO"];
+const COLUNAS = ["NOME", "FUNÇÃO", "TC", "EQUIPE", ...CAMPOS];
+let linhas = [], dataCarregada = "";
+const snap = r => JSON.stringify(CAMPOS.map(c => r[c] || ""));
+const alteradas = () => linhas.filter(r => snap(r) !== r._orig);
+
+function sync(r) {
+  CAMPOS.forEach(c => {
+    const e = r._el[c], v = r[c] || "";
+    if (e.tagName === "SELECT" && ![...e.options].some(o => o.value === v)) e.append(h("option", { value: v }, v));
+    e.value = v;
+  });
+  r._tr.classList.toggle("alt", snap(r) !== r._orig);
+  r._btn.hidden = snap(r) === r._orig || r._salvando;
+  $("#nalt").textContent = alteradas().length + " linha(s) alterada(s)";
+}
+
+function criarLinha(r) {
+  r._el = {};
+  r._tr = h("tr", {}, ...COLUNAS.map(c => {
+    if (c === "NOME") {
+      r._btn = h("button", { type: "button", className: "salvarlinha", title: "Salvar só esta pessoa", onclick: () => salvarLinha(r) }, "Salvar");
+      return h("td", {}, h("span", { className: "fn" }, r.NOME || "", r._btn));
+    }
+    if (!CAMPOS.includes(c)) return h("td", {}, r[c] || "");
+    const e = c === "MANHÃ" || c === "TARDE"
+      ? h("select", {}, h("option", { value: "" }, ""), ...cad.situacoes.map(s => h("option", { value: s["SITUAÇÃO"] }, s["SITUAÇÃO"])))
+      : h("input", { type: "text" });
+    if (c.startsWith("OBRA")) e.setAttribute("list", "obras");
+    e.oninput = () => { r[c] = e.value; sync(r); };
+    r._el[c] = e;
+    const td = h("td", {}, e);
+    td.dataset.rotulo = c; // rótulo do campo no modo cartão (celular)
+    return td;
+  }));
+  return r._tr;
+}
+
+function filtrar() {
+  const eq = $("#fequipe").value, q = $("#fbusca").value.toLowerCase();
+  linhas.forEach(r => r._tr.hidden = (eq && r.EQUIPE !== eq) || !String(r.NOME).toLowerCase().includes(q));
+}
+
+async function carregar() {
+  if (alteradas().length && !confirm("Há alterações não salvas. Descartar?")) return;
+  const data = $("#data").value;
+  if (!data) return aviso("Escolha a data.", true);
+  aviso("Carregando...");
+  const dia = await api("getDia", data);
+  const porNome = Object.fromEntries(dia.map(l => [l.NOME, l]));
+  const ativos = cad.pessoas.filter(p => p.ATIVO !== "NÃO");
+  const nomes = new Set(ativos.map(p => p.NOME));
+  linhas = ativos.map(p => porNome[p.NOME] || {
+    EQUIPE: p.EQUIPE, NOME: p.NOME, "FUNÇÃO": p["FUNÇÃO"], "CLASSIFICAÇÃO": p["CLASSIFICAÇÃO"],
+    EMPRESA: p.EMPRESA, TC: p.TC, "OBSERVAÇÃO": p["OBSERVAÇÃO PADRÃO"],
+  }).concat(dia.filter(l => !nomes.has(l.NOME))); // inativos que já têm apontamento no dia
+  linhas.forEach(r => r._orig = snap(r));
+  dataCarregada = data;
+  const eqs = [...new Set(linhas.map(r => r.EQUIPE).filter(Boolean))].sort();
+  opts($("#fequipe"), ["", ...eqs]);
+  $("#fequipe").options[0].textContent = "Todas as equipes";
+  $("#gcorpo").replaceChildren(...linhas.map(criarLinha));
+  linhas.forEach(sync);
+  filtrar();
+  aviso("");
+}
+
+async function copiarAnterior() {
+  const d = new Date(dataCarregada + "T12:00:00");
+  do d.setDate(d.getDate() - 1); while (d.getDay() === 0 || d.getDay() === 6); // segunda copia a sexta
+  const ant = Object.fromEntries((await api("getDia", d.toLocaleDateString("sv-SE"))).map(l => [l.NOME, l]));
+  let n = 0;
+  linhas.forEach(r => {
+    const a = ant[r.NOME];
+    if (!a || !(a["MANHÃ"] || a["TARDE"]) || r["MANHÃ"] || r["TARDE"]) return;
+    CAMPOS.slice(0, 6).forEach(c => r[c] = a[c] || "");
+    sync(r); n++;
+  });
+  aviso(n + " linha(s) copiadas do dia anterior.");
+}
+
+function manhaTarde() {
+  linhas.forEach(r => {
+    if (!r["MANHÃ"] || r["TARDE"]) return;
+    r["TARDE"] = r["MANHÃ"];
+    r["OBRA TARDE"] ||= r["OBRA MANHÃ"];
+    r["ATIVIDADE TARDE"] ||= r["ATIVIDADE MANHÃ"];
+    sync(r);
+  });
+}
+
+function marcarPresente() {
+  linhas.forEach(r => { if (!r["MANHÃ"]) { r["MANHÃ"] = "PRESENTE"; sync(r); } });
+}
+
+// Salva só uma pessoa, sem recarregar a grade (as outras edições continuam pendentes).
+async function salvarLinha(r) {
+  const s = snap(r), dados = Object.fromEntries(Object.entries(r).filter(([k]) => k[0] !== "_"));
+  r._salvando = true; sync(r);
+  aviso("Salvando " + r.NOME + "...");
+  try {
+    await api("salvarDia", dataCarregada, [dados]);
+    r._orig = s; // o que foi enviado; se mexeram na linha durante o envio, ela continua marcada
+    aviso(r.NOME + " salvo.");
+  } catch (e) { /* api() já mostrou o erro; a linha continua pendente */ }
+  r._salvando = false; sync(r);
+}
+
+async function salvar() {
+  const alt = alteradas();
+  if (!alt.length) return aviso("Nada para salvar.");
+  aviso("Salvando...");
+  const env = alt.map(r => Object.fromEntries(Object.entries(r).filter(([k]) => k[0] !== "_")));
+  const n = await api("salvarDia", dataCarregada, env);
+  linhas = []; // já salvo: recarregar sem pedir confirmação
+  $("#data").value = dataCarregada;
+  await carregar();
+  aviso(`Salvo: ${n.atualizadas} atualizada(s), ${n.inseridas} inserida(s), ${n.removidas} removida(s).`);
+}
+
+$("#bcarregar").onclick = carregar;
+$("#bant").onclick = copiarAnterior;
+$("#bmt").onclick = manhaTarde;
+$("#bpres").onclick = marcarPresente;
+$("#bsalvar").onclick = salvar;
+$("#fequipe").onchange = $("#fbusca").oninput = filtrar;
+$("#gcab").replaceChildren(...COLUNAS.map(c => h("th", {}, c)));
+
+// ---- RESUMO ----
+const linhaTab = (tag, cels) => h("tr", {}, ...cels.map(c => c instanceof Node ? h(tag, {}, c) : h(tag, { colSpan: Array.isArray(c) ? c[1] : 1 }, String(Array.isArray(c) ? c[0] : c))));
+const GRUPOS_FUNCAO = ["DIRETA", "INDIRETA", "LOGÍSTICA"];
+// Nome da função + seletor de grupo; trocar grava na aba Funções e refaz o resumo.
+function celFuncao(funcao, grupoAtual) {
+  const grupos = [...new Set([...GRUPOS_FUNCAO, ...cad.funcoes.map(f => f.GRUPO).filter(Boolean)])];
+  const sel = h("select", { className: "mudagrupo", title: "Mudar o grupo desta função" },
+    ...grupos.map(g => h("option", { value: g }, g)), h("option", { value: "" }, "SEM GRUPO"));
+  sel.value = grupoAtual === "SEM GRUPO" ? "" : grupoAtual;
+  sel.onchange = async () => {
+    const novo = sel.value || "SEM GRUPO";
+    if (!confirm(`Mudar ${funcao} de ${grupoAtual} para ${novo}?\nVale para todas as pessoas com essa função, inclusive nos dias passados.`)) {
+      sel.value = grupoAtual === "SEM GRUPO" ? "" : grupoAtual;
+      return;
+    }
+    await api("setGrupoFuncao", funcao, sel.value);
+    const f = cad.funcoes.find(x => x["FUNÇÃO"] === funcao);
+    if (f) f.GRUPO = sel.value; else cad.funcoes.push({ "FUNÇÃO": funcao, GRUPO: sel.value });
+    if (tab.nome === "Funções") { // Cadastros → Funções aberto: atualiza lá também, senão um "Salvar" ali desfaria a mudança
+      const l = tab.linhas.find(x => x["FUNÇÃO"] === funcao);
+      if (l) l.GRUPO = sel.value; else tab.linhas.push({ "FUNÇÃO": funcao, GRUPO: sel.value });
+      desenharTabela();
+    }
+    await resumo();
+    aviso(`${funcao} agora está em ${novo}.`);
+  };
+  return h("span", { className: "fn" }, funcao, " ", sel);
+}
+const tabela = (head, body, foot) => h("table", {},
+  h("thead", {}, ...head.map(r => linhaTab("th", r))), h("tbody", {}, ...body.map(r => linhaTab("td", r))),
+  foot ? h("tfoot", {}, linhaTab("td", foot)) : "");
+
+async function resumo() {
+  aviso("Calculando...");
+  const r = await api("getResumo", $("#rdata").value, { turno: $("#rturno").value, funcao: $("#rfuncao").value, tc: $("#rtc").value });
+  const tcs = Object.keys(r.porTC).filter(k => k !== "TOTAL");
+  const card = (t, v) => h("div", { className: "card" }, t, h("b", {}, v));
+  const linhaTC = (n, o) => [n, o.total, o.presente, o.falta, o.atestado, o.feriasAfast, pct(o.pct)];
+  const blocos = r.grupos.map(g => {
+    const soma = tc => { const s = [0, 0, 0]; g.linhas.forEach(l => { const c = l.porTC[tc]; if (c) { s[0] += c.total; s[1] += c.presente; s[2] += c.falta; } }); return s; };
+    const cels = l => [...tcs.flatMap(tc => { const c = l.porTC[tc] || {}; return [c.total || 0, c.presente || 0, c.falta || 0]; }), l.total, l.presente, l.falta];
+    return [h("h3", {}, g.nome), tabela(
+      [["FUNÇÃO", ...tcs.map(t => [t, 3]), ["CONSOLIDADO", 3]], ["", ...tcs.flatMap(() => ["TOTAL", "PRESENTE", "FALTA"]), "TOTAL", "PRESENTE", "FALTA"]],
+      // obra externa e terceirizados não dependem do grupo da função: sem seletor ali; só o ADMIN muda grupo
+      g.linhas.map(l => [admin() && [...GRUPOS_FUNCAO, "SEM GRUPO"].includes(g.nome) && l.funcao !== "(sem função)" ? celFuncao(l.funcao, g.nome) : l.funcao, ...cels(l)]),
+      ["TOTAL DO GRUPO", ...tcs.flatMap(soma), g.total, g.presente, g.falta])];
+  });
+  $("#rsaida").replaceChildren(
+    h("p", {}, `${br($("#rdata").value)} - ${$("#rturno").value}`),
+    h("div", { className: "cards" },
+      card("Total presentes", r.cards.presentes), card("Faltas", r.cards.faltas),
+      card("Atestados/Afast.", r.cards.atestadosAfast), card("Taxa de presença", pct(r.cards.taxa))),
+    tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "ATESTADO", "FÉRIAS/AFAST.", "% PRESENÇA"]],
+      tcs.map(t => linhaTC(t, r.porTC[t])), linhaTC("TOTAL GERAL", r.porTC.TOTAL)),
+    ...blocos.flat());
+  aviso("");
+}
+$("#batualizar").onclick = resumo;
+
+// ---- CADASTROS ----
+const CATEGORIAS = ["PRESENTE", "FALTA", "ATESTADO", "AFASTADO", "FÉRIAS", "OUTRO"];
+const SN = ["SIM", "NÃO"];
+const OPC = {
+  "Pessoas.EQUIPE": () => valores("EQUIPE"), "Pessoas.EMPRESA": () => valores("EMPRESA"), "Pessoas.TC": () => valores("TC"),
+  "Pessoas.FUNÇÃO": () => cad.funcoes.map(f => f["FUNÇÃO"]), "Pessoas.ATIVO": () => SN, "Situações.CONTA NO TOTAL": () => SN,
+  "Situações.CATEGORIA": () => CATEGORIAS, "Funções.GRUPO": () => ["DIRETA", "INDIRETA", "LOGÍSTICA"],
+};
+let tab = { nome: "", cab: [], linhas: [], sujo: false };
+
+async function abrirTabela() {
+  const nome = $("#ctab").value;
+  if (tab.sujo && !confirm("Há alterações não salvas. Descartar?")) { $("#ctab").value = tab.nome; return; }
+  const t = await api("getTabela", nome);
+  tab = { nome, cab: t.cabecalho, linhas: t.linhas, sujo: false };
+  $("#cdica").textContent = nome === "Pessoas" ? "Para quem saiu, marque ATIVO = NÃO (o histórico continua)." : "";
+  desenharTabela();
+}
+
+function desenharTabela() {
+  $("#ccab").replaceChildren(...tab.cab.map(c => h("th", {}, c)), h("th", {}));
+  $("#ccorpo").replaceChildren(...tab.linhas.map(l => h("tr", {}, ...tab.cab.map(c => {
+    const o = OPC[tab.nome + "." + c];
+    const e = o ? h("select", {}, ...["", ...o()].map(x => h("option", { value: x }, x))) : h("input", { type: "text" });
+    if (o && ![...e.options].some(x => x.value === (l[c] || ""))) e.append(h("option", { value: l[c] }, l[c]));
+    e.value = l[c] || "";
+    e.oninput = () => { l[c] = e.value; tab.sujo = true; };
+    return h("td", {}, e);
+  }), h("td", {}, tab.nome === "Pessoas" && !l._novo ? "" : h("button", {
+    className: "sec", textContent: "Remover",
+    onclick: () => { if (confirm("Remover esta linha?")) { tab.linhas.splice(tab.linhas.indexOf(l), 1); tab.sujo = true; desenharTabela(); } },
+  })))));
+}
+
+async function salvarTabela() {
+  const env = tab.linhas.map(l => Object.fromEntries(Object.entries(l).filter(([k]) => k[0] !== "_")));
+  await api("salvarTabela", tab.nome, env, tab.cab);
+  tab.sujo = false;
+  cad = await api("getCadastros");
+  preencher();
+  await abrirTabela();
+  aviso("Cadastro salvo.");
+}
+
+$("#ctab").onchange = abrirTabela;
+$("#cadd").onclick = () => {
+  const l = { _novo: true };
+  if (tab.nome === "Pessoas") l.ATIVO = "SIM";
+  tab.linhas.push(l); tab.sujo = true; desenharTabela();
+};
+$("#csalvar").onclick = salvarTabela;
+
+// ---- HISTÓRICO ----
+const HCOLS = ["DATA", "MANHÃ", "OBRA MANHÃ", "TARDE", "OBRA TARDE"];
+$("#hcab").replaceChildren(...HCOLS.map(c => h("th", {}, c)));
+$("#bhist").onclick = async () => {
+  if (!$("#hmes").value) return aviso("Escolha o mês.", true);
+  aviso("Buscando...");
+  const l = await api("getHistorico", $("#hnome").value, $("#hmes").value);
+  $("#hcorpo").replaceChildren(...l.map(r => h("tr", {}, ...HCOLS.map(c => h("td", {}, c === "DATA" ? br(r.DATA) : r[c] || "")))));
+  aviso(l.length + " dia(s) com apontamento.");
+};
+
+// ---- USUÁRIOS (só ADMIN) ----
+// Tenta a alteração e redesenha a lista de qualquer jeito, para os seletores voltarem ao valor real se o servidor recusar.
+async function acaoUsuario(usuario, perfil, ativo, senha, ok) {
+  try { await api("salvarUsuario", usuario, perfil, ativo, senha); aviso(ok); return true; } catch (e) { return false; } finally { await listarUsuarios(); }
+}
+async function listarUsuarios() {
+  const l = await api("listarUsuarios");
+  $("#ucorpo").replaceChildren(...l.map(u => {
+    const p = h("select", {}, h("option", { value: "APONTADOR" }, "APONTADOR"), h("option", { value: "ADMIN" }, "ADMIN"));
+    p.value = u.perfil;
+    p.onchange = () => acaoUsuario(u.usuario, p.value, u.ativo, "", "Perfil de " + u.usuario + " alterado.");
+    const alterna = h("button", { className: "sec", onclick: () => acaoUsuario(u.usuario, u.perfil, !u.ativo, "", u.usuario + (u.ativo ? " desativado." : " ativado.")) }, u.ativo ? "Desativar" : "Ativar");
+    const redefine = h("button", { className: "sec", onclick: () => {
+      const s = prompt("Nova senha para " + u.usuario + " (6 a 100 caracteres):");
+      if (s) acaoUsuario(u.usuario, u.perfil, u.ativo, s, "Senha de " + u.usuario + " redefinida.");
+    } }, "Redefinir senha");
+    return h("tr", {}, h("td", {}, u.usuario), h("td", {}, p), h("td", {}, u.ativo ? "SIM" : "NÃO"), h("td", {}, alterna, " ", redefine));
+  }));
+}
+$("#fnovo").onsubmit = async e => {
+  e.preventDefault();
+  if (await acaoUsuario($("#unome").value, $("#uperfil").value, true, $("#usenha").value, "Usuário criado.")) $("#fnovo").reset();
+};
+
+// ---- início ----
+$("#data").value = $("#rdata").value = hoje;
+$("#hmes").value = hoje.slice(0, 7);
+if (token && eu) mostrarApp();
+else {
+  mostrarLogin();
+  api("estado").then(r => { if (!r.temUsuarios) { $("#flogin").hidden = true; $("#fprimeiro").hidden = false; } }).catch(() => {});
+}
+</script>
+</body>
+</html>
