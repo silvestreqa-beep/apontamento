@@ -43,6 +43,10 @@
   #grade { --lin: #fff; }
   #grade.fds { --lin: #ddd; }
   #grade td { background: var(--lin); }
+  #ctabela thead { position: sticky; top: 0; z-index: 2; } /* títulos + filtros fixos juntos ao rolar */
+  #ctabela th { position: static; }
+  #cfil th { padding: 2px 4px; }
+  #cfil select { min-width: 0; width: 100%; min-height: 30px; font-size: 13px; max-width: 16em; }
   #gfil th { padding: 2px 4px; }
   #gfil select { min-width: 0; min-height: 30px; font-size: 13px; max-width: 16em; }
   #bfil { display: none; }
@@ -202,7 +206,8 @@
     <button id="csalvar">Salvar</button>
   </div>
   <p class="dica" id="cdica"></p>
-  <div class="rolagem"><table><thead><tr id="ccab"></tr></thead><tbody id="ccorpo"></tbody></table></div>
+  <div class="barra"><button class="sec" id="climpar">Limpar filtros</button><span id="ccont"></span></div>
+  <div class="rolagem"><table id="ctabela"><thead><tr id="ccab"></tr><tr id="cfil"></tr></thead><tbody id="ccorpo"></tbody></table></div>
 </section>
 
 <section id="historico" hidden>
@@ -619,13 +624,14 @@ const OPC = {
   "Pessoas.FUNÇÃO": () => cad.funcoes.map(f => f["FUNÇÃO"]), "Pessoas.ATIVO": () => SN, "Situações.CONTA NO TOTAL": () => SN,
   "Situações.CATEGORIA": () => CATEGORIAS, "Funções.GRUPO": () => ["DIRETA", "INDIRETA", "LOGÍSTICA"],
 };
-let tab = { nome: "", cab: [], linhas: [], sujo: false };
+let tab = { nome: "", cab: [], linhas: [], sujo: false, filtros: {} };
 
 async function abrirTabela() {
   const nome = $("#ctab").value;
   if (tab.sujo && !(await confirmar("Há alterações não salvas. Descartar?"))) { $("#ctab").value = tab.nome; return; }
   const t = await api("getTabela", nome);
-  tab = { nome, cab: t.cabecalho, linhas: t.linhas, sujo: false };
+  // reabrir a mesma tabela (ex.: depois de salvar) mantém os filtros
+  tab = { nome, cab: t.cabecalho, linhas: t.linhas, sujo: false, filtros: nome === tab.nome ? tab.filtros : {} };
   $("#cdica").textContent = nome === "Pessoas" ? "Para quem saiu, marque ATIVO = NÃO (o histórico continua). Apontar DESLIGADO já faz isso e preenche DESLIGADO EM. Para readmitir: ATIVO = SIM e apague DESLIGADO EM." : "";
   desenharTabela();
 }
@@ -640,9 +646,40 @@ function celCor(l, c) {
     onclick: () => { l[c] = ""; e.value = "#ffffff"; tab.sujo = true; marca(); } }));
 }
 
+// Filtros por coluna (como o autofiltro do Excel). Só escondem linhas: "Salvar" grava a tabela inteira.
+// VAZIO (marcador do filtro "(vazio)") é o mesmo usado nos filtros do Apontamento
+const valorCad = (l, c) => String(l[c] == null ? "" : l[c]).trim();
+function opcoesFiltroCad(sel, c) {
+  const vals = [...new Set(tab.linhas.map(l => valorCad(l, c)))];
+  const lista = vals.filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  if (vals.includes("")) lista.push(VAZIO);
+  const atual = tab.filtros[c] || "";
+  if (atual && !lista.includes(atual)) lista.push(atual); // mantém a escolha mesmo que o valor tenha sumido
+  sel.replaceChildren(h("option", { value: "" }, "Todos"), ...lista.map(v => h("option", { value: v }, v === VAZIO ? "(vazio)" : v)));
+  sel.value = atual;
+}
+function filtrarTabela() {
+  const ativos = Object.entries(tab.filtros).filter(([, v]) => v);
+  let n = 0;
+  tab.linhas.forEach(l => {
+    const ok = l._novo || ativos.every(([c, v]) => (v === VAZIO ? "" : v) === valorCad(l, c)); // linha nova sempre visível
+    l._tr.hidden = !ok;
+    if (ok) n++;
+  });
+  $("#ccont").textContent = n + " de " + tab.linhas.length + " linha(s)" + (ativos.length ? " · " + ativos.length + " filtro(s)" : "");
+}
+$("#climpar").onclick = () => { tab.filtros = {}; desenharTabela(); };
+
 function desenharTabela() {
   $("#ccab").replaceChildren(...tab.cab.map(c => h("th", {}, c)), h("th", {}));
-  $("#ccorpo").replaceChildren(...tab.linhas.map(l => h("tr", {}, ...tab.cab.map(c => {
+  $("#cfil").replaceChildren(...tab.cab.map(c => {
+    const s = h("select", { className: "filtro", title: "Filtrar " + c });
+    opcoesFiltroCad(s, c);
+    s.onfocus = () => opcoesFiltroCad(s, c); // reflete edições feitas depois de desenhar
+    s.onchange = () => { tab.filtros[c] = s.value; filtrarTabela(); };
+    return h("th", {}, s);
+  }), h("th", {}));
+  $("#ccorpo").replaceChildren(...tab.linhas.map(l => l._tr = h("tr", {}, ...tab.cab.map(c => {
     if (tab.nome === "Situações" && c === "COR") return h("td", {}, celCor(l, c));
     const o = OPC[tab.nome + "." + c];
     const e = o ? h("select", {}, ...["", ...o()].map(x => h("option", { value: x }, x))) : h("input", { type: "text" });
@@ -654,6 +691,7 @@ function desenharTabela() {
     className: "sec", textContent: "Remover",
     onclick: async () => { if (await confirmar("Remover esta linha?")) { tab.linhas.splice(tab.linhas.indexOf(l), 1); tab.sujo = true; desenharTabela(); } },
   })))));
+  filtrarTabela();
 }
 
 async function salvarTabela() {
