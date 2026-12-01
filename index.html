@@ -1253,33 +1253,33 @@ function desenharDashboard(g, { r, dataR, turnoR }) {
   t(`(${aus.fora || 0} em férias/afastados fora da taxa)`, xr + 76, yi + 91, "#374151", "20px", "left", RW - 90);
   y += H3 + 26;
 
-  // composição da mão de obra (presentes por TC) + presentes da equipe DIRETA na fábrica, por função
+  // presentes da equipe DIRETA na fábrica, por função (esquerda) + composição da mão de obra por TC (direita)
   // (obra externa e terceirizados ficam em outros grupos do Resumo, então DIRETA = quem está na fábrica)
   const dir = (gs.find(x => x.nome === "DIRETA") || { linhas: [], presente: 0 });
   const fns = dir.linhas.filter(l => l.presente > 0).sort((a, b) => b.presente - a.presente || a.funcao.localeCompare(b.funcao, "pt-BR"));
-  const CW = LW, IWd = IW - CW - 14, xi = P + CW + 14, LF = 34;
+  const wd = LW, wc = IW - LW - 14, xd = P, xc = P + LW + 14, LF = 34;
   const H4 = Math.max(292, 72 + 10 + Math.max(1, fns.length) * LF + 8 + 54), dy = (H4 - 292) / 2;
-  caixa(xi, y, IWd, H4, "#fff", 16, "#d0d7de");
-  caixa(xi, y, IWd, 72, NAVY, [16, 16, 0, 0]);
-  t("🏭  Diretos na Fábrica", xi + 22, y + 48, "#fff", "bold 30px", "left", IWd - 40);
+  caixa(xd, y, wd, H4, "#fff", 16, "#d0d7de");
+  caixa(xd, y, wd, 72, NAVY, [16, 16, 0, 0]);
+  t("🏭  Diretos na Fábrica", xd + 22, y + 48, "#fff", "bold 30px", "left", wd - 40);
   fns.forEach((l, i) => {
     const yy = y + 82 + i * LF;
-    if (i % 2) { g.fillStyle = "#f4f7fb"; g.fillRect(xi + 2, yy, IWd - 4, LF); }
-    t(titulo(l.funcao), xi + 20, yy + 24, "#1f2933", "21px", "left", IWd - 100);
-    t(l.presente, xi + IWd - 36, yy + 25, "#1f2933", "bold 23px", "center");
+    if (i % 2) { g.fillStyle = "#f4f7fb"; g.fillRect(xd + 2, yy, wd - 4, LF); }
+    t(titulo(l.funcao), xd + 20, yy + 24, "#1f2933", "21px", "left", wd - 100);
+    t(l.presente, xd + wd - 36, yy + 25, "#1f2933", "bold 23px", "center");
   });
-  if (!fns.length) t("Nenhum direto presente.", xi + IWd / 2, y + 120, "#6b7280", "22px", "center");
-  caixa(xi, y + H4 - 54, IWd, 54, NAVY, [0, 0, 16, 16]);
-  t("Total presentes", xi + 20, y + H4 - 18, "#fff", "bold 24px");
-  t(dir.presente, xi + IWd - 36, y + H4 - 17, "#fff", "bold 28px", "center");
-  caixa(P, y, CW, H4, "#fff", 16, "#d0d7de");
-  caixa(P, y, CW, 72, NAVY, [16, 16, 0, 0]);
-  t("👷  Composição da Mão de Obra", P + 24, y + 48, "#fff", "bold 32px", "left", CW - 40);
+  if (!fns.length) t("Nenhum direto presente.", xd + wd / 2, y + 120, "#6b7280", "22px", "center");
+  caixa(xd, y + H4 - 54, wd, 54, NAVY, [0, 0, 16, 16]);
+  t("Total presentes", xd + 20, y + H4 - 18, "#fff", "bold 24px");
+  t(dir.presente, xd + wd - 36, y + H4 - 17, "#fff", "bold 28px", "center");
+  caixa(xc, y, wc, H4, "#fff", 16, "#d0d7de");
+  caixa(xc, y, wc, 72, NAVY, [16, 16, 0, 0]);
+  t("👷  Composição da Mão de Obra", xc + 22, y + 48, "#fff", "bold 28px", "left", wc - 40);
   const rotTC = { CLT: ["👔", "CLT"], DIARIA: ["🦺", "Diaristas"], TERCERIZADO: ["🤝", "Terceirizados"] };
-  const colw = CW / Math.max(1, tcs.length), yc = y + dy; // conteúdo centralizado na altura da caixa ao lado
+  const colw = wc / Math.max(1, tcs.length), yc = y + dy; // conteúdo centralizado na altura da caixa ao lado
   tcs.forEach((k, i) => {
-    const x = P + i * colw + colw / 2, [ic, nome] = rotTC[k] || ["👤", titulo(k || "Sem TC")], n = r.porTC[k].presente;
-    if (i) linha(P + i * colw, yc + 100, P + i * colw, yc + 268, "#cbd5e1", 2);
+    const x = xc + i * colw + colw / 2, [ic, nome] = rotTC[k] || ["👤", titulo(k || "Sem TC")], n = r.porTC[k].presente;
+    if (i) linha(xc + i * colw, yc + 100, xc + i * colw, yc + 268, "#cbd5e1", 2);
     t(ic, x, yc + 136, "#000", "48px", "center");
     t(nome, x, yc + 176, "#1f2933", "28px", "center", colw - 20);
     t(n, x, yc + 238, "#1f2933", "bold 60px", "center", colw - 20);
@@ -1705,8 +1705,11 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226-11";
+const VERSAO = "v1.011226-12";
 const NOVIDADES = [
+  ["v1.011226-12", "01/12/2026", [
+    "Dashboard: \"Diretos na Fábrica\" agora fica à esquerda e \"Composição da Mão de Obra\" à direita.",
+  ]],
   ["v1.011226-11", "01/12/2026", [
     "Logo de volta ao modelo anterior (prédio com o check verde).",
     "Dashboard: o cartão Indicador do Dia deu lugar a \"Diretos na Fábrica\", com os presentes da equipe Direta por função.",
