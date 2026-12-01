@@ -112,6 +112,25 @@
   .linkcampo { flex: 1 1 16em; min-width: 0; }
   .mudagrupo { width: auto; min-width: 0; font-size: 12px; padding: 2px; color: #52606d; }
   select { max-width: 100%; }
+  /* MÓDULO CONCRETO (visual do módulo original: painel escuro #1e2530, linha azul #0ea5e9) */
+  #modulo { min-height: 32px; font-size: 13px; padding: 2px 6px; color: var(--cor); }
+  #kpainel { background: #1e2530; border-radius: 16px; padding: 16px; margin: 8px 0 16px; color: #fff; }
+  #kpainel h3 { margin: 0 0 12px; font-size: 18px; }
+  .krol { overflow-x: auto; padding-bottom: 8px; margin-bottom: 20px; }
+  #ktab { width: 100%; border-collapse: collapse; font-size: 14px; }
+  #ktab th, #ktab td { border: 1px solid #374151; padding: 10px 14px; text-align: center; min-width: 70px; position: static; background: #1e2530; color: #d1d5db; }
+  #ktab th, #ktab td:first-child { background: #2a3441; color: #fff; font-weight: 700; }
+  #ktab th:first-child, #ktab td:first-child { text-align: left; min-width: 110px; }
+  .kcab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .kcab h3 { margin: 0 !important; }
+  #kmedia { border: 1px solid #0ea5e9; border-radius: 8px; padding: 6px 14px; color: #0ea5e9; font-weight: 700; font-size: 17px; }
+  #kgraf svg { display: block; width: 100%; height: auto; }
+  .kvazio { color: #9ca3af; text-align: center; padding: 24px; }
+  #kcorpo td.vol { color: #2563eb; font-weight: 700; }
+  #kcorpo td.obs { white-space: normal; max-width: 24em; color: #52606d; }
+  #kdlg label { display: grid; gap: 2px; margin-bottom: 10px; }
+  #kdlg input, #kdlg textarea { width: 100%; font: inherit; }
+  #kdlg textarea { border: 1px solid var(--borda); border-radius: 6px; padding: 6px 10px; resize: none; }
   @media (max-width: 700px) {
     nav button { padding: 4px 8px; font-size: 13px; }
     .barra > * { flex: 1 1 auto; min-width: 0; }
@@ -171,7 +190,8 @@
 <body>
 <header>
   <div class="topo">
-    <h1><img src="icon-192.png" alt="">Apontamento Diário</h1>
+    <h1><img src="icon-192.png" alt=""><span id="titulo">Apontamento Diário</span>
+      <select id="modulo" hidden aria-label="Módulo"><option value="apontamento">Módulo Apontamento Diário</option><option value="concreto">Módulo Concreto</option></select></h1>
     <div>
       <button class="sec" id="binstalar" hidden>Instalar app</button>
       <span id="usr" hidden>
@@ -187,7 +207,8 @@
     <button data-aba="cadastros" data-escrita>CADASTROS</button>
     <button data-aba="equipes" data-escrita>EQUIPES</button>
     <button data-aba="historico">HISTÓRICO</button>
-    <button data-aba="usuarios" data-admin>USUÁRIOS</button>
+    <button data-aba="concreto" data-mod="concreto">CONCRETO</button>
+    <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
   </nav>
 </header>
 <div id="msg" role="status"></div>
@@ -324,6 +345,37 @@
   </div>
 </section>
 
+<section id="concreto" hidden>
+  <div class="barra">
+    <input type="month" id="kmes" aria-label="Mês">
+    <button class="sec" id="kexportar" title="Exportar gráfico e métricas em PNG">Exportar</button>
+    <button id="knovo" data-admin>+ Novo Apontamento</button>
+    <button class="sec" id="kimportar" data-admin>Importar JSON</button>
+    <input type="file" id="karq" accept=".json,application/json" hidden>
+  </div>
+  <div id="kpainel">
+    <h3>Resumo Mensal - Volume de Concreto Diário</h3>
+    <div class="krol"><table id="ktab"></table></div>
+    <div class="kcab"><h3>Visualização Volume/Dia</h3><span id="kmedia"></span></div>
+    <div id="kgraf"></div>
+  </div>
+  <div class="fn"><h3>Histórico de Apontamentos</h3><span id="kcont" class="dica"></span></div>
+  <div class="rolagem"><table>
+    <thead><tr><th>DATA</th><th>VOLUME (m³)</th><th>FORNECEDOR</th><th>OBSERVAÇÕES</th><th data-admin>AÇÕES</th></tr></thead>
+    <tbody id="kcorpo"></tbody>
+  </table></div>
+  <dialog id="kdlg" class="pergunta">
+    <form id="kform">
+      <b>Novo Apontamento de Concreto</b><br><br>
+      <label>Data <input type="date" id="kdata" required></label>
+      <label>Volume (m³) <input type="number" id="kvol" step="0.01" min="0.01" inputmode="decimal" placeholder="Ex: 15.5" required></label>
+      <label>Fornecedor (Opcional) <input id="kforn" placeholder="Nome da concreteira" autocomplete="off"></label>
+      <label>Observações (Opcional) <textarea id="kobs" rows="3" placeholder="Notas adicionais..."></textarea></label>
+      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="kcancelar">Cancelar</button></div>
+    </form>
+  </dialog>
+</section>
+
 <section id="senha" hidden>
   <form class="form" id="fsenha">
     <b>Trocar senha</b>
@@ -338,6 +390,7 @@
 <script src="config.js"></script>
 <script src="xlsx.js"></script>
 <script src="obras.js"></script>
+<script src="concreto.js"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -415,7 +468,8 @@ async function mostrarApp() {
   // apontador: em Cadastros só Pessoas (o servidor também barra as outras)
   [...$("#ctab").options].forEach(o => o.hidden = o.disabled = !admin() && o.value !== "Pessoas");
   if (!admin() && $("#ctab").value !== "Pessoas") { $("#ctab").value = "Pessoas"; tab.nome = ""; }
-  mostrar("apontamento");
+  $("#modulo").hidden = false;
+  trocarModulo(localStorage.getItem("modulo") || "apontamento");
   if (!cad) { cad = await api("getCadastros"); preencher(); await carregar(); }
 }
 function receber(s) {
@@ -503,14 +557,101 @@ function mostrar(id) {
   if (id === "cadastros" && !tab.nome) abrirTabela();
   if (id === "equipes") abrirEquipes();
   if (id === "usuarios") { listarUsuarios(); verVisitante(); }
+  if (id === "concreto") abrirConcreto();
 }
-document.querySelectorAll("nav button").forEach(b => b.onclick = async () => {
-  if (!$("#equipes").hidden && b.dataset.aba !== "equipes" && eqPend()) {
-    if (!(await confirmar("Há alterações não salvas em Equipes. Descartar?"))) return;
-    eqZerar();
-  }
-  mostrar(b.dataset.aba);
-});
+async function podeSairEquipes(destino) {
+  if ($("#equipes").hidden || destino === "equipes" || !eqPend()) return true;
+  if (!(await confirmar("Há alterações não salvas em Equipes. Descartar?"))) return false;
+  eqZerar(); return true;
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { if (await podeSairEquipes(b.dataset.aba)) mostrar(b.dataset.aba); });
+
+// ---- módulos: Apontamento Diário e Concreto (mesmo login; o seletor do topo troca as abas) ----
+// As alterações não salvas do apontamento ficam na memória ao trocar de módulo; só Equipes pede confirmação.
+function trocarModulo(m) {
+  if (m !== "concreto") m = "apontamento";
+  $("#modulo").value = m; localStorage.setItem("modulo", m);
+  $("#titulo").textContent = m === "concreto" ? "Concreto" : "Apontamento Diário";
+  document.querySelectorAll("nav button").forEach(b => {
+    const mod = b.dataset.mod || "apontamento";
+    b.hidden = (mod !== "*" && mod !== m) || (b.hasAttribute("data-admin") && !admin()) || (b.hasAttribute("data-escrita") && visitante());
+  });
+  mostrar(m);
+}
+$("#modulo").onchange = async e => {
+  const m = e.target.value;
+  if (await podeSairEquipes(m)) trocarModulo(m); else e.target.value = "apontamento";
+};
+
+// ---- MÓDULO CONCRETO ----
+let kRegs = null; // lançamentos da aba Concreto (todos os meses)
+$("#kmes").value = hoje.slice(0, 7);
+async function abrirConcreto(forcar) {
+  if (!kRegs || forcar) kRegs = await api("getConcreto");
+  desenharConcreto();
+}
+function desenharConcreto() {
+  const k = resumoConcreto(kRegs || [], $("#kmes").value || hoje.slice(0, 7));
+  const n1 = v => fmtM3(v, 1);
+  $("#ktab").replaceChildren(
+    h("thead", {}, h("tr", {}, h("th", {}, "DATA"), ...k.dias.map(d => h("th", {}, d.dia)))),
+    h("tbody", {}, h("tr", {}, h("td", {}, "Vol/Dia m³"), ...k.dias.map(d => h("td", {}, n1(d.volume)))),
+                   h("tr", {}, h("td", {}, "ACUM. m³"), ...k.dias.map(d => h("td", {}, n1(d.acumulado))))));
+  $("#kmedia").textContent = n1(k.media) + " m³ médio";
+  $("#kgraf").replaceChildren(k.dias.length ? graficoConcreto(k.dias, Math.max(320, $("#kpainel").clientWidth - 32))
+    : h("div", { className: "kvazio" }, "Sem concreto lançado neste mês."));
+  $("#kcont").textContent = k.registros.length + " registros no mês";
+  $("#kcorpo").replaceChildren(...(k.registros.length ? k.registros.map(r => h("tr", {},
+    h("td", {}, br(r.DATA)), h("td", { className: "vol" }, fmtM3(r.VOLUME, 2)), h("td", {}, r.FORNECEDOR || "-"),
+    h("td", { className: "obs" }, r.OBSERVAÇÕES || "-"),
+    ...(admin() ? [h("td", {}, h("button", { type: "button", className: "sec salvarlinha", title: "Excluir", onclick: () => excluirConcreto(r) }, "Excluir"))] : []))
+  ) : [h("tr", {}, h("td", { colSpan: 5, className: "kvazio" }, "Nenhum apontamento de concreto neste mês."))]));
+}
+$("#kmes").onchange = desenharConcreto;
+addEventListener("resize", () => { if (!$("#concreto").hidden && kRegs) desenharConcreto(); });
+$("#knovo").onclick = () => {
+  $("#kform").reset(); $("#kdata").value = hoje; $("#kforn").value = localStorage.getItem("lastConcreteSupplier") || "";
+  $("#kdlg").showModal(); $("#kvol").focus();
+};
+$("#kcancelar").onclick = () => $("#kdlg").close();
+$("#kform").onsubmit = async e => {
+  e.preventDefault();
+  const vol = Number($("#kvol").value);
+  if (!$("#kdata").value || !(vol > 0)) return aviso("Por favor, preencha a data e um volume válido.", true);
+  aviso("Salvando...");
+  const r = await api("salvarConcreto", { DATA: $("#kdata").value, VOLUME: vol, FORNECEDOR: $("#kforn").value.trim(), OBSERVAÇÕES: $("#kobs").value.trim() });
+  localStorage.setItem("lastConcreteSupplier", r.FORNECEDOR || "");
+  kRegs.push(r); $("#kdlg").close(); aviso("Concreto lançado.");
+  $("#kmes").value = r.DATA.slice(0, 7); desenharConcreto();
+};
+async function excluirConcreto(r) {
+  if (!(await confirmar("Deseja realmente excluir este apontamento de concreto (" + br(r.DATA) + ", " + fmtM3(r.VOLUME, 2) + " m³)? Esta ação não pode ser desfeita."))) return;
+  aviso("Excluindo...");
+  await api("excluirConcreto", r.ID);
+  kRegs = kRegs.filter(x => x.ID !== r.ID); aviso("Excluído."); desenharConcreto();
+}
+$("#kimportar").onclick = () => $("#karq").click();
+$("#karq").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  let lista;
+  try { lista = lerBackupConcreto(JSON.parse(await f.text())); }
+  catch (x) { return aviso(x instanceof SyntaxError ? "Certifique-se de selecionar um arquivo .json válido." : x.message, true); }
+  if (!(await confirmar("Importar " + lista.length + " registros de concreto? Os que já existem são ignorados."))) return;
+  aviso("Importando...");
+  const r = await api("importarConcreto", lista);
+  aviso(r.importados + " registros importados" + (r.ignorados ? "; " + r.ignorados + " já existiam." : "."));
+  await abrirConcreto(true);
+};
+$("#kexportar").onclick = async () => {
+  const k = resumoConcreto(kRegs || [], $("#kmes").value || hoje.slice(0, 7));
+  try {
+    const url = await pngConcreto(k);
+    // nome como no módulo original: data do último lançamento do mês (DD-MM-AA), senão MM-AA
+    const [a, m, d] = k.registros[0] ? k.registros[0].DATA.split("-") : [...k.mes.split("-"), ""];
+    h("a", { href: url, download: "Concreto diario " + (d ? d + "-" : "") + m + "-" + a.slice(2) + ".png" }).click();
+  } catch (x) { aviso("Ocorreu um erro ao exportar a imagem. Tente novamente.", true); }
+};
 
 // ---- APONTAMENTO ----
 const CAMPOS = ["MANHÃ", "OBRA MANHÃ", "ATIVIDADE MANHÃ", "TARDE", "OBRA TARDE", "ATIVIDADE TARDE", "OBSERVAÇÃO"];
@@ -643,6 +784,7 @@ async function verSemApont(data, col) {
 }
 // Conta entre todas as linhas carregadas (não só as visíveis) quem está sem manhã e/ou sem tarde.
 function avisarSemApont() {
+  if ($("#modulo").value === "concreto") return; // aviso do Apontamento Diário não aparece no módulo Concreto
   const sm = linhas.filter(r => !r["MANHÃ"]).length, st = linhas.filter(r => !r["TARDE"]).length;
   const algum = linhas.filter(r => !r["MANHÃ"] || !r["TARDE"]).length, d = br(dataCarregada);
   if (!algum) return flutuar("✓ Todos apontados em " + d, "", "", null, 4000);
@@ -1170,8 +1312,13 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226-3";
+const VERSAO = "v1.011226-4";
 const NOVIDADES = [
+  ["v1.011226-4", "01/12/2026", [
+    "Novo: Módulo Concreto. Troque de módulo no seletor do topo (Apontamento Diário ou Concreto).",
+    "Concreto: resumo mensal (volume por dia e acumulado), gráfico com a média do mês, histórico e exportação em PNG.",
+    "Concreto: lançar, excluir e importar backups .json só pelo administrador; os demais só veem.",
+  ]],
   ["v1.011226-3", "01/12/2026", [
     "Apontador agora pode editar Cadastros → Pessoas.",
     "Aba EQUIPES liberada também para o apontador.",
