@@ -63,6 +63,10 @@
   .eqinfo { flex: 1; min-width: 0; font-size: 13px; }
   .eqinfo select { width: 100%; min-height: 30px; font-size: 13px; margin-top: 4px; }
   .eqtc { border: 1px solid var(--borda); border-radius: 8px; padding: 0 6px; font-size: 11px; color: #52606d; }
+  .etapas { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .etapas input { width: 9em; min-width: 0; }
+  .et { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--borda); border-radius: 12px; padding-left: 8px; background: #e8edf2; }
+  .et button { min-height: 28px; padding: 0 8px; border: 0; background: none; }
   .legenda { display: flex; gap: 4px; overflow-x: auto; white-space: nowrap; margin-bottom: 8px; }
   .legenda:empty { display: none; }
   .legenda span { padding: 2px 8px; border-radius: 10px; font-size: 12px; border: 1px solid #0003; }
@@ -226,7 +230,6 @@
   <div class="rolagem"><table id="grade" class="fechado">
     <thead><tr id="gcab"></tr><tr id="gfil"></tr></thead><tbody id="gcorpo"></tbody>
   </table></div>
-  <datalist id="obras"></datalist>
 </section>
 
 <section id="resumo" hidden>
@@ -327,6 +330,7 @@
 
 <script src="config.js"></script>
 <script src="xlsx.js"></script>
+<script src="obras.js"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -446,7 +450,7 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); convite = e; 
 $("#binstalar").onclick = async () => { convite.prompt(); await convite.userChoice; convite = null; $("#binstalar").hidden = true; };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
-let cad, cores = {}; // cores: situação -> #RRGGBB (só as válidas)
+let cad, cores = {}, modeloObra; // modeloObra: <select> de obras montado uma vez por carga e clonado em cada célula; cores: situação -> #RRGGBB (só as válidas)
 const valores = col => cad.listas.map(l => l[col]).filter(Boolean);
 function opts(sel, itens) {
   const v = sel.value;
@@ -454,13 +458,21 @@ function opts(sel, itens) {
   if ([...sel.options].some(o => o.value === v)) sel.value = v;
 }
 function preencher() {
-  opts($("#obras"), cad.obras.map(o => o["ABREVIAÇÃO"]).filter(Boolean));
+  const grupos = new Map();
+  modeloObra = h("select", {}, h("option", { value: "" }, ""));
+  opcoesObras(cad.obras).forEach(o => {
+    const op = h("option", { value: o.value }, o.text);
+    if (!o.grupo) return modeloObra.append(op);
+    if (!grupos.has(o.grupo)) { grupos.set(o.grupo, h("optgroup", { label: o.grupo })); modeloObra.append(grupos.get(o.grupo)); }
+    grupos.get(o.grupo).append(op);
+  });
   opts($("#rfuncao"), ["TODAS", ...cad.funcoes.map(f => f["FUNÇÃO"])]);
   opts($("#rtc"), ["TODOS", ...valores("TC")]);
   opts($("#hnome"), cad.pessoas.map(p => p.NOME).filter(Boolean).sort());
   cores = {};
   cad.situacoes.forEach(s => { if (/^#[0-9a-fA-F]{6}$/.test(s.COR)) cores[s["SITUAÇÃO"]] = s.COR; });
   $("#legenda").replaceChildren(...Object.keys(cores).map(n => { const e = h("span", {}, n); pintar(e, n); return e; }));
+  linhas.forEach(r => ["OBRA MANHÃ", "OBRA TARDE"].forEach(c => r._el[c].replaceChildren(...modeloObra.cloneNode(true).children)));
   linhas.forEach(sync);
 }
 // Fundo da cor da situação (texto branco se escuro); sem cor, volta ao fundo base.
@@ -500,7 +512,7 @@ const desligou = ls => ls.some(r => r["MANHÃ"] === "DESLIGADO" || r["TARDE"] ==
 function sync(r) {
   CAMPOS.forEach(c => {
     const e = r._el[c], v = r[c] || "";
-    if (e.tagName === "SELECT" && ![...e.options].some(o => o.value === v)) e.append(h("option", { value: v }, v));
+    if (e.tagName === "SELECT" && ![...e.options].some(o => o.value === v)) e.append(h("option", { value: v }, c.startsWith("OBRA") ? v + " (fora do cadastro)" : v));
     e.value = v;
     if (e.tagName === "SELECT") pintar(e, v);
   });
@@ -521,8 +533,7 @@ function criarLinha(r) {
     if (!CAMPOS.includes(c)) return h("td", {}, r[c] || "");
     const e = c === "MANHÃ" || c === "TARDE"
       ? h("select", {}, h("option", { value: "" }, ""), ...cad.situacoes.map(s => h("option", { value: s["SITUAÇÃO"] }, s["SITUAÇÃO"])))
-      : h("input", { type: "text" });
-    if (c.startsWith("OBRA")) e.setAttribute("list", "obras");
+      : c.startsWith("OBRA") ? modeloObra.cloneNode(true) : h("input", { type: "text" });
     e.disabled = visitante();
     e.oninput = () => { r[c] = e.value; sync(r); };
     r._el[c] = e;
@@ -776,7 +787,7 @@ const SN = ["SIM", "NÃO"];
 const OPC = {
   "Pessoas.EQUIPE": () => valores("EQUIPE"), "Pessoas.EMPRESA": () => valores("EMPRESA"), "Pessoas.TC": () => valores("TC"),
   "Pessoas.FUNÇÃO": () => cad.funcoes.map(f => f["FUNÇÃO"]), "Pessoas.ATIVO": () => SN, "Situações.CONTA NO TOTAL": () => SN,
-  "Situações.CATEGORIA": () => CATEGORIAS, "Funções.GRUPO": () => ["DIRETA", "INDIRETA", "LOGÍSTICA"],
+  "Obras.ATIVA": () => SN, "Situações.CATEGORIA": () => CATEGORIAS, "Funções.GRUPO": () => ["DIRETA", "INDIRETA", "LOGÍSTICA"],
 };
 let tab = { nome: "", cab: [], linhas: [], sujo: false, filtros: {} };
 
@@ -786,7 +797,10 @@ async function abrirTabela() {
   const t = await api("getTabela", nome);
   // reabrir a mesma tabela (ex.: depois de salvar) mantém os filtros
   tab = { nome, cab: t.cabecalho, linhas: t.linhas, sujo: false, filtros: nome === tab.nome ? tab.filtros : {}, ord: nome === tab.nome ? tab.ord : null };
-  $("#cdica").textContent = nome === "Pessoas" ? "Para quem saiu, marque ATIVO = NÃO (o histórico continua). Apontar DESLIGADO já faz isso e preenche DESLIGADO EM. Para readmitir: ATIVO = SIM e apague DESLIGADO EM." : "";
+  // repetições de abreviação que já vieram da planilha (ex.: duas "APIA") não podem travar o Salvar; só as novas
+  tab.repAntigas = new Set(tab.linhas.map(l => valorCad(l, "ABREVIAÇÃO").toUpperCase()).filter((a, i, ab) => a && ab.indexOf(a) !== i));
+  $("#cdica").textContent = nome === "Pessoas" ? "Para quem saiu, marque ATIVO = NÃO (o histórico continua). Apontar DESLIGADO já faz isso e preenche DESLIGADO EM. Para readmitir: ATIVO = SIM e apague DESLIGADO EM."
+    : nome === "Obras" ? "Obras com ATIVA = NÃO saem da lista do apontamento, mas o histórico continua. Não renomeie a abreviação de uma obra já usada: desative-a e crie outra. Etapas aparecem como 'OBRA — ETAPA' no apontamento." : "";
   desenharTabela();
 }
 
@@ -798,6 +812,28 @@ function celCor(l, c) {
   marca();
   return h("span", { className: "fn" }, e, h("button", { type: "button", className: "sec", title: "Sem cor", textContent: "×",
     onclick: () => { l[c] = ""; e.value = "#ffffff"; tab.sujo = true; marca(); } }));
+}
+
+// ETAPAS: uma etiqueta com "×" por etapa + campo para acrescentar; o valor salvo é "etapa1; etapa2".
+function celEtapas(l, c) {
+  const campo = h("input", { type: "text", placeholder: "Nova etapa" });
+  const desenhar = () => raiz.replaceChildren(
+    ...etapasDe(l[c]).map(e => h("span", { className: "et" }, e, h("button", { type: "button", className: "sec", title: "Remover etapa", textContent: "×",
+      onclick: () => gravar(etapasDe(l[c]).filter(x => x !== e)) }))),
+    campo, h("button", { type: "button", className: "sec", textContent: "+ Etapa", onclick: acrescentar }));
+  const gravar = lista => { l[c] = lista.join("; "); tab.sujo = true; desenhar(); };
+  function acrescentar() {
+    const n = campo.value.trim(), lista = etapasDe(l[c]);
+    if (!n) return;
+    if (n.includes(";") || n.includes(SEP_ETAPA)) return aviso('A etapa não pode ter ";" nem " — ".', true);
+    if (lista.some(x => x.toLowerCase() === n.toLowerCase())) return aviso("Essa etapa já existe nesta obra.", true);
+    campo.value = ""; aviso("");
+    gravar([...lista, n]); campo.focus();
+  }
+  campo.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); acrescentar(); } };
+  const raiz = h("div", { className: "etapas" });
+  desenhar();
+  return raiz;
 }
 
 // Filtros por coluna (como o autofiltro do Excel). Só escondem linhas: "Salvar" grava a tabela inteira.
@@ -842,6 +878,7 @@ function desenharTabela() {
   }), h("th", {}));
   $("#ccorpo").replaceChildren(...tab.linhas.map(l => l._tr = h("tr", {}, ...tab.cab.map(c => {
     if (tab.nome === "Situações" && c === "COR") return h("td", {}, celCor(l, c));
+    if (tab.nome === "Obras" && c === "ETAPAS") return h("td", {}, celEtapas(l, c));
     const o = OPC[tab.nome + "." + c];
     const e = o ? h("select", {}, ...["", ...o()].map(x => h("option", { value: x }, x))) : h("input", { type: "text" });
     if (o && ![...e.options].some(x => x.value === (l[c] || ""))) e.append(h("option", { value: l[c] }, l[c]));
@@ -857,6 +894,13 @@ function desenharTabela() {
 }
 
 async function salvarTabela() {
+  if (tab.nome === "Obras") { // a abreviação é a chave gravada nos apontamentos
+    const ab = tab.linhas.map(l => valorCad(l, "ABREVIAÇÃO").toUpperCase());
+    const rep = ab.find((a, i) => a && ab.indexOf(a) !== i && !(tab.repAntigas || new Set()).has(a)), sep = ab.find(a => a.includes(SEP_ETAPA));
+    const erro = ab.includes("") ? "Há obra sem ABREVIAÇÃO: preencha ou remova a linha."
+      : rep ? "ABREVIAÇÃO repetida: " + rep : sep ? "A ABREVIAÇÃO não pode conter \" — \": " + sep : "";
+    if (erro) return aviso(erro, true);
+  }
   const env = tab.linhas.map(l => Object.fromEntries(Object.entries(l).filter(([k]) => k[0] !== "_")));
   await api("salvarTabela", tab.nome, env, tab.cab);
   tab.sujo = false;
@@ -870,6 +914,7 @@ $("#ctab").onchange = abrirTabela;
 $("#cadd").onclick = () => {
   const l = { _novo: true };
   if (tab.nome === "Pessoas") l.ATIVO = "SIM";
+  if (tab.nome === "Obras") l.ATIVA = "SIM";
   tab.linhas.push(l); tab.sujo = true; desenharTabela();
 };
 $("#csalvar").onclick = salvarTabela;
