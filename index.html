@@ -587,7 +587,12 @@ $("#modulo").onchange = async e => {
 let kRegs = null; // lançamentos da aba Concreto (todos os meses)
 $("#kmes").value = hoje.slice(0, 7);
 async function abrirConcreto(forcar) {
-  if (!kRegs || forcar) kRegs = await api("getConcreto");
+  if (!kRegs || forcar) {
+    kRegs = await api("getConcreto");
+    // mês sem lançamento (ex.: início do mês): abre no mês do último concreto, senão parece que os dados sumiram
+    const ult = kRegs.reduce((m, r) => String(r.DATA) > m ? String(r.DATA) : m, "");
+    if (ult && !kRegs.some(r => String(r.DATA).startsWith($("#kmes").value + "-"))) $("#kmes").value = ult.slice(0, 7);
+  }
   desenharConcreto();
 }
 function desenharConcreto() {
@@ -1312,8 +1317,11 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226-4";
+const VERSAO = "v1.011226-5";
 const NOVIDADES = [
+  ["v1.011226-5", "01/12/2026", [
+    "Concreto: se o mês atual ainda não tem lançamento, o módulo abre no mês do último concreto lançado (os dados importados ficam salvos na planilha; não é preciso importar de novo).",
+  ]],
   ["v1.011226-4", "01/12/2026", [
     "Novo: Módulo Concreto. Troque de módulo no seletor do topo (Apontamento Diário ou Concreto).",
     "Concreto: resumo mensal (volume por dia e acumulado), gráfico com a média do mês, histórico e exportação em PNG.",
