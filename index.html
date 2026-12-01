@@ -349,6 +349,7 @@
     <select id="rtc"></select>
     <button id="batualizar">Atualizar</button>
     <button class="sec" onclick="window.print()">Imprimir</button>
+    <button class="sec" id="rimagem" title="Baixar o resumo como imagem PNG em folha A4 vertical" disabled>Exportar imagem</button>
   </div>
   <div id="rsaida"></div>
 </section>
@@ -1037,10 +1038,125 @@ async function resumo() {
     ...blocos,
     ...(sem.length ? [h("details", {}, h("summary", {}, `Sem apontamento (${sem.length})`),
       h("ul", {}, ...sem.map(p => h("li", {}, p.nome + (p.funcao ? " — " + p.funcao : "")))))] : []));
+  rUlt = { r, dataR, turnoR, funcao: $("#rfuncao").value, tc: $("#rtc").value };
+  $("#rimagem").disabled = false;
   aviso("");
   if (sem.length) flutuar(`⚠ ${sem.length} pessoa(s) sem apontamento (${turnoR}) em ${br(dataR)}`, "", "Ver", () => verSemApont(dataR, turnoR));
 }
 $("#batualizar").onclick = resumo;
+
+// Imagem do resumo numa folha A4 vertical (1240x1754 = 150 dpi, gravada em 2x = 300 dpi). Desenha uma vez num
+// canvas mínimo só para medir a altura e de novo na folha, reduzido se precisar: tudo sempre cabe numa página.
+let rUlt = null;
+function desenharResumo(g, { r, dataR, turnoR, funcao, tc }) {
+  const W = 1240, M = 56, IW = W - 2 * M, tcs = Object.keys(r.porTC).filter(k => k !== "TOTAL");
+  const AZUL = "#2f5d8a", CINZA = "#52606d", tom = x => x >= 0.95 ? ["#16a34a", "#dcfce7", "#166534"] : x >= 0.85 ? ["#d97706", "#fef3c7", "#92400e"] : ["#dc2626", "#fee2e2", "#991b1b"];
+  const txt = (t, x, y, cor, fonte, al) => { g.fillStyle = cor; g.font = fonte + " system-ui, -apple-system, 'Segoe UI', sans-serif"; g.textAlign = al || "left"; g.fillText(t, x, y); };
+  const cabe = (t, w) => { t = String(t); if (g.measureText(t).width <= w) return t; while (t && g.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; };
+  const ret = (x, y, w, hh, cor, raio) => { g.fillStyle = cor; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, hh, raio || 0) : g.rect(x, y, w, hh); g.fill(); };
+  let y = M;
+  // cabeçalho
+  ret(0, 0, W, 8, AZUL);
+  txt("Resumo do dia", M, y + 34, "#1d1d1f", "bold 34px");
+  txt("Controle Fábrica · Apontamento Diário", W - M, y + 30, CINZA, "600 16px", "right");
+  const filtros = [funcao && funcao !== "TODAS" ? "Função: " + funcao : "", tc && tc !== "TODOS" ? "TC: " + tc : ""].filter(Boolean).join(" · ");
+  txt(`${br(dataR)} · ${turnoR}` + (filtros ? "  —  " + filtros : ""), M, y + 66, AZUL, "600 20px");
+  y += 96;
+  // cartões
+  const aus = r.cards.ausencias, dir = r.cards.direta, disp = r.porTC.TOTAL.total;
+  const cards = [["EFETIVO TOTAL", r.cards.presentes, "presentes no turno", AZUL],
+    ["EQUIPE DIRETA", dir.total, dir.presente + " presentes", "#0f766e"],
+    ["AUSÊNCIAS", aus.total, `${aus.naTaxa || 0} na taxa · ${aus.fora || 0} férias/afast.`, aus.total ? "#d97706" : "#16a34a"],
+    ["TAXA DE PRESENÇA", pct(r.cards.taxa), `${r.cards.presentes} de ${disp} disponíveis`, disp ? tom(r.cards.taxa)[0] : AZUL]];
+  const cw = (IW - 3 * 16) / 4, ch = 128;
+  cards.forEach(([rot, v, det, cor], i) => {
+    const x = M + i * (cw + 16);
+    ret(x, y, cw, ch, "#f4f6f8", 14); ret(x, y, cw, 6, cor, 3);
+    txt(rot, x + 18, y + 34, CINZA, "bold 13px");
+    txt(String(v), x + 18, y + 80, cor, "bold 40px");
+    g.font = "14px system-ui, sans-serif"; txt(cabe(det, cw - 36), x + 18, y + 108, CINZA, "14px");
+    if (i === 3 && disp) { ret(x + 150, y + 62, cw - 168, 8, "#e5e7eb", 4); ret(x + 150, y + 62, (cw - 168) * Math.min(1, r.cards.taxa || 0), 8, cor, 4); }
+  });
+  y += ch + 32;
+  // tabela genérica: cab = linhas de [texto, colspan]; cels: número, texto ou {pill: fração} / {neg: n}
+  const LH = 30;
+  const tabela = (titulo, larg, cab, corpo, rodape) => {
+    ret(M, y + 4, 5, 22, AZUL, 2); txt(titulo, M + 16, y + 22, "#1d1d1f", "bold 19px"); y += 38;
+    const xs = larg.reduce((a, w) => [...a, a[a.length - 1] + w], [M]);
+    cab.forEach((linha, n) => {
+      let c = 0;
+      linha.forEach(([t, span]) => {
+        const x = xs[c], w = xs[c + span] - x;
+        ret(x, y, w, LH, n ? "#e0ecf8" : AZUL);
+        g.font = "bold 12px system-ui, sans-serif"; txt(cabe(t, w - 10), c ? x + w / 2 : x + 10, y + 20, n ? AZUL : "#fff", "bold 12px", c ? "center" : "left");
+        c += span;
+      });
+      y += LH;
+    });
+    [...corpo, ...(rodape ? [rodape] : [])].forEach((cels, n) => {
+      const pe = rodape && n === corpo.length;
+      ret(M, y, IW, LH, pe ? "#e8edf2" : n % 2 ? "#f7f9fb" : "#fff");
+      if (pe) ret(M, y, IW, 2, AZUL);
+      cels.forEach((c, i) => {
+        const x = xs[i], w = larg[i], b = pe ? "bold " : "";
+        if (c && c.pill !== undefined) {
+          const [, fundo, cor] = c.vazio ? [0, "#e5e7eb", "#374151"] : tom(c.pill);
+          ret(x + w - 86, y + 5, 78, 20, fundo, 10); txt(pct(c.pill), x + w - 47, y + 20, cor, "bold 13px", "center");
+        } else if (i === 0) { g.font = b + "13px system-ui, sans-serif"; txt(cabe(c, w - 14), x + 10, y + 20, "#1f2933", b + "13px"); }
+        else txt(String(c && c.neg !== undefined ? c.neg : c), x + w - 10, y + 20, c && c.neg > 0 ? "#dc2626" : "#1f2933", (c && c.neg > 0 ? "bold " : b) + "14px", "right");
+      });
+      y += LH;
+    });
+    g.strokeStyle = "#d0d7de"; g.strokeRect(M + 0.5, y - LH * (corpo.length + cab.length + (rodape ? 1 : 0)) + 0.5, IW - 1, LH * (corpo.length + cab.length + (rodape ? 1 : 0)) - 1);
+    y += 28;
+  };
+  const linhaTC = (n, o) => [n, o.total, o.presente, { neg: o.falta }, o.atestado, o.outros || 0, o.feriasAfast, { pill: o.pct || 0, vazio: !o.total }];
+  const l0 = 230;
+  tabela("Presença por tipo de contrato", [l0, ...Array(7).fill((IW - l0) / 7)],
+    [[["TC", 1], ["TOTAL", 1], ["PRESENTE", 1], ["FALTA", 1], ["ATESTADO", 1], ["OUTRAS AUS.", 1], ["FÉR./AFAST.", 1], ["% PRESENÇA", 1]]],
+    tcs.map(t => linhaTC(t, r.porTC[t])), linhaTC("TOTAL GERAL", r.porTC.TOTAL));
+  const lf = 340, nc = 3 * tcs.length + 3;
+  r.grupos.forEach(gr => {
+    const soma = t => { const s = [0, 0, 0]; gr.linhas.forEach(l => { const c = l.porTC[t]; if (c) { s[0] += c.total; s[1] += c.presente; s[2] += c.falta; } }); return [s[0], s[1], { neg: s[2] }]; };
+    tabela(gr.nome, [lf, ...Array(nc).fill((IW - lf) / nc)],
+      [[["FUNÇÃO", 1], ...tcs.map(t => [t, 3]), ["CONSOLIDADO", 3]], [["", 1], ...Array(tcs.length + 1).fill(0).flatMap(() => [["TOTAL", 1], ["PRES.", 1], ["FALTA", 1]])]],
+      gr.linhas.map(l => [l.funcao, ...tcs.flatMap(t => { const c = l.porTC[t] || {}; return [c.total || 0, c.presente || 0, { neg: c.falta || 0 }]; }), l.total, l.presente, { neg: l.falta }]),
+      ["TOTAL DO GRUPO", ...tcs.flatMap(soma), gr.total, gr.presente, { neg: gr.falta }]);
+  });
+  // ausentes, em duas colunas
+  if (aus.pessoas.length) {
+    ret(M, y + 4, 5, 22, "#d97706", 2); txt(`Ausências (${aus.pessoas.length})`, M + 16, y + 22, "#1d1d1f", "bold 19px"); y += 40;
+    const meio = Math.ceil(aus.pessoas.length / 2);
+    aus.pessoas.forEach((p, i) => {
+      const x = M + (i < meio ? 0 : IW / 2 + 8), yy = y + (i % meio) * 24;
+      g.font = "14px system-ui, sans-serif";
+      txt(cabe(p.nome + " — " + p.motivo + (p.foraDaTaxa ? " (fora da taxa)" : ""), IW / 2 - 16), x, yy + 16, "#1f2933", "14px");
+    });
+    y += meio * 24 + 20;
+  }
+  const sem = (r.semApontamento || []).length;
+  if (sem) { txt(`⚠ ${sem} pessoa(s) sem apontamento neste turno.`, M, y + 16, "#b45309", "600 15px"); y += 36; }
+  const agora = new Date();
+  txt(`Controle Fábrica · ${VERSAO} · gerado em ${agora.toLocaleDateString("pt-BR")} ${agora.toLocaleTimeString("pt-BR").slice(0, 5)} · By Silvestre`, W / 2, y + 24, "#9aa5b1", "13px", "center");
+  return y + 24 + M;
+}
+function pngResumo(dados) {
+  const W = 1240, H = 1754; // A4 vertical (210 x 297 mm)
+  const alto = desenharResumo(document.createElement("canvas").getContext("2d"), dados);
+  const s = Math.min(1, H / alto);
+  const c = Object.assign(document.createElement("canvas"), { width: W * 2, height: H * 2 }), g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.scale(2 * s, 2 * s); g.translate((W - W * s) / 2 / s, 0); // reduzido: centraliza na largura
+  desenharResumo(g, dados);
+  return c.toDataURL("image/png");
+}
+$("#rimagem").onclick = () => {
+  if (!rUlt) return;
+  try {
+    const [a, m, d] = rUlt.dataR.split("-");
+    h("a", { href: pngResumo(rUlt), download: `Resumo ${d}-${m}-${a.slice(2)} ${rUlt.turnoR}.png` }).click();
+  } catch (x) { aviso("Ocorreu um erro ao exportar a imagem. Tente novamente.", true); }
+};
 
 // ---- CADASTROS ----
 const CATEGORIAS = ["PRESENTE", "FALTA", "ATESTADO", "AFASTADO", "FÉRIAS", "OUTRO"];
@@ -1410,8 +1526,11 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226-8";
+const VERSAO = "v1.011226-9";
 const NOVIDADES = [
+  ["v1.011226-9", "01/12/2026", [
+    "Resumo: botão \"Exportar imagem\" baixa o resumo em PNG numa folha A4 vertical (sempre cabe em uma página).",
+  ]],
   ["v1.011226-8", "01/12/2026", [
     "Função \"OFICIAL\" unificada em \"OFICIAL DE PRODUÇÃO DE PREMOLDADOS\" (1/2 OFICIAL e OFICIAL SOLDADOR continuam).",
   ]],
