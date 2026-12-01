@@ -50,6 +50,19 @@
   #gfil th { padding: 2px 4px; }
   #gfil select { min-width: 0; min-height: 30px; font-size: 13px; max-width: 16em; }
   #bfil { display: none; }
+  /* EQUIPES (kanban) */
+  #eqquadro { display: flex; gap: 8px; overflow-x: auto; align-items: flex-start; padding-bottom: 8px; }
+  #eqquadro.eqarrasto { scroll-snap-type: none !important; }
+  .eqcol { flex: 0 0 260px; background: #e8edf2; border: 2px solid transparent; border-radius: 8px; padding: 6px; min-height: 120px; scroll-snap-align: start; }
+  .eqcol.alvo { border-color: var(--cor); background: #dbe7f3; }
+  .eqcol h3 { margin: 0 0 6px; font-size: 14px; }
+  .eqcard { display: flex; gap: 6px; align-items: flex-start; background: #fff; border: 1px solid var(--borda); border-radius: 6px; padding: 6px; margin-bottom: 6px; }
+  .eqcard.alt { background: #fff6d6; }
+  .eqcard.arrastando { opacity: .4; }
+  .eqalca { cursor: grab; touch-action: none; user-select: none; font-size: 20px; line-height: 1; padding: 4px; }
+  .eqinfo { flex: 1; min-width: 0; font-size: 13px; }
+  .eqinfo select { width: 100%; min-height: 30px; font-size: 13px; margin-top: 4px; }
+  .eqtc { border: 1px solid var(--borda); border-radius: 8px; padding: 0 6px; font-size: 11px; color: #52606d; }
   .legenda { display: flex; gap: 4px; overflow-x: auto; white-space: nowrap; margin-bottom: 8px; }
   .legenda:empty { display: none; }
   .legenda span { padding: 2px 8px; border-radius: 10px; font-size: 12px; border: 1px solid #0003; }
@@ -93,6 +106,8 @@
     .barra > * { flex: 1 1 auto; min-width: 0; }
     .card.comlista { position: static; } /* o painel se ancora em .cards e ocupa a largura da tela */
     .painelaus { left: 0; right: 0; width: auto; }
+    #eqquadro { scroll-snap-type: x proximity; }
+    .eqcol { flex-basis: 80vw; }
     #flutuante { left: 12px; right: 12px; max-width: none; }
   }
   /* Celular e Fold: lista compacta — uma linha por pessoa com NOME, MANHÃ e TARDE;
@@ -159,6 +174,7 @@
     <button class="on" data-aba="apontamento">APONTAMENTO</button>
     <button data-aba="resumo">RESUMO</button>
     <button data-aba="cadastros" data-admin>CADASTROS</button>
+    <button data-aba="equipes" data-admin>EQUIPES</button>
     <button data-aba="historico">HISTÓRICO</button>
     <button data-aba="usuarios" data-admin>USUÁRIOS</button>
   </nav>
@@ -236,6 +252,17 @@
   <div class="rolagem"><table id="ctabela"><thead><tr id="ccab"></tr><tr id="cfil"></tr></thead><tbody id="ccorpo"></tbody></table></div>
 </section>
 
+<section id="equipes" hidden>
+  <p class="dica">A equipe nova vale para os próximos apontamentos; dias já lançados mantêm a equipe da época.</p>
+  <div class="barra">
+    <input type="search" id="eqbusca" placeholder="Buscar nome">
+    <button class="sec" id="eqnova">+ Nova equipe</button>
+    <button class="sec" id="eqdesfazer">Desfazer alterações</button>
+    <button id="eqsalvar">Salvar (0)</button>
+  </div>
+  <div id="eqquadro"></div>
+</section>
+
 <section id="historico" hidden>
   <div class="barra">
     <select id="hnome"></select>
@@ -310,16 +337,16 @@ const pct = x => (x * 100).toFixed(1).replace(".", ",") + "%";
 const aviso = (t, erro) => { $("#msg").textContent = t || ""; $("#msg").className = erro ? "erro" : ""; };
 // Confirmação/pergunta desenhada na própria página: confirm()/prompt() nativos são bloqueados
 // ou cancelados sozinhos em alguns navegadores embutidos, e a ação sumia sem aviso.
-function perguntar(msg, comSenha) {
+function perguntar(msg, comSenha, comTexto) {
   return new Promise(ok => {
-    const campo = comSenha ? h("input", { type: "password", autocomplete: "new-password" }) : null;
-    const sim = h("button", { type: "button" }, comSenha ? "OK" : "Sim");
+    const campo = comSenha || comTexto ? h("input", comSenha ? { type: "password", autocomplete: "new-password" } : { type: "text", autocomplete: "off" }) : null;
+    const sim = h("button", { type: "button" }, campo ? "OK" : "Sim");
     const nao = h("button", { type: "button", className: "sec" }, "Cancelar");
     const d = h("dialog", { className: "pergunta" }, h("p", {}, msg), ...(campo ? [campo] : []), h("div", { className: "barra" }, sim, nao));
     const fim = v => { d.close(); d.remove(); ok(v); };
-    sim.onclick = () => fim(comSenha ? campo.value : true);
-    nao.onclick = () => fim(comSenha ? "" : false);
-    d.oncancel = e => { e.preventDefault(); fim(comSenha ? "" : false); };
+    sim.onclick = () => fim(campo ? campo.value : true);
+    nao.onclick = () => fim(campo ? "" : false);
+    d.oncancel = e => { e.preventDefault(); fim(campo ? "" : false); };
     document.body.append(d); d.showModal(); (campo || sim).focus();
   });
 }
@@ -383,7 +410,7 @@ function receber(s) {
   localStorage.setItem("token", token); localStorage.setItem("eu", JSON.stringify(eu));
   ["#lsenha", "#pusenha", "#puconf", "#nusenha", "#nuconf"].forEach(i => $(i).value = "");
   aviso("");
-  if (outro) { linhas = []; tab.sujo = false; return location.reload(); }
+  if (outro) { linhas = []; tab.sujo = false; eqZerar(); return location.reload(); }
   return mostrarApp();
 }
 
@@ -401,7 +428,7 @@ $("#bsair").onclick = async () => {
   if (sujo() && !(await confirmar("Há alterações não salvas. Sair mesmo?"))) return;
   try { await api("sair"); } catch (e) { /* sem rede ou sessão já vencida: sai do mesmo jeito */ }
   localStorage.removeItem("token"); localStorage.removeItem("eu");
-  linhas = []; tab.sujo = false; // sem aviso de "alterações não salvas" no reload
+  linhas = []; tab.sujo = false; eqZerar(); // sem aviso de "alterações não salvas" no reload
   location.reload();
 };
 $("#bsenha").onclick = () => mostrar("senha");
@@ -443,7 +470,7 @@ function pintar(el, sit, base = "") {
   el.style.color = c ? (0.299 * parseInt(c.slice(1, 3), 16) + 0.587 * parseInt(c.slice(3, 5), 16) + 0.114 * parseInt(c.slice(5), 16) < 140 ? "#fff" : "#1f2933") : "";
 }
 const fimDeSemana = iso => [0, 6].includes(new Date(iso + "T12:00:00").getDay());
-const sujo = () => alteradas().length > 0 || tab.sujo;
+const sujo = () => alteradas().length > 0 || tab.sujo || eqPend();
 addEventListener("beforeunload", e => { if (sujo()) { e.preventDefault(); e.returnValue = ""; } });
 
 // ---- abas ----
@@ -451,14 +478,21 @@ function mostrar(id) {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.aba === id));
   document.querySelectorAll("#app > section").forEach(s => s.hidden = s.id !== id);
   if (id === "cadastros" && !tab.nome) abrirTabela();
+  if (id === "equipes") abrirEquipes();
   if (id === "usuarios") { listarUsuarios(); verVisitante(); }
 }
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => mostrar(b.dataset.aba));
+document.querySelectorAll("nav button").forEach(b => b.onclick = async () => {
+  if (!$("#equipes").hidden && b.dataset.aba !== "equipes" && eqPend()) {
+    if (!(await confirmar("Há alterações não salvas em Equipes. Descartar?"))) return;
+    eqZerar();
+  }
+  mostrar(b.dataset.aba);
+});
 
 // ---- APONTAMENTO ----
 const CAMPOS = ["MANHÃ", "OBRA MANHÃ", "ATIVIDADE MANHÃ", "TARDE", "OBRA TARDE", "ATIVIDADE TARDE", "OBSERVAÇÃO"];
 const COLUNAS = ["NOME", "FUNÇÃO", "TC", "EQUIPE", ...CAMPOS];
-let linhas = [], dataCarregada = "";
+let linhas = [], dataCarregada = "", ordG = null; // ordG: {c, d} (d = 1 A→Z, -1 Z→A)
 const snap = r => JSON.stringify(CAMPOS.map(c => r[c] || ""));
 const alteradas = () => linhas.filter(r => snap(r) !== r._orig);
 const desligou = ls => ls.some(r => r["MANHÃ"] === "DESLIGADO" || r["TARDE"] === "DESLIGADO");
@@ -502,14 +536,31 @@ function criarLinha(r) {
 const VAZIO = "\u0001"; // valor do filtro "(vazio)"
 const FIL = {}; // coluna -> select de filtro
 const val = (r, c) => String(r[c] ?? "");
+const ASC = "\u0002A", DESC = "\u0002Z"; // opções de ação no topo dos filtros; não são valores de filtro
+const acoesOrd = () => [h("option", { value: ASC }, "↑ Classificar A→Z"), h("option", { value: DESC }, "↓ Classificar Z→A")];
+const seta = (o, c) => o && o.c === c ? (o.d > 0 ? " ▲" : " ▼") : "";
+// Só move os <tr> existentes (nada é recriado nem muda os arrays enviados ao servidor). Vazios por último, empate mantém a ordem original, linha nova do Cadastros fica no fim.
+function ordenar(corpo, ls, valor, o) {
+  const vz = x => x === "";
+  const ord = !o ? ls : [...ls].sort((a, b) => {
+    const x = valor(a, o.c), y = valor(b, o.c);
+    return (!!a._novo - !!b._novo) || (vz(x) || vz(y) ? vz(x) - vz(y) : o.d * x.localeCompare(y, "pt-BR", { numeric: true, sensitivity: "base" }));
+  });
+  corpo.append(...ord.map(r => r._tr));
+}
+function ordenarGrade() {
+  ordenar($("#gcorpo"), linhas, val, ordG);
+  [...$("#gcab").children].forEach((th, i) => th.textContent = COLUNAS[i] + seta(ordG, COLUNAS[i]));
+  COLUNAS.forEach(opcoesFiltro);
+}
 const mq = matchMedia("(max-width: 1100px)");
 function opcoesFiltro(c) {
   const s = FIL[c], v = s.value, vals = [...new Set(linhas.map(r => val(r, c)))];
-  const it = [["", mq.matches ? c + ": todos" : "Todos"], ...vals.filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR")).map(x => [x, x])];
+  const it = [["", mq.matches ? c + ": todos" + seta(ordG, c) : "Todos"], ...vals.filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR")).map(x => [x, x])];
   if (vals.includes("")) it.push([VAZIO, "(vazio)"]);
   if (v && !it.some(i => i[0] === v)) it.push([v, v === VAZIO ? "(vazio)" : v]); // mantém a seleção mesmo se as edições a esvaziaram
-  s.replaceChildren(...it.map(([x, t]) => h("option", { value: x }, t)));
-  s.value = v;
+  s.replaceChildren(...acoesOrd(), ...it.map(([x, t]) => h("option", { value: x }, t)));
+  s.value = s.dataset.ant = v;
 }
 mq.onchange = () => COLUNAS.forEach(opcoesFiltro);
 
@@ -541,9 +592,9 @@ async function carregar() {
   }).concat(dia.filter(l => !nomes.has(l.NOME))); // inativos que já têm apontamento no dia
   linhas.forEach(r => r._orig = snap(r));
   dataCarregada = data;
-  COLUNAS.forEach(opcoesFiltro);
   $("#grade").classList.toggle("fds", fimDeSemana(data));
   $("#gcorpo").replaceChildren(...linhas.map(criarLinha));
+  ordenarGrade();
   linhas.forEach(sync);
   filtrar();
   aviso("");
@@ -628,11 +679,15 @@ $("#bmt").onclick = manhaTarde;
 $("#bpres").onclick = marcarPresente;
 $("#bsalvar").onclick = salvar;
 $("#fbusca").oninput = filtrar;
-$("#blimpar").onclick = () => { $("#fbusca").value = ""; COLUNAS.forEach(c => FIL[c].value = ""); filtrar(); };
+$("#blimpar").onclick = () => { $("#fbusca").value = ""; COLUNAS.forEach(c => FIL[c].value = ""); ordG = null; ordenarGrade(); filtrar(); };
 $("#bfil").onclick = () => $("#bfil").setAttribute("aria-expanded", $("#grade").classList.toggle("fechado") ? "false" : "true");
 $("#gcab").replaceChildren(...COLUNAS.map(c => h("th", {}, c)));
 $("#gfil").replaceChildren(...COLUNAS.map(c => {
-  const s = FIL[c] = h("select", { title: "Filtrar " + c, onchange: filtrar, onfocus: () => opcoesFiltro(c) });
+  const s = FIL[c] = h("select", { title: "Filtrar " + c, onfocus: () => opcoesFiltro(c) });
+  s.onchange = () => {
+    if (s.value === ASC || s.value === DESC) { ordG = { c, d: s.value === ASC ? 1 : -1 }; s.value = s.dataset.ant || ""; ordenarGrade(); } // ação, não filtro: o filtro volta ao que era
+    else { s.dataset.ant = s.value; filtrar(); }
+  };
   return h("th", {}, s);
 }));
 COLUNAS.forEach(opcoesFiltro);
@@ -730,7 +785,7 @@ async function abrirTabela() {
   if (tab.sujo && !(await confirmar("Há alterações não salvas. Descartar?"))) { $("#ctab").value = tab.nome; return; }
   const t = await api("getTabela", nome);
   // reabrir a mesma tabela (ex.: depois de salvar) mantém os filtros
-  tab = { nome, cab: t.cabecalho, linhas: t.linhas, sujo: false, filtros: nome === tab.nome ? tab.filtros : {} };
+  tab = { nome, cab: t.cabecalho, linhas: t.linhas, sujo: false, filtros: nome === tab.nome ? tab.filtros : {}, ord: nome === tab.nome ? tab.ord : null };
   $("#cdica").textContent = nome === "Pessoas" ? "Para quem saiu, marque ATIVO = NÃO (o histórico continua). Apontar DESLIGADO já faz isso e preenche DESLIGADO EM. Para readmitir: ATIVO = SIM e apague DESLIGADO EM." : "";
   desenharTabela();
 }
@@ -754,7 +809,7 @@ function opcoesFiltroCad(sel, c) {
   if (vals.includes("")) lista.push(VAZIO);
   const atual = tab.filtros[c] || "";
   if (atual && !lista.includes(atual)) lista.push(atual); // mantém a escolha mesmo que o valor tenha sumido
-  sel.replaceChildren(h("option", { value: "" }, "Todos"), ...lista.map(v => h("option", { value: v }, v === VAZIO ? "(vazio)" : v)));
+  sel.replaceChildren(...acoesOrd(), h("option", { value: "" }, "Todos"), ...lista.map(v => h("option", { value: v }, v === VAZIO ? "(vazio)" : v)));
   sel.value = atual;
 }
 function filtrarTabela() {
@@ -767,7 +822,11 @@ function filtrarTabela() {
   });
   $("#ccont").textContent = n + " de " + tab.linhas.length + " linha(s)" + (ativos.length ? " · " + ativos.length + " filtro(s)" : "");
 }
-$("#climpar").onclick = () => { tab.filtros = {}; desenharTabela(); };
+$("#climpar").onclick = () => { tab.filtros = {}; tab.ord = null; desenharTabela(); };
+function ordenarCad() {
+  ordenar($("#ccorpo"), tab.linhas, valorCad, tab.ord);
+  tab.cab.forEach((c, i) => $("#ccab").children[i].textContent = c + seta(tab.ord, c));
+}
 
 function desenharTabela() {
   $("#ccab").replaceChildren(...tab.cab.map(c => h("th", {}, c)), h("th", {}));
@@ -775,7 +834,10 @@ function desenharTabela() {
     const s = h("select", { className: "filtro", title: "Filtrar " + c });
     opcoesFiltroCad(s, c);
     s.onfocus = () => opcoesFiltroCad(s, c); // reflete edições feitas depois de desenhar
-    s.onchange = () => { tab.filtros[c] = s.value; filtrarTabela(); };
+    s.onchange = () => {
+      if (s.value === ASC || s.value === DESC) { tab.ord = { c, d: s.value === ASC ? 1 : -1 }; s.value = tab.filtros[c] || ""; ordenarCad(); }
+      else { tab.filtros[c] = s.value; filtrarTabela(); }
+    };
     return h("th", {}, s);
   }), h("th", {}));
   $("#ccorpo").replaceChildren(...tab.linhas.map(l => l._tr = h("tr", {}, ...tab.cab.map(c => {
@@ -790,6 +852,7 @@ function desenharTabela() {
     className: "sec", textContent: "Remover",
     onclick: async () => { if (await confirmar("Remover esta linha?")) { tab.linhas.splice(tab.linhas.indexOf(l), 1); tab.sujo = true; desenharTabela(); } },
   })))));
+  ordenarCad();
   filtrarTabela();
 }
 
@@ -810,6 +873,123 @@ $("#cadd").onclick = () => {
   tab.linhas.push(l); tab.sujo = true; desenharTabela();
 };
 $("#csalvar").onclick = salvarTabela;
+
+// ---- EQUIPES (kanban; só ADMIN) ----
+// mov: índice em pessoas -> equipe nova (pendente); novas: equipes criadas aqui e ainda fora de Listas
+let eqs = { pessoas: [], pcab: [], listas: [], lcab: [], novas: [], mov: {} };
+const eqPend = () => Object.keys(eqs.mov).length > 0 || eqs.novas.length > 0;
+const eqZerar = () => { eqs.mov = {}; eqs.novas = []; };
+const eqNome = v => String(v ?? "").trim();
+const eqEquipe = i => i in eqs.mov ? eqs.mov[i] : eqNome(eqs.pessoas[i].EQUIPE);
+
+async function abrirEquipes() {
+  if (!eqPend()) { // com pendências (voltou de outra aba sem descartar) mantém o que está na tela
+    const [p, l] = await Promise.all([api("getTabela", "Pessoas"), api("getTabela", "Listas")]);
+    eqs = { pessoas: p.linhas, pcab: p.cabecalho, listas: l.linhas, lcab: l.cabecalho, novas: [], mov: {} };
+  }
+  desenharEquipes();
+}
+
+function eqMover(i, e) {
+  if (e === eqEquipe(i)) return;
+  if (e === eqNome(eqs.pessoas[i].EQUIPE)) delete eqs.mov[i]; else eqs.mov[i] = e;
+  desenharEquipes();
+}
+
+// O cartão original fica no lugar (esmaecido); um clone fixo segue o ponteiro e a coluna sob ele é destacada.
+function eqArrastar(ev, i, card, alca) {
+  if (ev.button > 0) return;
+  ev.preventDefault();
+  alca.setPointerCapture(ev.pointerId);
+  const quadro = $("#eqquadro"), r = card.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+  const g = card.cloneNode(true);
+  Object.assign(g.style, { position: "fixed", width: r.width + "px", pointerEvents: "none", zIndex: 40, boxShadow: "0 6px 20px #0004" });
+  document.body.append(g); card.classList.add("arrastando"); quadro.classList.add("eqarrasto");
+  let alvo = null, px = ev.clientX, py = ev.clientY;
+  const mexer = () => {
+    g.style.left = px - dx + "px"; g.style.top = py - dy + "px";
+    const c = document.elementFromPoint(px, py)?.closest(".eqcol") || null;
+    if (c !== alvo) { alvo?.classList.remove("alvo"); alvo = c; alvo?.classList.add("alvo"); }
+  };
+  const rolar = setInterval(() => { // rola sozinho perto da borda, mesmo com o ponteiro parado
+    const q = quadro.getBoundingClientRect();
+    if (px < q.left + 40) quadro.scrollLeft -= 15; else if (px > q.right - 40) quadro.scrollLeft += 15;
+    if (py < 90) scrollBy(0, -15); else if (py > innerHeight - 50) scrollBy(0, 15);
+    mexer();
+  }, 30);
+  const fim = soltou => {
+    clearInterval(rolar); document.removeEventListener("keydown", esc);
+    alca.onpointermove = alca.onpointerup = alca.onpointercancel = null;
+    g.remove(); card.classList.remove("arrastando"); quadro.classList.remove("eqarrasto"); alvo?.classList.remove("alvo");
+    if (soltou && alvo) eqMover(i, alvo.dataset.equipe);
+  };
+  const esc = e => { if (e.key === "Escape") fim(false); };
+  document.addEventListener("keydown", esc);
+  alca.onpointermove = e => { px = e.clientX; py = e.clientY; mexer(); };
+  alca.onpointerup = () => fim(true);
+  alca.onpointercancel = () => fim(false);
+  mexer();
+}
+
+function eqCartao(i, cols, q) {
+  const p = eqs.pessoas[i];
+  const alca = h("span", { className: "eqalca", title: "Arrastar para outra equipe", textContent: "⠿" });
+  const sel = h("select", { title: "Mover para…", "aria-label": "Mover " + (p.NOME || "") + " para…" }, h("option", { value: "" }, "Mover para…"),
+    ...cols.map((e, k) => h("option", { value: String(k) }, e || "Sem equipe")));
+  sel.onchange = () => { if (sel.value !== "") eqMover(i, cols[sel.value]); };
+  const card = h("div", { className: "eqcard" + (i in eqs.mov ? " alt" : ""), hidden: !!q && !eqNome(p.NOME).toLowerCase().includes(q) },
+    alca, h("div", { className: "eqinfo" }, h("b", {}, p.NOME || ""), h("div", {}, p["FUNÇÃO"] || "", " ", ...(p.TC ? [h("span", { className: "eqtc" }, p.TC)] : [])), sel));
+  alca.onpointerdown = e => eqArrastar(e, i, card, alca);
+  return card;
+}
+
+function desenharEquipes() {
+  const q = $("#eqbusca").value.trim().toLowerCase();
+  const nomes = [...new Set([...eqs.listas.map(l => eqNome(l.EQUIPE)), ...eqs.pessoas.map(p => eqNome(p.EQUIPE)), ...eqs.novas])]
+    .filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const cols = [...nomes, ""]; // "" = Sem equipe
+  const ativos = eqs.pessoas.map((p, i) => i).filter(i => eqs.pessoas[i].ATIVO !== "NÃO");
+  $("#eqquadro").replaceChildren(...cols.map(e => {
+    const ps = ativos.filter(i => eqEquipe(i) === e);
+    const col = h("div", { className: "eqcol" }, h("h3", {}, (e || "Sem equipe") + " (" + ps.length + ")"), ...ps.map(i => eqCartao(i, cols, q)));
+    col.dataset.equipe = e;
+    return col;
+  }));
+  $("#eqsalvar").textContent = "Salvar (" + Object.keys(eqs.mov).length + ")";
+  $("#eqsalvar").disabled = $("#eqdesfazer").disabled = !eqPend();
+}
+
+async function eqSalvar() {
+  aviso("Salvando...");
+  if (Object.keys(eqs.mov).length) await api("salvarTabela", "Pessoas", eqs.pessoas.map((p, i) => i in eqs.mov ? { ...p, EQUIPE: eqs.mov[i] } : p), eqs.pcab);
+  if (eqs.novas.length) {
+    const ls = eqs.listas.map(l => ({ ...l }));
+    eqs.novas.forEach(e => {
+      if (ls.some(l => eqNome(l.EQUIPE) === e)) return;
+      const vaga = ls.find(l => !eqNome(l.EQUIPE)); // 1ª célula vazia da coluna EQUIPE, senão linha nova
+      if (vaga) vaga.EQUIPE = e; else ls.push({ EQUIPE: e });
+    });
+    await api("salvarTabela", "Listas", ls, eqs.lcab);
+  }
+  eqZerar();
+  if (!tab.sujo) tab.nome = ""; // Cadastros reabre com os dados novos (um "Salvar" ali com a cópia velha desfaria isto)
+  cad = await api("getCadastros");
+  preencher();
+  await abrirEquipes();
+  aviso("Equipes salvas.");
+}
+
+$("#eqbusca").oninput = desenharEquipes;
+$("#eqdesfazer").onclick = () => { eqZerar(); desenharEquipes(); };
+$("#eqsalvar").onclick = eqSalvar;
+$("#eqnova").onclick = async () => {
+  const e = eqNome(await perguntar("Nome da nova equipe:", false, true));
+  if (!e) return;
+  if ([...eqs.listas, ...eqs.pessoas].some(l => eqNome(l.EQUIPE).toLowerCase() === e.toLowerCase()) || eqs.novas.some(x => x.toLowerCase() === e.toLowerCase()))
+    return aviso("Essa equipe já existe.", true);
+  eqs.novas.push(e);
+  desenharEquipes();
+};
 
 // ---- HISTÓRICO ----
 const HCOLS = ["DATA", "MANHÃ", "OBRA MANHÃ", "TARDE", "OBRA TARDE"];
