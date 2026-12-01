@@ -93,8 +93,39 @@
   #flutuante:empty { display: none; }
   #flutuante div { flex: 1; }
   #flutuante small { display: block; color: #52606d; }
-  #rsaida table { width: auto; margin-bottom: 12px; }
-  #rsaida td + td, #rsaida th + th { text-align: right; }
+  /* RESUMO: cartões com cor por indicador, tabelas em painéis brancos, % de presença em selo verde/amarelo/vermelho */
+  .rtopo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0 4px; }
+  .rtopo h2 { margin: 0; font-size: 22px; letter-spacing: -0.01em; color: #1d1d1f; }
+  .chip { background: #e0ecf8; color: var(--cor); border-radius: 999px; padding: 4px 14px; font-weight: 600; font-size: 14px; }
+  #rsaida .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+  #rsaida .card { border: 0; border-top: 4px solid var(--tom); border-radius: 14px; padding: 14px 18px 16px; --tom: var(--cor);
+    box-shadow: 0 1px 2px #0000000d, 0 4px 14px #0000000f; }
+  #rsaida .card .rot { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #52606d; }
+  #rsaida .card b { font-size: 34px; line-height: 1.15; margin: 4px 0 2px; color: var(--tom); font-variant-numeric: tabular-nums; }
+  #rsaida .card small { max-width: none; line-height: 1.35; }
+  #rsaida .card.azul { --tom: #2f5d8a; } #rsaida .card.teal { --tom: #0f766e; } #rsaida .card.laranja { --tom: #d97706; }
+  #rsaida .card.ok { --tom: #16a34a; } #rsaida .card.atencao { --tom: #d97706; } #rsaida .card.ruim { --tom: #dc2626; }
+  .barrinha { height: 6px; border-radius: 3px; background: #e5e7eb; margin: 8px 0 6px; overflow: hidden; }
+  .barrinha i { display: block; height: 100%; background: var(--tom); border-radius: 3px; }
+  .rbloco { background: #fff; border-radius: 14px; box-shadow: 0 1px 2px #0000000d, 0 4px 14px #0000000f; padding: 14px 16px; margin-bottom: 16px; overflow-x: auto; }
+  .rbloco h3 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .rbloco h3::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: var(--cor); }
+  #rsaida table { margin: 0; }
+  #rsaida th { position: static; background: var(--cor); color: #fff; font-size: 12px; letter-spacing: .03em; text-align: center; padding: 8px 10px; border-bottom: 0; }
+  #rsaida thead tr + tr th { background: #e0ecf8; color: var(--cor); }
+  #rsaida thead tr:first-child th:first-child { border-top-left-radius: 8px; text-align: left; }
+  #rsaida thead tr:first-child th:last-child { border-top-right-radius: 8px; }
+  #rsaida td { padding: 7px 10px; font-variant-numeric: tabular-nums; }
+  #rsaida td + td { text-align: right; }
+  #rsaida tbody tr:nth-child(even) td { background: #f7f9fb; }
+  #rsaida tbody tr:hover td { background: #eef4fb; }
+  #rsaida tfoot td { background: #e8edf2; border-top: 2px solid var(--cor); }
+  .pill { display: inline-block; min-width: 4.8em; text-align: center; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 13px; background: #e5e7eb; color: #374151; }
+  .pill.ok { background: #dcfce7; color: #166534; } .pill.atencao { background: #fef3c7; color: #92400e; } .pill.ruim { background: #fee2e2; color: #991b1b; }
+  .neg { color: #dc2626; font-weight: 700; }
+  #rsaida details { background: #fff; border-radius: 14px; box-shadow: 0 1px 2px #0000000d, 0 4px 14px #0000000f; padding: 12px 16px; border-left: 4px solid #d97706; }
+  #rsaida summary { font-weight: 600; cursor: pointer; }
+  @media print { .rbloco, #rsaida .card, #rsaida details { box-shadow: none; border: 1px solid var(--borda); } #rsaida th { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   tfoot td { font-weight: 700; background: #e8edf2; }
   .dica { color: #52606d; margin: 4px 0 8px; }
   .fn { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -964,23 +995,27 @@ async function resumo() {
   aviso("Calculando...");
   const r = await api("getResumo", $("#rdata").value, { turno: $("#rturno").value, funcao: $("#rfuncao").value, tc: $("#rtc").value });
   const tcs = Object.keys(r.porTC).filter(k => k !== "TOTAL");
-  const card = (t, v, det) => h("div", { className: "card" }, t, h("b", {}, String(v)), ...(det ? [h("small", {}, det)] : []));
+  const card = (t, v, det, tom, extra) => h("div", { className: "card " + tom }, h("span", { className: "rot" }, t), h("b", {}, String(v)), ...(extra ? [extra] : []), ...(det ? [h("small", {}, det)] : []));
+  // cor da taxa de presença: verde >= 95%, amarelo >= 85%, vermelho abaixo
+  const tom = x => x >= 0.95 ? "ok" : x >= 0.85 ? "atencao" : "ruim";
+  const falta = n => n > 0 ? h("span", { className: "neg" }, String(n)) : n;
   const aus = r.cards.ausencias, dir = r.cards.direta, sem = r.semApontamento || [];
   const dataR = $("#rdata").value, turnoR = $("#rturno").value;
   const motivos = Object.entries(aus.porMotivo).sort((a, b) => b[1] - a[1]).map(([m, n]) => n + " " + m.toLowerCase()).join(" · ");
   // total = efetivo disponível = presente + falta + atestado + outras ausências; férias/afast. ficam fora (à parte)
-  const linhaTC = (n, o) => [n, o.total, o.presente, o.falta, o.atestado, o.outros || 0, o.feriasAfast, pct(o.pct)];
+  const linhaTC = (n, o) => [n, o.total, o.presente, falta(o.falta), o.atestado, o.outros || 0, o.feriasAfast,
+    h("span", { className: "pill " + (o.total ? tom(o.pct) : "") }, pct(o.pct))];
   const detAus = aus.total ? `${aus.naTaxa || 0} afeta(m) a taxa · ${aus.fora || 0} fora (férias/afast.)` + (motivos ? " — " + motivos : "") : "nenhuma";
   const blocos = r.grupos.map(g => {
     const soma = tc => { const s = [0, 0, 0]; g.linhas.forEach(l => { const c = l.porTC[tc]; if (c) { s[0] += c.total; s[1] += c.presente; s[2] += c.falta; } }); return s; };
-    const cels = l => [...tcs.flatMap(tc => { const c = l.porTC[tc] || {}; return [c.total || 0, c.presente || 0, c.falta || 0]; }), l.total, l.presente, l.falta];
-    return [h("h3", {}, g.nome), tabela(
+    const cels = l => [...tcs.flatMap(tc => { const c = l.porTC[tc] || {}; return [c.total || 0, c.presente || 0, falta(c.falta || 0)]; }), l.total, l.presente, falta(l.falta)];
+    return h("div", { className: "rbloco" }, h("h3", {}, g.nome), tabela(
       [["FUNÇÃO", ...tcs.map(t => [t, 3]), ["CONSOLIDADO", 3]], ["", ...tcs.flatMap(() => ["TOTAL", "PRESENTE", "FALTA"]), "TOTAL", "PRESENTE", "FALTA"]],
       // obra externa e terceirizados não dependem do grupo da função: sem seletor ali; só o ADMIN muda grupo
       g.linhas.map(l => [admin() && [...GRUPOS_FUNCAO, "SEM GRUPO"].includes(g.nome) && l.funcao !== "(sem função)" ? celFuncao(l.funcao, g.nome) : l.funcao, ...cels(l)]),
-      ["TOTAL DO GRUPO", ...tcs.flatMap(soma), g.total, g.presente, g.falta])];
+      ["TOTAL DO GRUPO", ...tcs.flatMap(soma), g.total, g.presente, g.falta]));
   });
-  const cartaoAus = card("Ausências", aus.total, detAus);
+  const cartaoAus = card("Ausências", aus.total, detAus, aus.total ? "laranja" : "ok");
   if (aus.pessoas.length) {
     cartaoAus.classList.add("comlista"); cartaoAus.tabIndex = 0;
     cartaoAus.onclick = () => { if (!cartaoAus.classList.toggle("toggled")) cartaoAus.blur(); };
@@ -989,15 +1024,17 @@ async function resumo() {
         return h("div", {}, p.nome + " — ", m, p.foraDaTaxa ? h("small", {}, " (fora da taxa)") : ""); })));
   }
   $("#rsaida").replaceChildren(
-    h("p", {}, `${br(dataR)} - ${turnoR}`),
+    h("div", { className: "rtopo" }, h("h2", {}, "Resumo do dia"), h("span", { className: "chip" }, `${br(dataR)} · ${turnoR}`)),
     h("div", { className: "cards" },
-      card("Efetivo Total", r.cards.presentes),
-      card("Equipe direta", dir.total, dir.presente + " presentes · CLT + diaristas + terceirizados"),
+      card("Efetivo total", r.cards.presentes, "presentes no turno", "azul"),
+      card("Equipe direta", dir.total, dir.presente + " presentes · CLT + diaristas + terceirizados", "teal"),
       cartaoAus,
-      card("Taxa de presença", pct(r.cards.taxa), `${r.cards.presentes} de ${r.porTC.TOTAL.total} disponíveis (férias/afast. não entram)`)),
-    tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "ATESTADO", "OUTRAS AUS.", "FÉRIAS/AFAST. (fora)", "% PRESENÇA"]],
-      tcs.map(t => linhaTC(t, r.porTC[t])), linhaTC("TOTAL GERAL", r.porTC.TOTAL)),
-    ...blocos.flat(),
+      card("Taxa de presença", pct(r.cards.taxa), `${r.cards.presentes} de ${r.porTC.TOTAL.total} disponíveis (férias/afast. não entram)`, r.porTC.TOTAL.total ? tom(r.cards.taxa) : "azul",
+        h("div", { className: "barrinha" }, h("i", { style: `width:${Math.min(100, (r.cards.taxa || 0) * 100)}%` })))),
+    h("div", { className: "rbloco" }, h("h3", {}, "Presença por tipo de contrato"),
+      tabela([["TC", "TOTAL", "PRESENTE", "FALTA", "ATESTADO", "OUTRAS AUS.", "FÉRIAS/AFAST. (fora)", "% PRESENÇA"]],
+        tcs.map(t => linhaTC(t, r.porTC[t])), linhaTC("TOTAL GERAL", r.porTC.TOTAL))),
+    ...blocos,
     ...(sem.length ? [h("details", {}, h("summary", {}, `Sem apontamento (${sem.length})`),
       h("ul", {}, ...sem.map(p => h("li", {}, p.nome + (p.funcao ? " — " + p.funcao : "")))))] : []));
   aviso("");
@@ -1373,8 +1410,13 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226-6";
+const VERSAO = "v1.011226-7";
 const NOVIDADES = [
+  ["v1.011226-7", "01/12/2026", [
+    "Resumo com visual novo: cartões coloridos por indicador e barra da taxa de presença.",
+    "% de presença em selo colorido (verde ≥ 95%, amarelo ≥ 85%, vermelho abaixo) e faltas em vermelho.",
+    "Tabelas do Resumo em painéis com cabeçalho destacado e linhas alternadas.",
+  ]],
   ["v1.011226-6", "01/12/2026", [
     "O programa agora se chama Controle Fábrica.",
     "Nova tela inicial: ao abrir, escolha o módulo (Apontamento Diário ou Concreto) pelos cartões.",
