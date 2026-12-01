@@ -124,6 +124,7 @@
   .pill.ok { background: #dcfce7; color: #166534; } .pill.atencao { background: #fef3c7; color: #92400e; } .pill.ruim { background: #fee2e2; color: #991b1b; }
   .neg { color: #dc2626; font-weight: 700; }
   #rsaida details { background: #fff; border-radius: 14px; box-shadow: 0 1px 2px #0000000d, 0 4px 14px #0000000f; padding: 12px 16px; border-left: 4px solid #d97706; }
+  #dsaida canvas { display: block; width: 100%; max-width: 960px; height: auto; margin: 4px auto 16px; border-radius: 12px; box-shadow: 0 1px 2px #0000000d, 0 6px 20px #0000001a; }
   #rsaida summary { font-weight: 600; cursor: pointer; }
   @media print { .rbloco, #rsaida .card, #rsaida details { box-shadow: none; border: 1px solid var(--borda); } #rsaida th { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   tfoot td { font-weight: 700; background: #e8edf2; }
@@ -264,6 +265,7 @@
   <nav hidden>
     <button class="on" data-aba="apontamento">APONTAMENTO</button>
     <button data-aba="resumo">RESUMO</button>
+    <button data-aba="dashboard">DASHBOARD</button>
     <button data-aba="cadastros" data-escrita>CADASTROS</button>
     <button data-aba="equipes" data-escrita>EQUIPES</button>
     <button data-aba="historico">HISTÓRICO</button>
@@ -352,6 +354,16 @@
     <button class="sec" id="rimagem" title="Baixar o resumo como imagem PNG em folha A4 vertical" disabled>Exportar imagem</button>
   </div>
   <div id="rsaida"></div>
+</section>
+
+<section id="dashboard" hidden>
+  <div class="barra">
+    <input type="date" id="ddata">
+    <select id="dturno"><option>MANHÃ</option><option>TARDE</option></select>
+    <button id="datualizar">Atualizar</button>
+    <button class="sec" id="dimagem" title="Baixar o boletim como imagem PNG" disabled>Exportar imagem</button>
+  </div>
+  <div id="dsaida"></div>
 </section>
 
 <section id="cadastros" hidden>
@@ -641,6 +653,7 @@ function mostrar(id) {
   if (id === "equipes") abrirEquipes();
   if (id === "usuarios") { listarUsuarios(); verVisitante(); }
   if (id === "concreto") abrirConcreto();
+  if (id === "dashboard" && !dUlt) dashboard();
 }
 async function podeSairEquipes(destino) {
   if ($("#equipes").hidden || destino === "equipes" || !eqPend()) return true;
@@ -1150,6 +1163,162 @@ function pngResumo(dados) {
   desenharResumo(g, dados);
   return c.toDataURL("image/png");
 }
+// ---- DASHBOARD: "Boletim Diário de Efetivo", desenhado num canvas — a tela e a imagem exportada são a mesma coisa ----
+const LOGO = Object.assign(new Image(), { src: "icon-192.png" });
+let dUlt = null;
+function desenharDashboard(g, { r, dataR, turnoR }) {
+  const W = 1200, P = 14, IW = W - 2 * P, NAVY = "#123f73", F = " system-ui, -apple-system, 'Segoe UI', sans-serif";
+  const aus = r.cards.ausencias, disp = r.porTC.TOTAL.total, pres = r.cards.presentes, taxa = r.cards.taxa || 0;
+  const tcs = Object.keys(r.porTC).filter(k => k !== "TOTAL");
+  const titulo = s => String(s).toLowerCase().replace(/(^|[\s(\/-])\S/g, c => c.toUpperCase());
+  const t = (s, x, y, cor, fonte, al, max) => { g.font = fonte + F; g.fillStyle = cor; g.textAlign = al || "left"; g.fillText(String(s), x, y, max); };
+  const caixa = (x, y, w, hh, cor, raio, borda) => {
+    g.beginPath(); g.roundRect ? g.roundRect(x, y, w, hh, raio || 0) : g.rect(x, y, w, hh);
+    if (cor) { g.fillStyle = cor; g.fill(); }
+    if (borda) { g.strokeStyle = borda; g.lineWidth = 2; g.stroke(); }
+  };
+  const linha = (x1, y1, x2, y2, cor, w) => { g.strokeStyle = cor; g.lineWidth = w || 2; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  // cor da taxa: verde >= 95%, amarelo >= 85%, vermelho abaixo (a mesma regra do Resumo)
+  const [cT, fT] = !disp ? [NAVY, "#f3f6fb"] : taxa >= 0.95 ? ["#1b7a3a", "#eef8f0"] : taxa >= 0.85 ? ["#c26a06", "#fff7e6"] : ["#c81e1e", "#fdeeee"];
+  const p100 = (a, b) => b ? pct(a / b).replace("100,0%", "100%") : "—";
+  let y = P;
+
+  // cabeçalho
+  caixa(P, y, IW, 150, NAVY, 22);
+  caixa(P + 22, y + 20, 110, 110, "#fff", 18);
+  if (LOGO.complete && LOGO.naturalWidth) g.drawImage(LOGO, P + 27, y + 25, 100, 100);
+  linha(P + 160, y + 25, P + 160, y + 125, "#ffffff66", 3);
+  t("Boletim Diário de Efetivo", P + 188, y + 72, "#fff", "bold 50px", "left", IW - 210);
+  t(`📅  ${br(dataR)} – Turno: ${titulo(turnoR)}`, P + 188, y + 126, "#fff", "600 34px", "left", IW - 210);
+  y += 150 + 22;
+
+  // cartões
+  const cw = (IW - 3 * 16) / 4, ch = 200;
+  [["👥", "Efetivo Previsto", disp, "colaboradores", NAVY, "#f3f6fb"],
+   ["✅", "Presentes", pres, "colaboradores", "#22a04b", "#f2fbf4"],
+   ["❌", "Ausências", aus.total, aus.total === 1 ? "registro" : "registros", "#ea7a0c", "#fff4e8"],
+   ["📈", "Taxa de Presença", pct(taxa), `${pres} de ${disp}`, cT, fT]].forEach(([ic, rot, v, sub, cor, fundo], i) => {
+    const x = P + i * (cw + 16);
+    caixa(x, y, cw, ch, fundo, 16, cor + "66");
+    caixa(x, y, cw, 62, cor, [16, 16, 0, 0]);
+    t(ic + " " + rot, x + cw / 2, y + 42, "#fff", "bold 26px", "center", cw - 24);
+    t(v, x + cw / 2, y + 140, cor, "bold 76px", "center", cw - 24);
+    t(sub, x + cw / 2, y + 182, "#1f2933", "26px", "center", cw - 24);
+  });
+  y += ch + 26;
+
+  // distribuição por equipe (grupos do Resumo) + detalhes das ausências
+  const gs = r.grupos, CORES = ["#1d6fd8", "#22a04b", "#ea7a0c", "#7c3aed", "#0ea5b7", "#db2777", "#64748b", "#a16207"];
+  const mot = Object.entries(aus.porMotivo).sort((a, b) => b[1] - a[1]);
+  const LW = 680, RW = IW - LW - 14, xr = P + LW + 14, INFO = 108;
+  const hEsq = 72 + 52 + Math.max(1, gs.length) * 50 + 8 + 58, hDir = 72 + Math.max(1, mot.length) * 58 + 12 + 14 + INFO;
+  const H3 = Math.max(hEsq, hDir);
+  caixa(P, y, LW, H3, "#fff", 16, "#d0d7de");
+  caixa(P, y, LW, 72, NAVY, [16, 16, 0, 0]);
+  t("⛑️  Distribuição por Equipe", P + 24, y + 48, "#fff", "bold 32px", "left", LW - 40);
+  const cx = [P + LW - 330, P + LW - 205, P + LW - 75];
+  g.fillStyle = "#e6eef8"; g.fillRect(P + 1, y + 72, LW - 2, 52);
+  t("Equipe", P + 40, y + 107, "#1f2933", "bold 24px");
+  ["Previsto", "Presente", "% Presença"].forEach((c, i) => t(c, cx[i], y + 107, "#1f2933", "bold 24px", "center", 120));
+  gs.forEach((gr, i) => {
+    const yy = y + 124 + i * 50;
+    g.fillStyle = CORES[i % CORES.length]; g.fillRect(P + 20, yy + 13, 12, 26);
+    t(titulo(gr.nome), P + 44, yy + 35, "#1f2933", "27px", "left", cx[0] - P - 110);
+    [gr.total, gr.presente, p100(gr.presente, gr.total)].forEach((v, k) => t(v, cx[k], yy + 35, "#1f2933", "27px", "center", 120));
+    linha(P + 12, yy + 50, P + LW - 12, yy + 50, "#e5e7eb", 1);
+  });
+  if (!gs.length) t("Sem apontamentos neste turno.", P + LW / 2, y + 160, "#6b7280", "24px", "center");
+  caixa(P, y + H3 - 58, LW, 58, NAVY, [0, 0, 16, 16]);
+  t("Total", P + 64, y + H3 - 18, "#fff", "bold 30px");
+  [disp, pres, p100(pres, disp)].forEach((v, k) => t(v, cx[k], y + H3 - 18, "#fff", "bold 30px", "center", 120));
+
+  const hDet = H3 - 14 - INFO;
+  caixa(xr, y, RW, hDet, "#fff", 16, "#d0d7de");
+  caixa(xr, y, RW, 72, NAVY, [16, 16, 0, 0]);
+  t("⚠️  Ausências (Detalhes)", xr + 22, y + 48, "#fff", "bold 30px", "left", RW - 40);
+  const icone = m => /FALTA/.test(m) ? "❌" : /ATESTADO/.test(m) ? "🏥" : /F[ÉE]RIAS/.test(m) ? "🌴" : /AFAST/.test(m) ? "🩹" : "📌";
+  mot.forEach(([m, n], i) => {
+    const yy = y + 72 + i * 58;
+    t(icone(m), xr + 26, yy + 40, "#000", "30px");
+    t(titulo(m), xr + 80, yy + 40, "#1f2933", "26px", "left", RW - 170);
+    t(n, xr + RW - 40, yy + 40, "#1f2933", "bold 30px", "center");
+    if (i < mot.length - 1) linha(xr + 70, yy + 58, xr + RW - 12, yy + 58, "#e5e7eb", 1);
+  });
+  if (!mot.length) t("✅ Nenhuma ausência", xr + RW / 2, y + 115, "#1b7a3a", "600 26px", "center");
+  const yi = y + H3 - INFO;
+  caixa(xr, yi, RW, INFO, "#e8f1fd", 16, "#b6d0f0");
+  t("ℹ️", xr + 22, yi + 66, "#000", "36px");
+  t("Ausências consideradas", xr + 76, yi + 34, "#123f73", "bold 23px", "left", RW - 90);
+  t(`na taxa de presença: ${aus.naTaxa || 0} colaborador${aus.naTaxa === 1 ? "" : "es"}`, xr + 76, yi + 63, "#123f73", "bold 23px", "left", RW - 90);
+  t(`(${aus.fora || 0} em férias/afastados fora da taxa)`, xr + 76, yi + 91, "#374151", "20px", "left", RW - 90);
+  y += H3 + 26;
+
+  // composição da mão de obra (presentes por TC) + indicador do dia
+  const CW = 780, H4 = 292, IWd = IW - CW - 14, xi = P + CW + 14;
+  caixa(P, y, CW, H4, "#fff", 16, "#d0d7de");
+  caixa(P, y, CW, 72, NAVY, [16, 16, 0, 0]);
+  t("👷  Composição da Mão de Obra", P + 24, y + 48, "#fff", "bold 32px", "left", CW - 40);
+  const rotTC = { CLT: ["👔", "CLT"], DIARIA: ["🦺", "Diaristas"], TERCERIZADO: ["🤝", "Terceirizados"] };
+  const colw = CW / Math.max(1, tcs.length);
+  tcs.forEach((k, i) => {
+    const x = P + i * colw + colw / 2, [ic, nome] = rotTC[k] || ["👤", titulo(k || "Sem TC")], n = r.porTC[k].presente;
+    if (i) linha(P + i * colw, y + 100, P + i * colw, y + H4 - 24, "#cbd5e1", 2);
+    t(ic, x, y + 136, "#000", "48px", "center");
+    t(nome, x, y + 176, "#1f2933", "28px", "center", colw - 20);
+    t(n, x, y + 238, "#1f2933", "bold 60px", "center", colw - 20);
+    t(p100(n, pres), x, y + 274, "#1f2933", "600 28px", "center", colw - 20);
+  });
+  caixa(xi, y, IWd, H4, fT, 16, cT + "66");
+  t("✅  Indicador do Dia", xi + IWd / 2, y + 52, cT, "bold 30px", "center", IWd - 30);
+  t(pct(taxa), xi + IWd / 2, y + 140, cT, "bold 84px", "center", IWd - 30);
+  t("de presença", xi + IWd / 2, y + 178, "#1f2933", "bold 28px", "center");
+  linha(xi + 24, y + 200, xi + IWd - 24, y + 200, "#9ca3af", 1);
+  t(`${pres} presentes de`, xi + IWd / 2, y + 234, "#1f2933", "24px", "center", IWd - 30);
+  t(`${disp} colaboradores disponíveis`, xi + IWd / 2, y + 266, "#1f2933", "24px", "center", IWd - 30);
+  y += H4 + 24;
+
+  // observações automáticas
+  const sem = (r.semApontamento || []).length;
+  const obs = [!disp ? ["•", "Sem apontamentos neste turno.", "#374151"]
+    : taxa >= 0.95 ? ["✔", "Efetivo dentro do esperado para o turno.", "#1b7a3a"]
+    : taxa >= 0.85 ? ["⚠", "Presença abaixo de 95%: acompanhar.", "#c26a06"]
+    : ["✖", "Presença abaixo de 85%: atenção.", "#c81e1e"]];
+  if (sem) obs.push(["⚠", `${sem} pessoa(s) sem apontamento neste turno.`, "#c26a06"]);
+  const H5 = 76 + obs.length * 34;
+  caixa(P, y, IW, H5, "#eaf0f8", 16);
+  t("📢", P + 26, y + 64, "#000", "48px");
+  t("Observações", P + 100, y + 48, NAVY, "bold 30px");
+  obs.forEach(([ic, tx, cor], i) => { t(ic, P + 100, y + 86 + i * 34, cor, "bold 24px"); t(tx, P + 130, y + 86 + i * 34, "#1f2933", "23px", "left", IW - 520); });
+  linha(P + IW - 380, y + 18, P + IW - 380, y + H5 - 18, "#9fb3cc", 2);
+  t("Controle Fábrica · Apontamento Diário", P + IW - 24, y + H5 / 2 - 4, NAVY, "italic 600 21px", "right", 340);
+  t(`${VERSAO} · By Silvestre`, P + IW - 24, y + H5 / 2 + 24, "#52606d", "italic 18px", "right", 340);
+  return y + H5 + P;
+}
+async function dashboard() {
+  aviso("Calculando...");
+  const dataR = $("#ddata").value, turnoR = $("#dturno").value;
+  const r = await api("getResumo", dataR, { turno: turnoR, funcao: "TODAS", tc: "TODOS" });
+  await LOGO.decode().catch(() => {});
+  dUlt = { r, dataR, turnoR };
+  const W = 1200, H = desenharDashboard(document.createElement("canvas").getContext("2d"), dUlt);
+  const c = Object.assign(document.createElement("canvas"), { width: W * 2, height: H * 2 }), g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.scale(2, 2);
+  desenharDashboard(g, dUlt);
+  c.setAttribute("role", "img");
+  c.setAttribute("aria-label", `Boletim de ${br(dataR)} ${turnoR}: ${r.porTC.TOTAL.total} previstos, ${r.cards.presentes} presentes, ${r.cards.ausencias.total} ausências, taxa ${pct(r.cards.taxa || 0)}`);
+  $("#dsaida").replaceChildren(c);
+  $("#dimagem").disabled = false;
+  aviso("");
+}
+$("#datualizar").onclick = dashboard;
+$("#dimagem").onclick = () => {
+  const c = $("#dsaida canvas");
+  if (!c || !dUlt) return;
+  const [a, m, d] = dUlt.dataR.split("-");
+  try { h("a", { href: c.toDataURL("image/png"), download: `Boletim ${d}-${m}-${a.slice(2)} ${dUlt.turnoR}.png` }).click(); }
+  catch (x) { aviso("Ocorreu um erro ao exportar a imagem. Tente novamente.", true); }
+};
+
 $("#rimagem").onclick = () => {
   if (!rUlt) return;
   try {
@@ -1526,8 +1695,12 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226-9";
+const VERSAO = "v1.011226-10";
 const NOVIDADES = [
+  ["v1.011226-10", "01/12/2026", [
+    "Nova aba DASHBOARD no Apontamento Diário: Boletim Diário de Efetivo com previstos, presentes, ausências, taxa, distribuição por equipe, detalhes das ausências e composição da mão de obra.",
+    "Dashboard com botão \"Exportar imagem\" (PNG).",
+  ]],
   ["v1.011226-9", "01/12/2026", [
     "Resumo: botão \"Exportar imagem\" baixa o resumo em PNG numa folha A4 vertical (sempre cabe em uma página).",
   ]],
@@ -1591,7 +1764,8 @@ if (localStorage.getItem("versaoVista") !== VERSAO) { // mostra as novidades uma
 }
 
 // ---- início ----
-$("#data").value = $("#rdata").value = hoje;
+$("#data").value = $("#rdata").value = $("#ddata").value = hoje;
+$("#dturno").value = new Date().getHours() < 12 ? "MANHÃ" : "TARDE";
 $("#hmes").value = hoje.slice(0, 7);
 $("#xde").value = hoje.slice(0, 8) + "01"; $("#xate").value = hoje;
 if (token && eu) mostrarApp();
