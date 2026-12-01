@@ -1170,7 +1170,7 @@ function desenharDashboard(g, { r, dataR, turnoR }) {
   const W = 1200, P = 14, IW = W - 2 * P, NAVY = "#123f73", F = " system-ui, -apple-system, 'Segoe UI', sans-serif";
   const aus = r.cards.ausencias, disp = r.porTC.TOTAL.total, pres = r.cards.presentes, taxa = r.cards.taxa || 0;
   const tcs = Object.keys(r.porTC).filter(k => k !== "TOTAL");
-  const titulo = s => String(s).toLowerCase().replace(/(^|[\s(\/-])\S/g, c => c.toUpperCase());
+  const titulo = s => String(s).toLowerCase().replace(/(^|[\s(\/-])\S/g, c => c.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E) /g, m => m.toLowerCase());
   const t = (s, x, y, cor, fonte, al, max) => { g.font = fonte + F; g.fillStyle = cor; g.textAlign = al || "left"; g.fillText(String(s), x, y, max); };
   const caixa = (x, y, w, hh, cor, raio, borda) => {
     g.beginPath(); g.roundRect ? g.roundRect(x, y, w, hh, raio || 0) : g.rect(x, y, w, hh);
@@ -1253,28 +1253,38 @@ function desenharDashboard(g, { r, dataR, turnoR }) {
   t(`(${aus.fora || 0} em férias/afastados fora da taxa)`, xr + 76, yi + 91, "#374151", "20px", "left", RW - 90);
   y += H3 + 26;
 
-  // composição da mão de obra (presentes por TC) + indicador do dia
-  const CW = 780, H4 = 292, IWd = IW - CW - 14, xi = P + CW + 14;
+  // composição da mão de obra (presentes por TC) + presentes da equipe DIRETA na fábrica, por função
+  // (obra externa e terceirizados ficam em outros grupos do Resumo, então DIRETA = quem está na fábrica)
+  const dir = (gs.find(x => x.nome === "DIRETA") || { linhas: [], presente: 0 });
+  const fns = dir.linhas.filter(l => l.presente > 0).sort((a, b) => b.presente - a.presente || a.funcao.localeCompare(b.funcao, "pt-BR"));
+  const CW = LW, IWd = IW - CW - 14, xi = P + CW + 14, LF = 34;
+  const H4 = Math.max(292, 72 + 10 + Math.max(1, fns.length) * LF + 8 + 54), dy = (H4 - 292) / 2;
+  caixa(xi, y, IWd, H4, "#fff", 16, "#d0d7de");
+  caixa(xi, y, IWd, 72, NAVY, [16, 16, 0, 0]);
+  t("🏭  Diretos na Fábrica", xi + 22, y + 48, "#fff", "bold 30px", "left", IWd - 40);
+  fns.forEach((l, i) => {
+    const yy = y + 82 + i * LF;
+    if (i % 2) { g.fillStyle = "#f4f7fb"; g.fillRect(xi + 2, yy, IWd - 4, LF); }
+    t(titulo(l.funcao), xi + 20, yy + 24, "#1f2933", "21px", "left", IWd - 100);
+    t(l.presente, xi + IWd - 36, yy + 25, "#1f2933", "bold 23px", "center");
+  });
+  if (!fns.length) t("Nenhum direto presente.", xi + IWd / 2, y + 120, "#6b7280", "22px", "center");
+  caixa(xi, y + H4 - 54, IWd, 54, NAVY, [0, 0, 16, 16]);
+  t("Total presentes", xi + 20, y + H4 - 18, "#fff", "bold 24px");
+  t(dir.presente, xi + IWd - 36, y + H4 - 17, "#fff", "bold 28px", "center");
   caixa(P, y, CW, H4, "#fff", 16, "#d0d7de");
   caixa(P, y, CW, 72, NAVY, [16, 16, 0, 0]);
   t("👷  Composição da Mão de Obra", P + 24, y + 48, "#fff", "bold 32px", "left", CW - 40);
   const rotTC = { CLT: ["👔", "CLT"], DIARIA: ["🦺", "Diaristas"], TERCERIZADO: ["🤝", "Terceirizados"] };
-  const colw = CW / Math.max(1, tcs.length);
+  const colw = CW / Math.max(1, tcs.length), yc = y + dy; // conteúdo centralizado na altura da caixa ao lado
   tcs.forEach((k, i) => {
     const x = P + i * colw + colw / 2, [ic, nome] = rotTC[k] || ["👤", titulo(k || "Sem TC")], n = r.porTC[k].presente;
-    if (i) linha(P + i * colw, y + 100, P + i * colw, y + H4 - 24, "#cbd5e1", 2);
-    t(ic, x, y + 136, "#000", "48px", "center");
-    t(nome, x, y + 176, "#1f2933", "28px", "center", colw - 20);
-    t(n, x, y + 238, "#1f2933", "bold 60px", "center", colw - 20);
-    t(p100(n, pres), x, y + 274, "#1f2933", "600 28px", "center", colw - 20);
+    if (i) linha(P + i * colw, yc + 100, P + i * colw, yc + 268, "#cbd5e1", 2);
+    t(ic, x, yc + 136, "#000", "48px", "center");
+    t(nome, x, yc + 176, "#1f2933", "28px", "center", colw - 20);
+    t(n, x, yc + 238, "#1f2933", "bold 60px", "center", colw - 20);
+    t(p100(n, pres), x, yc + 274, "#1f2933", "600 28px", "center", colw - 20);
   });
-  caixa(xi, y, IWd, H4, fT, 16, cT + "66");
-  t("✅  Indicador do Dia", xi + IWd / 2, y + 52, cT, "bold 30px", "center", IWd - 30);
-  t(pct(taxa), xi + IWd / 2, y + 140, cT, "bold 84px", "center", IWd - 30);
-  t("de presença", xi + IWd / 2, y + 178, "#1f2933", "bold 28px", "center");
-  linha(xi + 24, y + 200, xi + IWd - 24, y + 200, "#9ca3af", 1);
-  t(`${pres} presentes de`, xi + IWd / 2, y + 234, "#1f2933", "24px", "center", IWd - 30);
-  t(`${disp} colaboradores disponíveis`, xi + IWd / 2, y + 266, "#1f2933", "24px", "center", IWd - 30);
   y += H4 + 24;
 
   // observações automáticas
@@ -1695,8 +1705,12 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226-10";
+const VERSAO = "v1.011226-11";
 const NOVIDADES = [
+  ["v1.011226-11", "01/12/2026", [
+    "Logo de volta ao modelo anterior (prédio com o check verde).",
+    "Dashboard: o cartão Indicador do Dia deu lugar a \"Diretos na Fábrica\", com os presentes da equipe Direta por função.",
+  ]],
   ["v1.011226-10", "01/12/2026", [
     "Nova aba DASHBOARD no Apontamento Diário: Boletim Diário de Efetivo com previstos, presentes, ausências, taxa, distribuição por equipe, detalhes das ausências e composição da mão de obra.",
     "Dashboard com botão \"Exportar imagem\" (PNG).",
