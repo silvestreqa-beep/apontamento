@@ -101,6 +101,8 @@
   .salvarlinha { min-height: 30px; padding: 2px 10px; font-size: 13px; }
   .pergunta { border: 1px solid var(--borda); border-radius: 8px; padding: 16px; max-width: min(420px, 90vw); }
   .novidades { max-width: min(560px, 92vw); max-height: 80vh; overflow: auto; }
+  .obraext { display: flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; margin-bottom: 2px; }
+  .obraext input { min-height: 0; width: auto; min-width: 0; }
   .novidades ul { margin: 4px 0 12px; padding-left: 20px; }
   #rodape { text-align: center; color: #52606d; font-size: 12px; padding: 16px 8px 24px; }
   #rodape .link { background: none; border: 0; color: var(--cor); text-decoration: underline; min-height: 0; padding: 0; font-size: 12px; }
@@ -515,9 +517,15 @@ const snap = r => JSON.stringify(CAMPOS.map(c => r[c] || ""));
 const alteradas = () => linhas.filter(r => snap(r) !== r._orig);
 const desligou = ls => ls.some(r => r["MANHÃ"] === "DESLIGADO" || r["TARDE"] === "DESLIGADO");
 
+// "Obra externa" continua gravada no início da OBSERVAÇÃO (é o que o Resumo usa); a caixa só liga/desliga esse prefixo.
+const OBRA_EXT = "OBRA EXTERNA";
+const partesObs = v => { const m = /^OBRA EXTERNA(?:\s*—\s*)?/i.exec(v); return m ? [true, v.slice(m[0].length)] : [false, v]; };
+const juntarObs = (ext, txt) => ext ? OBRA_EXT + (txt ? " — " + txt : "") : txt;
+
 function sync(r) {
   CAMPOS.forEach(c => {
     const e = r._el[c], v = r[c] || "";
+    if (c === "OBSERVAÇÃO") { const [x, t] = partesObs(v); if (e.value !== t) e.value = t; r._ext.checked = x; return; }
     if (e.tagName === "SELECT" && ![...e.options].some(o => o.value === v)) e.append(h("option", { value: v }, /^(OBRA|ATIVIDADE)/.test(c) ? v + " (fora do cadastro)" : v));
     e.value = v;
     if (e.tagName === "SELECT") pintar(e, v);
@@ -541,9 +549,13 @@ function criarLinha(r) {
       ? h("select", {}, h("option", { value: "" }, ""), ...cad.situacoes.map(s => h("option", { value: s["SITUAÇÃO"] }, s["SITUAÇÃO"])))
       : c === "OBSERVAÇÃO" ? h("input", { type: "text" }) : (c.startsWith("OBRA") ? modeloObra : modeloAtiv).cloneNode(true);
     e.disabled = visitante();
-    e.oninput = () => { r[c] = e.value; sync(r); };
+    e.oninput = () => { r[c] = c === "OBSERVAÇÃO" ? juntarObs(r._ext.checked, e.value) : e.value; sync(r); };
     r._el[c] = e;
-    const td = h("td", {}, e);
+    let td;
+    if (c === "OBSERVAÇÃO") {
+      r._ext = h("input", { type: "checkbox", disabled: visitante(), onchange: e.oninput });
+      td = h("td", {}, h("label", { className: "obraext" }, r._ext, " Obra externa"), e);
+    } else td = h("td", {}, e);
     td.dataset.rotulo = c; // rótulo do campo no modo cartão (celular)
     return td;
   }));
@@ -1155,8 +1167,12 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226";
+const VERSAO = "v1.011226-2";
 const NOVIDADES = [
+  ["v1.011226-2", "01/12/2026", [
+    "Novo logo do app.",
+    "Caixa \"Obra externa\" na observação de cada pessoa no Apontamento.",
+  ]],
   ["v1.011226", "01/12/2026", [
     "Obras e atividades separadas: a lista de obra mostra só obras e a de atividade só atividades.",
     "Novo cadastro de Atividades (Cadastros → Atividades) e cadastro de Obras com etapas e opção Ativa.",
