@@ -100,6 +100,11 @@
   .fn { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .salvarlinha { min-height: 30px; padding: 2px 10px; font-size: 13px; }
   .pergunta { border: 1px solid var(--borda); border-radius: 8px; padding: 16px; max-width: min(420px, 90vw); }
+  .novidades { max-width: min(560px, 92vw); max-height: 80vh; overflow: auto; }
+  .novidades ul { margin: 4px 0 12px; padding-left: 20px; }
+  #rodape { text-align: center; color: #52606d; font-size: 12px; padding: 16px 8px 24px; }
+  #rodape .link { background: none; border: 0; color: var(--cor); text-decoration: underline; min-height: 0; padding: 0; font-size: 12px; }
+  @media print { #rodape .link { display: none; } }
   .pergunta p { margin: 0 0 12px; }
   .pergunta input { width: 100%; margin-bottom: 12px; }
   .linkcampo { flex: 1 1 16em; min-width: 0; }
@@ -246,7 +251,7 @@
 
 <section id="cadastros" hidden>
   <div class="barra">
-    <select id="ctab"><option>Pessoas</option><option>Obras</option><option>Funções</option><option>Situações</option><option>Listas</option></select>
+    <select id="ctab"><option>Pessoas</option><option>Obras</option><option>Funções</option><option>Situações</option><option>Listas</option><option>Atividades</option></select>
     <button class="sec" id="cadd">+ Adicionar linha</button>
     <button id="csalvar">Salvar</button>
   </div>
@@ -450,7 +455,7 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); convite = e; 
 $("#binstalar").onclick = async () => { convite.prompt(); await convite.userChoice; convite = null; $("#binstalar").hidden = true; };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
-let cad, cores = {}, modeloObra; // modeloObra: <select> de obras montado uma vez por carga e clonado em cada célula; cores: situação -> #RRGGBB (só as válidas)
+let cad, cores = {}, modeloObra, modeloAtiv; // modeloObra/modeloAtiv: <select> de obras e atividades montados uma vez por carga e clonados em cada célula; cores: situação -> #RRGGBB (só as válidas)
 const valores = col => cad.listas.map(l => l[col]).filter(Boolean);
 function opts(sel, itens) {
   const v = sel.value;
@@ -466,13 +471,14 @@ function preencher() {
     if (!grupos.has(o.grupo)) { grupos.set(o.grupo, h("optgroup", { label: o.grupo })); modeloObra.append(grupos.get(o.grupo)); }
     grupos.get(o.grupo).append(op);
   });
+  modeloAtiv = h("select", {}, h("option", { value: "" }, ""), ...opcoesAtividades(cad.atividades).map(o => h("option", { value: o.value }, o.text)));
   opts($("#rfuncao"), ["TODAS", ...cad.funcoes.map(f => f["FUNÇÃO"])]);
   opts($("#rtc"), ["TODOS", ...valores("TC")]);
   opts($("#hnome"), cad.pessoas.map(p => p.NOME).filter(Boolean).sort());
   cores = {};
   cad.situacoes.forEach(s => { if (/^#[0-9a-fA-F]{6}$/.test(s.COR)) cores[s["SITUAÇÃO"]] = s.COR; });
   $("#legenda").replaceChildren(...Object.keys(cores).map(n => { const e = h("span", {}, n); pintar(e, n); return e; }));
-  linhas.forEach(r => ["OBRA MANHÃ", "OBRA TARDE"].forEach(c => r._el[c].replaceChildren(...modeloObra.cloneNode(true).children)));
+  linhas.forEach(r => ["OBRA MANHÃ", "OBRA TARDE", "ATIVIDADE MANHÃ", "ATIVIDADE TARDE"].forEach(c => r._el[c].replaceChildren(...(c.startsWith("OBRA") ? modeloObra : modeloAtiv).cloneNode(true).children)));
   linhas.forEach(sync);
 }
 // Fundo da cor da situação (texto branco se escuro); sem cor, volta ao fundo base.
@@ -512,7 +518,7 @@ const desligou = ls => ls.some(r => r["MANHÃ"] === "DESLIGADO" || r["TARDE"] ==
 function sync(r) {
   CAMPOS.forEach(c => {
     const e = r._el[c], v = r[c] || "";
-    if (e.tagName === "SELECT" && ![...e.options].some(o => o.value === v)) e.append(h("option", { value: v }, c.startsWith("OBRA") ? v + " (fora do cadastro)" : v));
+    if (e.tagName === "SELECT" && ![...e.options].some(o => o.value === v)) e.append(h("option", { value: v }, /^(OBRA|ATIVIDADE)/.test(c) ? v + " (fora do cadastro)" : v));
     e.value = v;
     if (e.tagName === "SELECT") pintar(e, v);
   });
@@ -533,7 +539,7 @@ function criarLinha(r) {
     if (!CAMPOS.includes(c)) return h("td", {}, r[c] || "");
     const e = c === "MANHÃ" || c === "TARDE"
       ? h("select", {}, h("option", { value: "" }, ""), ...cad.situacoes.map(s => h("option", { value: s["SITUAÇÃO"] }, s["SITUAÇÃO"])))
-      : c.startsWith("OBRA") ? modeloObra.cloneNode(true) : h("input", { type: "text" });
+      : c === "OBSERVAÇÃO" ? h("input", { type: "text" }) : (c.startsWith("OBRA") ? modeloObra : modeloAtiv).cloneNode(true);
     e.disabled = visitante();
     e.oninput = () => { r[c] = e.value; sync(r); };
     r._el[c] = e;
@@ -787,8 +793,9 @@ const SN = ["SIM", "NÃO"];
 const OPC = {
   "Pessoas.EQUIPE": () => valores("EQUIPE"), "Pessoas.EMPRESA": () => valores("EMPRESA"), "Pessoas.TC": () => valores("TC"),
   "Pessoas.FUNÇÃO": () => cad.funcoes.map(f => f["FUNÇÃO"]), "Pessoas.ATIVO": () => SN, "Situações.CONTA NO TOTAL": () => SN,
-  "Obras.ATIVA": () => SN, "Situações.CATEGORIA": () => CATEGORIAS, "Funções.GRUPO": () => ["DIRETA", "INDIRETA", "LOGÍSTICA"],
+  "Obras.ATIVA": () => SN, "Atividades.ATIVA": () => SN, "Situações.CATEGORIA": () => CATEGORIAS, "Funções.GRUPO": () => ["DIRETA", "INDIRETA", "LOGÍSTICA"],
 };
+const CHAVE = { Obras: "ABREVIAÇÃO", Atividades: "ATIVIDADE" }; // coluna que não pode ficar vazia nem repetir
 let tab = { nome: "", cab: [], linhas: [], sujo: false, filtros: {} };
 
 async function abrirTabela() {
@@ -797,10 +804,10 @@ async function abrirTabela() {
   const t = await api("getTabela", nome);
   // reabrir a mesma tabela (ex.: depois de salvar) mantém os filtros
   tab = { nome, cab: t.cabecalho, linhas: t.linhas, sujo: false, filtros: nome === tab.nome ? tab.filtros : {}, ord: nome === tab.nome ? tab.ord : null };
-  // repetições de abreviação que já vieram da planilha (ex.: duas "APIA") não podem travar o Salvar; só as novas
-  tab.repAntigas = new Set(tab.linhas.map(l => valorCad(l, "ABREVIAÇÃO").toUpperCase()).filter((a, i, ab) => a && ab.indexOf(a) !== i));
+  // repetições da chave que já vieram da planilha (ex.: duas "APIA") não podem travar o Salvar; só as novas
+  tab.repAntigas = new Set(tab.linhas.map(l => valorCad(l, CHAVE[nome]).toUpperCase()).filter((a, i, ab) => a && ab.indexOf(a) !== i));
   $("#cdica").textContent = nome === "Pessoas" ? "Para quem saiu, marque ATIVO = NÃO (o histórico continua). Apontar DESLIGADO já faz isso e preenche DESLIGADO EM. Para readmitir: ATIVO = SIM e apague DESLIGADO EM."
-    : nome === "Obras" ? "Obras com ATIVA = NÃO saem da lista do apontamento, mas o histórico continua. Não renomeie a abreviação de uma obra já usada: desative-a e crie outra. Etapas aparecem como 'OBRA — ETAPA' no apontamento." : "";
+    : nome === "Obras" ? "Obras com ATIVA = NÃO saem da lista do apontamento, mas o histórico continua. Não renomeie a abreviação de uma obra já usada: desative-a e crie outra. Etapas aparecem como 'OBRA — ETAPA' no apontamento." : nome === "Atividades" ? "Atividades com ATIVA = NÃO saem da lista do apontamento; o histórico continua." : "";
   desenharTabela();
 }
 
@@ -894,11 +901,11 @@ function desenharTabela() {
 }
 
 async function salvarTabela() {
-  if (tab.nome === "Obras") { // a abreviação é a chave gravada nos apontamentos
-    const ab = tab.linhas.map(l => valorCad(l, "ABREVIAÇÃO").toUpperCase());
-    const rep = ab.find((a, i) => a && ab.indexOf(a) !== i && !(tab.repAntigas || new Set()).has(a)), sep = ab.find(a => a.includes(SEP_ETAPA));
-    const erro = ab.includes("") ? "Há obra sem ABREVIAÇÃO: preencha ou remova a linha."
-      : rep ? "ABREVIAÇÃO repetida: " + rep : sep ? "A ABREVIAÇÃO não pode conter \" — \": " + sep : "";
+  if (CHAVE[tab.nome]) { // a chave (abreviação da obra, nome da atividade) é o valor gravado nos apontamentos
+    const k = CHAVE[tab.nome], ab = tab.linhas.map(l => valorCad(l, k).toUpperCase());
+    const rep = ab.find((a, i) => a && ab.indexOf(a) !== i && !(tab.repAntigas || new Set()).has(a)), sep = tab.nome === "Obras" && ab.find(a => a.includes(SEP_ETAPA));
+    const erro = ab.includes("") ? "Há linha sem " + k + ": preencha ou remova a linha."
+      : rep ? k + " repetida: " + rep : sep ? "A ABREVIAÇÃO não pode conter \" — \": " + sep : "";
     if (erro) return aviso(erro, true);
   }
   const env = tab.linhas.map(l => Object.fromEntries(Object.entries(l).filter(([k]) => k[0] !== "_")));
@@ -914,7 +921,7 @@ $("#ctab").onchange = abrirTabela;
 $("#cadd").onclick = () => {
   const l = { _novo: true };
   if (tab.nome === "Pessoas") l.ATIVO = "SIM";
-  if (tab.nome === "Obras") l.ATIVA = "SIM";
+  if (CHAVE[tab.nome]) l.ATIVA = "SIM";
   tab.linhas.push(l); tab.sujo = true; desenharTabela();
 };
 $("#csalvar").onclick = salvarTabela;
@@ -1145,6 +1152,40 @@ document.querySelectorAll("[data-copiar]").forEach(b => b.onclick = async () => 
 });
 document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
   open("https://wa.me/?text=" + encodeURIComponent(b.dataset.msg + $(b.dataset.zap).value), "_blank", "noopener"));
+
+// ---- versão e novidades ----
+// A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
+const VERSAO = "v1.011226";
+const NOVIDADES = [
+  ["v1.011226", "01/12/2026", [
+    "Obras e atividades separadas: a lista de obra mostra só obras e a de atividade só atividades.",
+    "Novo cadastro de Atividades (Cadastros → Atividades) e cadastro de Obras com etapas e opção Ativa.",
+    "Ordenação A→Z / Z→A dentro dos filtros (Apontamento e Cadastros).",
+    "Nova aba Equipes: arraste as pessoas entre equipes.",
+    "Convite para o apontador criar a própria conta e link de visitante (somente leitura).",
+    "Resumo igual ao Excel: férias e afastados fora da taxa; lista de ausentes no cartão; aviso de quem está sem apontamento.",
+    "Exportar para Excel, filtros nos Cadastros e desligados saem da lista nos dias seguintes.",
+  ]],
+  ["v1.301126", "30/11/2026", [
+    "Primeira versão: apontamento diário, resumo, cadastros e histórico com login e senha.",
+    "App instalável no celular e no PC, com o logo da empresa e as cores das legendas.",
+  ]],
+];
+function abrirNovidades() {
+  const fechar = h("button", { type: "button" }, "Fechar");
+  const d = h("dialog", { className: "pergunta novidades" }, h("h3", {}, "Novidades"),
+    ...NOVIDADES.map(([v, dt, itens]) => h("div", {}, h("b", {}, v + " — " + dt), h("ul", {}, ...itens.map(t => h("li", {}, t))))),
+    h("div", { className: "barra" }, fechar));
+  fechar.onclick = () => { d.close(); d.remove(); };
+  d.oncancel = () => d.remove();
+  document.body.append(d); d.showModal();
+}
+document.body.append(h("footer", { id: "rodape" }, `Apontamento Diário · ${VERSAO} · atualizado em ${NOVIDADES[0][1]} · By Silvestre · `,
+  h("button", { type: "button", className: "link", onclick: abrirNovidades }, "Novidades")));
+if (localStorage.getItem("versaoVista") !== VERSAO) { // mostra as novidades uma vez depois de cada atualização
+  localStorage.setItem("versaoVista", VERSAO);
+  setTimeout(abrirNovidades, 800);
+}
 
 // ---- início ----
 $("#data").value = $("#rdata").value = hoje;

@@ -13,4 +13,12 @@ function opcoesObras(obras) {
   });
 }
 
-if (typeof module !== "undefined") module.exports = { SEP_ETAPA, etapasDe, opcoesObras };
+// Opções do seletor de atividade: [{value, text}] só das ativas, sem vazias nem repetidas (comparando sem caixa).
+function opcoesAtividades(atividades) {
+  const vistos = new Set();
+  return (atividades || []).filter(a => a.ATIVA !== "NÃO").map(a => String(a.ATIVIDADE || "").trim())
+    .filter(v => v && !vistos.has(v.toUpperCase()) && vistos.add(v.toUpperCase()))
+    .sort((a, b) => a.localeCompare(b, "pt-BR")).map(v => ({ value: v, text: v }));
+}
+
+if (typeof module !== "undefined") module.exports = { SEP_ETAPA, etapasDe, opcoesObras, opcoesAtividades };
