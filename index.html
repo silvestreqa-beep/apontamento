@@ -184,8 +184,8 @@
   <nav hidden>
     <button class="on" data-aba="apontamento">APONTAMENTO</button>
     <button data-aba="resumo">RESUMO</button>
-    <button data-aba="cadastros" data-admin>CADASTROS</button>
-    <button data-aba="equipes" data-admin>EQUIPES</button>
+    <button data-aba="cadastros" data-escrita>CADASTROS</button>
+    <button data-aba="equipes" data-escrita>EQUIPES</button>
     <button data-aba="historico">HISTÓRICO</button>
     <button data-aba="usuarios" data-admin>USUÁRIOS</button>
   </nav>
@@ -412,6 +412,9 @@ async function mostrarApp() {
   $("#bsenha").hidden = visitante();
   document.querySelectorAll("[data-admin]").forEach(e => e.hidden = !admin());
   document.querySelectorAll("[data-escrita]").forEach(e => e.hidden = visitante());
+  // apontador: em Cadastros só Pessoas (o servidor também barra as outras)
+  [...$("#ctab").options].forEach(o => o.hidden = o.disabled = !admin() && o.value !== "Pessoas");
+  if (!admin() && $("#ctab").value !== "Pessoas") { $("#ctab").value = "Pessoas"; tab.nome = ""; }
   mostrar("apontamento");
   if (!cad) { cad = await api("getCadastros"); preencher(); await carregar(); }
 }
@@ -938,7 +941,7 @@ $("#cadd").onclick = () => {
 };
 $("#csalvar").onclick = salvarTabela;
 
-// ---- EQUIPES (kanban; só ADMIN) ----
+// ---- EQUIPES (kanban; ADMIN e APONTADOR) ----
 // mov: índice em pessoas -> equipe nova (pendente); novas: equipes criadas aqui e ainda fora de Listas
 let eqs = { pessoas: [], pcab: [], listas: [], lcab: [], novas: [], mov: {} };
 const eqPend = () => Object.keys(eqs.mov).length > 0 || eqs.novas.length > 0;
@@ -1167,8 +1170,12 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226-2";
+const VERSAO = "v1.011226-3";
 const NOVIDADES = [
+  ["v1.011226-3", "01/12/2026", [
+    "Apontador agora pode editar Cadastros → Pessoas.",
+    "Aba EQUIPES liberada também para o apontador.",
+  ]],
   ["v1.011226-2", "01/12/2026", [
     "Novo logo do app.",
     "Caixa \"Obra externa\" na observação de cada pessoa no Apontamento.",
