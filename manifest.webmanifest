@@ -1,6 +1,6 @@
 {
-  "name": "Apontamento Diário",
-  "short_name": "Apontamento",
+  "name": "Controle Fábrica",
+  "short_name": "Controle Fábrica",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

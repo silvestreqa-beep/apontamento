@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Apontamento Diário</title>
+<title>Controle Fábrica</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f5d8a">
 <link rel="icon" href="favicon.png">
@@ -113,7 +113,30 @@
   .mudagrupo { width: auto; min-width: 0; font-size: 12px; padding: 2px; color: #52606d; }
   select { max-width: 100%; }
   /* MÓDULO CONCRETO (visual do módulo original: painel escuro #1e2530, linha azul #0ea5e9) */
-  #modulo { min-height: 32px; font-size: 13px; padding: 2px 6px; color: var(--cor); }
+  /* TELA INICIAL: cartões dos módulos (estilo Apple: cantos grandes, sombra suave, ícone em degradê) */
+  #inicio { min-height: calc(100vh - 140px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif; }
+  #inicio .ola { margin: 0; font-size: 15px; color: #6e6e73; font-weight: 500; }
+  #inicio h2 { margin: 4px 0 28px; font-size: clamp(28px, 5vw, 40px); font-weight: 700; letter-spacing: -0.02em; color: #1d1d1f; text-align: center; }
+  .modulos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 340px)); gap: 24px; justify-content: center; width: 100%; }
+  .modcard { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 14px; padding: 28px; min-height: 250px;
+    background: #fff; border-radius: 24px; box-shadow: 0 1px 2px #0000000d, 0 8px 28px #0000001a; color: #1d1d1f;
+    transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; -webkit-tap-highlight-color: transparent; }
+  .modcard:hover { transform: translateY(-4px) scale(1.01); box-shadow: 0 2px 4px #0000000d, 0 18px 44px #00000026; }
+  .modcard:active { transform: scale(.98); }
+  .modcard:focus-visible { outline: 3px solid #0071e3; outline-offset: 4px; }
+  .modicone { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; box-shadow: inset 0 1px 0 #ffffff40, 0 6px 16px #00000026; }
+  .modicone svg { width: 34px; height: 34px; }
+  .modcard.ap .modicone { background: linear-gradient(145deg, #4a8fd8, #1f4f86); }
+  .modcard.cc .modicone { background: linear-gradient(145deg, #3a4556, #12171f); }
+  .modcard.cc .modicone svg { stroke: #38bdf8; }
+  .modcard h3 { margin: 6px 0 0; font-size: 24px; font-weight: 700; letter-spacing: -0.015em; }
+  .modcard p { margin: 0; font-size: 15px; line-height: 1.4; color: #6e6e73; flex: 1; }
+  .modcard .abrir { font-size: 15px; font-weight: 600; color: #0071e3; }
+  body.nainicio { background: #f5f5f7; }
+  #binicio { white-space: nowrap; }
+  header h1 small { font-size: 13px; font-weight: 500; opacity: .85; }
+  .marca { text-align: center; margin: 8px 0 0; font-size: 24px; letter-spacing: -0.01em; color: var(--cor); }
   #kpainel { background: #1e2530; border-radius: 16px; padding: 16px; margin: 8px 0 16px; color: #fff; }
   #kpainel h3 { margin: 0 0 12px; font-size: 18px; }
   .krol { overflow-x: auto; padding-bottom: 8px; margin-bottom: 20px; }
@@ -132,6 +155,12 @@
   #kdlg input, #kdlg textarea { width: 100%; font: inherit; }
   #kdlg textarea { border: 1px solid var(--borda); border-radius: 6px; padding: 6px 10px; resize: none; }
   @media (max-width: 700px) {
+    #inicio { justify-content: flex-start; padding: 20px 4px; min-height: 0; }
+    #inicio h2 { margin-bottom: 18px; }
+    .modulos { gap: 14px; grid-template-columns: 1fr; }
+    .modcard { min-height: 0; padding: 20px; gap: 10px; border-radius: 20px; }
+    .modicone { width: 52px; height: 52px; border-radius: 13px; }
+    .modcard h3 { font-size: 21px; margin: 0; }
     nav button { padding: 4px 8px; font-size: 13px; }
     .barra > * { flex: 1 1 auto; min-width: 0; }
     .card.comlista { position: static; } /* o painel se ancora em .cards e ocupa a largura da tela */
@@ -190,8 +219,8 @@
 <body>
 <header>
   <div class="topo">
-    <h1><img src="icon-192.png" alt=""><span id="titulo">Apontamento Diário</span>
-      <select id="modulo" hidden aria-label="Módulo"><option value="apontamento">Módulo Apontamento Diário</option><option value="concreto">Módulo Concreto</option></select></h1>
+    <h1><button class="sec" id="binicio" hidden title="Voltar para a tela inicial">‹ Início</button>
+      <img src="icon-192.png" alt="">Controle Fábrica <small id="titulo"></small></h1>
     <div>
       <button class="sec" id="binstalar" hidden>Instalar app</button>
       <span id="usr" hidden>
@@ -216,6 +245,7 @@
 
 <main id="login">
   <img class="logo" src="icon-192.png" alt="">
+  <h2 class="marca">Controle Fábrica</h2>
   <form class="form" id="flogin">
     <label>Usuário <input id="lusuario" autocomplete="username" autocapitalize="none" required></label>
     <label>Senha <input id="lsenha" type="password" autocomplete="current-password" required></label>
@@ -238,6 +268,26 @@
 </main>
 
 <div id="app" hidden>
+<section id="inicio" hidden>
+  <p class="ola" id="ola"></p>
+  <h2>Escolha o módulo</h2>
+  <div class="modulos">
+    <button type="button" class="modcard ap" data-modulo="apontamento">
+      <span class="modicone"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 11.5l2 2 4-4"/><path d="M8.5 17h7"/></svg></span>
+      <h3>Apontamento Diário</h3>
+      <p>Presença da equipe por turno, resumo e taxa de presença, cadastros, equipes e histórico.</p>
+      <span class="abrir">Abrir ›</span>
+    </button>
+    <button type="button" class="modcard cc" data-modulo="concreto">
+      <span class="modicone"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13"/><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg></span>
+      <h3>Concreto</h3>
+      <p>Volume de concreto por dia, acumulado e média do mês, gráfico e exportação em imagem.</p>
+      <span class="abrir">Abrir ›</span>
+    </button>
+  </div>
+</section>
 <section id="apontamento">
   <div class="barra">
     <input type="date" id="data">
@@ -329,7 +379,7 @@
   <div class="barra" id="ivcaixa" hidden>
     <input class="linkcampo" id="ivlink" readonly aria-label="Link de convite">
     <button class="sec" data-copiar="#ivlink">Copiar</button>
-    <button class="sec" data-zap="#ivlink" data-msg="Link para criar sua conta no Apontamento Diário: ">Enviar pelo WhatsApp</button>
+    <button class="sec" data-zap="#ivlink" data-msg="Link para criar sua conta no Controle Fábrica: ">Enviar pelo WhatsApp</button>
   </div>
   <p class="dica">Vale uma vez, por 7 dias.</p>
   <h3>Link para visitantes (somente leitura)</h3>
@@ -337,7 +387,7 @@
   <div class="barra" id="vcaixa" hidden>
     <input class="linkcampo" id="vlink" readonly aria-label="Link para visitantes">
     <button class="sec" data-copiar="#vlink">Copiar</button>
-    <button class="sec" data-zap="#vlink" data-msg="Link para ver o Apontamento Diário (somente leitura): ">Enviar pelo WhatsApp</button>
+    <button class="sec" data-zap="#vlink" data-msg="Link para ver o Controle Fábrica (somente leitura): ">Enviar pelo WhatsApp</button>
   </div>
   <div class="barra">
     <button id="vgerar">Gerar link</button>
@@ -458,6 +508,7 @@ addEventListener("unhandledrejection", e => e.preventDefault()); // o erro já f
 
 function mostrarLogin() {
   $("#login").hidden = false; $("#app").hidden = true; $("nav").hidden = true; $("#usr").hidden = true;
+  $("#binicio").hidden = true; document.body.classList.remove("nainicio");
 }
 async function mostrarApp() {
   $("#login").hidden = true; $("#app").hidden = false; $("nav").hidden = false; $("#usr").hidden = false;
@@ -468,8 +519,8 @@ async function mostrarApp() {
   // apontador: em Cadastros só Pessoas (o servidor também barra as outras)
   [...$("#ctab").options].forEach(o => o.hidden = o.disabled = !admin() && o.value !== "Pessoas");
   if (!admin() && $("#ctab").value !== "Pessoas") { $("#ctab").value = "Pessoas"; tab.nome = ""; }
-  $("#modulo").hidden = false;
-  trocarModulo(localStorage.getItem("modulo") || "apontamento");
+  $("#ola").textContent = "Olá, " + (visitante() ? "visitante" : eu.usuario);
+  trocarModulo("inicio"); // ao abrir, sempre a tela inicial com os cartões dos módulos
   if (!cad) { cad = await api("getCadastros"); preencher(); await carregar(); }
 }
 function receber(s) {
@@ -566,22 +617,27 @@ async function podeSairEquipes(destino) {
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { if (await podeSairEquipes(b.dataset.aba)) mostrar(b.dataset.aba); });
 
-// ---- módulos: Apontamento Diário e Concreto (mesmo login; o seletor do topo troca as abas) ----
+// ---- módulos: tela inicial (cartões) -> Apontamento Diário ou Concreto; "‹ Início" volta ----
 // As alterações não salvas do apontamento ficam na memória ao trocar de módulo; só Equipes pede confirmação.
+let modAtual = "inicio";
 function trocarModulo(m) {
-  if (m !== "concreto") m = "apontamento";
-  $("#modulo").value = m; localStorage.setItem("modulo", m);
-  $("#titulo").textContent = m === "concreto" ? "Concreto" : "Apontamento Diário";
+  if (!["inicio", "concreto"].includes(m)) m = "apontamento";
+  modAtual = m;
+  const ini = m === "inicio";
+  document.body.classList.toggle("nainicio", ini);
+  if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
+  $("#binicio").hidden = ini; $("nav").hidden = ini;
+  $("#titulo").textContent = ini ? "" : m === "concreto" ? "· Concreto" : "· Apontamento Diário";
+  if (ini) return mostrar("inicio");
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod || "apontamento";
     b.hidden = (mod !== "*" && mod !== m) || (b.hasAttribute("data-admin") && !admin()) || (b.hasAttribute("data-escrita") && visitante());
   });
   mostrar(m);
+  if (m === "apontamento" && dataCarregada) avisarSemApont();
 }
-$("#modulo").onchange = async e => {
-  const m = e.target.value;
-  if (await podeSairEquipes(m)) trocarModulo(m); else e.target.value = "apontamento";
-};
+document.querySelectorAll("[data-modulo]").forEach(b => b.onclick = () => trocarModulo(b.dataset.modulo));
+$("#binicio").onclick = async () => { if (await podeSairEquipes("inicio")) trocarModulo("inicio"); };
 
 // ---- MÓDULO CONCRETO ----
 let kRegs = null; // lançamentos da aba Concreto (todos os meses)
@@ -789,7 +845,7 @@ async function verSemApont(data, col) {
 }
 // Conta entre todas as linhas carregadas (não só as visíveis) quem está sem manhã e/ou sem tarde.
 function avisarSemApont() {
-  if ($("#modulo").value === "concreto") return; // aviso do Apontamento Diário não aparece no módulo Concreto
+  if (modAtual !== "apontamento") return; // o aviso só aparece dentro do Apontamento Diário
   const sm = linhas.filter(r => !r["MANHÃ"]).length, st = linhas.filter(r => !r["TARDE"]).length;
   const algum = linhas.filter(r => !r["MANHÃ"] || !r["TARDE"]).length, d = br(dataCarregada);
   if (!algum) return flutuar("✓ Todos apontados em " + d, "", "", null, 4000);
@@ -1317,8 +1373,13 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226-5";
+const VERSAO = "v1.011226-6";
 const NOVIDADES = [
+  ["v1.011226-6", "01/12/2026", [
+    "O programa agora se chama Controle Fábrica.",
+    "Nova tela inicial: ao abrir, escolha o módulo (Apontamento Diário ou Concreto) pelos cartões.",
+    "Botão \"‹ Início\" no topo para voltar à escolha de módulo.",
+  ]],
   ["v1.011226-5", "01/12/2026", [
     "Concreto: se o mês atual ainda não tem lançamento, o módulo abre no mês do último concreto lançado (os dados importados ficam salvos na planilha; não é preciso importar de novo).",
   ]],
@@ -1358,7 +1419,7 @@ function abrirNovidades() {
   d.oncancel = () => d.remove();
   document.body.append(d); d.showModal();
 }
-document.body.append(h("footer", { id: "rodape" }, `Apontamento Diário · ${VERSAO} · atualizado em ${NOVIDADES[0][1]} · By Silvestre · `,
+document.body.append(h("footer", { id: "rodape" }, `Controle Fábrica · ${VERSAO} · atualizado em ${NOVIDADES[0][1]} · By Silvestre · `,
   h("button", { type: "button", className: "link", onclick: abrirNovidades }, "Novidades")));
 if (localStorage.getItem("versaoVista") !== VERSAO) { // mostra as novidades uma vez depois de cada atualização
   localStorage.setItem("versaoVista", VERSAO);
