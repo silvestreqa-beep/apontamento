@@ -1166,7 +1166,7 @@ function pngResumo(dados) {
 // ---- DASHBOARD: "Boletim Diário de Efetivo", desenhado num canvas — a tela e a imagem exportada são a mesma coisa ----
 const LOGO = Object.assign(new Image(), { src: "icon-192.png" });
 let dUlt = null;
-function desenharDashboard(g, { r, dataR, turnoR }) {
+function desenharDashboard(g, { r, dataR, turnoR, equipes }) {
   const W = 1200, P = 14, IW = W - 2 * P, NAVY = "#123f73", F = " system-ui, -apple-system, 'Segoe UI', sans-serif";
   const aus = r.cards.ausencias, disp = r.porTC.TOTAL.total, pres = r.cards.presentes, taxa = r.cards.taxa || 0;
   const tcs = Object.keys(r.porTC).filter(k => k !== "TOTAL");
@@ -1258,7 +1258,9 @@ function desenharDashboard(g, { r, dataR, turnoR }) {
   const dir = (gs.find(x => x.nome === "DIRETA") || { linhas: [], presente: 0 });
   const fns = dir.linhas.filter(l => l.presente > 0).sort((a, b) => b.presente - a.presente || a.funcao.localeCompare(b.funcao, "pt-BR"));
   const wd = LW, wc = IW - LW - 14, xd = P, xc = P + LW + 14, LF = 34;
-  const H4 = Math.max(292, 72 + 10 + Math.max(1, fns.length) * LF + 8 + 54), dy = (H4 - 292) / 2;
+  // coluna direita: Composição (292) + cartão das equipes (72 + 44 + 3 linhas de 52 + 12)
+  const HC = 292, HE = 72 + 44 + equipes.length * 52 + 12;
+  const H4 = Math.max(HC + 14 + HE, 72 + 10 + Math.max(1, fns.length) * LF + 8 + 54);
   caixa(xd, y, wd, H4, "#fff", 16, "#d0d7de");
   caixa(xd, y, wd, 72, NAVY, [16, 16, 0, 0]);
   t("🏭  Diretos na Fábrica", xd + 22, y + 48, "#fff", "bold 30px", "left", wd - 40);
@@ -1272,11 +1274,28 @@ function desenharDashboard(g, { r, dataR, turnoR }) {
   caixa(xd, y + H4 - 54, wd, 54, NAVY, [0, 0, 16, 16]);
   t("Total presentes", xd + 20, y + H4 - 18, "#fff", "bold 24px");
   t(dir.presente, xd + wd - 36, y + H4 - 17, "#fff", "bold 28px", "center");
-  caixa(xc, y, wc, H4, "#fff", 16, "#d0d7de");
+  caixa(xc, y, wc, HC, "#fff", 16, "#d0d7de");
   caixa(xc, y, wc, 72, NAVY, [16, 16, 0, 0]);
   t("👷  Composição da Mão de Obra", xc + 22, y + 48, "#fff", "bold 28px", "left", wc - 40);
   const rotTC = { CLT: ["👔", "CLT"], DIARIA: ["🦺", "Diaristas"], TERCERIZADO: ["🤝", "Terceirizados"] };
-  const colw = wc / Math.max(1, tcs.length), yc = y + dy; // conteúdo centralizado na altura da caixa ao lado
+  const colw = wc / Math.max(1, tcs.length), yc = y;
+  // equipes Elias, Willian e Adilson (presentes de previstos no turno), abaixo da Composição até o fim da linha
+  const ye = y + HC + 14, he = H4 - HC - 14;
+  caixa(xc, ye, wc, he, "#fff", 16, "#d0d7de");
+  caixa(xc, ye, wc, 72, NAVY, [16, 16, 0, 0]);
+  t("👥  Equipes", xc + 22, ye + 48, "#fff", "bold 28px", "left", wc - 40);
+  g.fillStyle = "#e6eef8"; g.fillRect(xc + 1, ye + 72, wc - 2, 44);
+  t("Equipe", xc + 46, ye + 102, "#1f2933", "bold 21px");
+  t("Presentes", xc + wc - 210, ye + 102, "#1f2933", "bold 21px", "center");
+  t("Previsto", xc + wc - 78, ye + 102, "#1f2933", "bold 21px", "center");
+  equipes.forEach((e, i) => {
+    const yy = ye + 116 + i * 52;
+    g.fillStyle = ["#0ea5b7", "#7c3aed", "#ea7a0c"][i % 3]; g.fillRect(xc + 20, yy + 14, 12, 26);
+    t(titulo(e.nome), xc + 46, yy + 36, "#1f2933", "26px", "left", wc - 330);
+    t(e.pres, xc + wc - 210, yy + 37, "#1f2933", "bold 30px", "center");
+    t(e.prev, xc + wc - 78, yy + 37, "#52606d", "26px", "center");
+    if (i < equipes.length - 1) linha(xc + 12, yy + 52, xc + wc - 12, yy + 52, "#e5e7eb", 1);
+  });
   tcs.forEach((k, i) => {
     const x = xc + i * colw + colw / 2, [ic, nome] = rotTC[k] || ["👤", titulo(k || "Sem TC")], n = r.porTC[k].presente;
     if (i) linha(xc + i * colw, yc + 100, xc + i * colw, yc + 268, "#cbd5e1", 2);
@@ -1307,9 +1326,21 @@ function desenharDashboard(g, { r, dataR, turnoR }) {
 async function dashboard() {
   aviso("Calculando...");
   const dataR = $("#ddata").value, turnoR = $("#dturno").value;
-  const r = await api("getResumo", dataR, { turno: turnoR, funcao: "TODAS", tc: "TODOS" });
+  const [r, dia] = await Promise.all([api("getResumo", dataR, { turno: turnoR, funcao: "TODAS", tc: "TODOS" }), api("getDia", dataR)]);
   await LOGO.decode().catch(() => {});
-  dUlt = { r, dataR, turnoR };
+  // mesma regra do Resumo: previsto = situação que conta no total; presente = categoria PRESENTE
+  const sit = Object.fromEntries((cad ? cad.situacoes : []).map(s => [s["SITUAÇÃO"], s]));
+  const equipes = ["ELIAS", "WILLIAN", "ADILSON"].map(nome => {
+    const e = { nome, prev: 0, pres: 0 };
+    dia.forEach(l => {
+      const s = l[turnoR], i = sit[s] || {};
+      if (!s || String(l.EQUIPE).trim().toUpperCase() !== nome) return;
+      if (i["CONTA NO TOTAL"] !== "NÃO") e.prev++;
+      if (i.CATEGORIA === "PRESENTE") e.pres++;
+    });
+    return e;
+  });
+  dUlt = { r, dataR, turnoR, equipes };
   const W = 1200, H = desenharDashboard(document.createElement("canvas").getContext("2d"), dUlt);
   const c = Object.assign(document.createElement("canvas"), { width: W * 2, height: H * 2 }), g = c.getContext("2d");
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.scale(2, 2);
@@ -1705,8 +1736,11 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.011226-12";
+const VERSAO = "v1.011226-13";
 const NOVIDADES = [
+  ["v1.011226-13", "01/12/2026", [
+    "Dashboard: novo cartão Equipes (Elias, Willian e Adilson) com presentes e previstos do turno, abaixo da Composição da Mão de Obra.",
+  ]],
   ["v1.011226-12", "01/12/2026", [
     "Dashboard: \"Diretos na Fábrica\" agora fica à esquerda e \"Composição da Mão de Obra\" à direita.",
   ]],

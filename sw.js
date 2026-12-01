@@ -1,4 +1,4 @@
-const CACHE = "apontamento-v25";
+const CACHE = "apontamento-v26";
 const ARQUIVOS = ["./", "index.html", "config.js", "xlsx.js", "obras.js", "concreto.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.png"];
 
 addEventListener("install", e => {
