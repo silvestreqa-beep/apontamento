@@ -168,9 +168,9 @@ function abasRateio(veiculos, apontamentos, custos, mes) {
         v["VINCULADO A"] ? cod(v["VINCULADO A"]) : "", SITUACAO[v.ATIVO] || "Ativo", dataVenda(v), vendido(v) && dadosDe(v).valorVenda ? Number(dadosDe(v).valorVenda) : "",
         aluguelDoMes(v, mes), vendido(v) ? "" : saldoAmortizar(v, mes), vendido(v) ? "" : mesQuitacao(v), v["OBSERVAÇÕES"]]),
       formatos: { 6: "moeda", 7: "moeda", 8: "data", 9: "moeda", 12: "data", 13: "moeda", 14: "moeda", 15: "moeda" } },
-    { nome: "Apontamentos", cabecalho: ["Data", "Código", "Placa", "Obras", "Motorista", "Observação", "Atividades"], larguras: [12, 12, 11, 40, 26, 36, 50],
+    { nome: "Apontamentos", cabecalho: ["Data", "Código", "Placa", "Obras", "Motorista", "Local", "Observação", "Atividades"], larguras: [12, 12, 11, 40, 26, 26, 36, 50],
       linhas: mesAp.slice().sort((a, b) => a.DATA.localeCompare(b.DATA) || String(cod(a["VEÍCULO"])).localeCompare(String(cod(b["VEÍCULO"])), "pt-BR", { numeric: true }))
-        .map(a => [a.DATA, cod(a["VEÍCULO"]), pl(a["VEÍCULO"]), a.OBRAS, a.MOTORISTA, a["OBSERVAÇÃO"], textoAtividades(a)]), formatos: { 0: "data" } },
+        .map(a => [a.DATA, cod(a["VEÍCULO"]), pl(a["VEÍCULO"]), a.OBRAS, a.MOTORISTA, a.LOCAL || "", a["OBSERVAÇÃO"], textoAtividades(a)]), formatos: { 0: "data" } },
     { nome: "Custos", cabecalho: ["Data", "Código", "Placa", "Tipo", "Descrição", "Valor"], larguras: [12, 12, 11, 22, 40, 15],
       linhas: mesCu.slice().sort((a, b) => a.DATA.localeCompare(b.DATA)).map(c => [c.DATA, cod(c["VEÍCULO"]), pl(c["VEÍCULO"]), c.TIPO, c["DESCRIÇÃO"], Number(c.VALOR) || 0]),
       formatos: { 0: "data", 5: "moeda" }, totais: ["TOTAL", "", "", "", "", _r2(mesCu.reduce((s, c) => s + (Number(c.VALOR) || 0), 0))] },
