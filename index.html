@@ -1583,7 +1583,7 @@ const SN = ["SIM", "NÃO"];
 const OPC = {
   "Pessoas.EQUIPE": () => valores("EQUIPE"), "Pessoas.EMPRESA": () => valores("EMPRESA"), "Pessoas.TC": () => valores("TC"),
   "Pessoas.FUNÇÃO": () => cad.funcoes.map(f => f["FUNÇÃO"]), "Pessoas.ATIVO": () => SN, "Situações.CONTA NO TOTAL": () => SN,
-  "Obras.ATIVA": () => SN, "Atividades.ATIVA": () => SN, "Situações.CATEGORIA": () => CATEGORIAS, "Funções.GRUPO": () => ["DIRETA", "INDIRETA", "LOGÍSTICA"],
+  "Obras.ATIVA": () => SN, "Obras.TIPO": () => ["CLIENTE", "INTERNA"], "Atividades.ATIVA": () => SN, "Situações.CATEGORIA": () => CATEGORIAS, "Funções.GRUPO": () => ["DIRETA", "INDIRETA", "LOGÍSTICA"],
 };
 const CHAVE = { Obras: "ABREVIAÇÃO", Atividades: "ATIVIDADE" }; // coluna que não pode ficar vazia nem repetir
 let tab = { nome: "", cab: [], linhas: [], sujo: false, filtros: {} };
@@ -1597,7 +1597,7 @@ async function abrirTabela() {
   // repetições da chave que já vieram da planilha (ex.: duas "APIA") não podem travar o Salvar; só as novas
   tab.repAntigas = new Set(tab.linhas.map(l => valorCad(l, CHAVE[nome]).toUpperCase()).filter((a, i, ab) => a && ab.indexOf(a) !== i));
   $("#cdica").textContent = nome === "Pessoas" ? "Para quem saiu, marque ATIVO = NÃO (o histórico continua). Apontar DESLIGADO já faz isso e preenche DESLIGADO EM. Para readmitir: ATIVO = SIM e apague DESLIGADO EM."
-    : nome === "Obras" ? "Obras com ATIVA = NÃO saem da lista do apontamento, mas o histórico continua. Não renomeie a abreviação de uma obra já usada: desative-a e crie outra. Etapas aparecem como 'OBRA — ETAPA' no apontamento." : nome === "Atividades" ? "Atividades com ATIVA = NÃO saem da lista do apontamento; o histórico continua." : "";
+    : nome === "Obras" ? "Obras com ATIVA = NÃO saem da lista do apontamento, mas o histórico continua. Não renomeie a abreviação de uma obra já usada: desative-a e crie outra. Etapas aparecem como 'OBRA — ETAPA' no apontamento. Obra de cliente: código 000-EMP-AAAA (ordem no ano - empresa do grupo - ano). Obra interna: sem código." : nome === "Atividades" ? "Atividades com ATIVA = NÃO saem da lista do apontamento; o histórico continua." : "";
   desenharTabela();
 }
 
@@ -1681,6 +1681,11 @@ function desenharTabela() {
     if (o && ![...e.options].some(x => x.value === (l[c] || ""))) e.append(h("option", { value: l[c] }, l[c]));
     e.value = l[c] || "";
     e.oninput = () => { l[c] = e.value; tab.sujo = true; };
+    if (tab.nome === "Obras" && c === "CÓDIGO") { // só uma dica: quem valida é o servidor
+      e.placeholder = "000-EMP-AAAA";
+      const dica = () => { const v = e.value.trim(); e.title = e.style.outline = ""; if (v && !/^\d{3}-[A-Z]{2,6}-\d{4}$/.test(v)) { e.style.outline = "2px solid #d97706"; e.title = "Formato esperado: 000-EMP-AAAA"; } };
+      e.addEventListener("input", dica); dica();
+    }
     return h("td", {}, e);
   }), h("td", {}, tab.nome === "Pessoas" && !l._novo ? "" : h("button", {
     className: "sec", textContent: "Remover",
@@ -2324,8 +2329,13 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-6";
+const VERSAO = "v1.021226-7";
 const NOVIDADES = [
+  ["v1.021226-7", "02/12/2026", [
+    "Obras de cliente com código (000-EMP-AAAA) e obras internas; nomes completos no programa.",
+    "VALE VERDE com as etapas corretas (sem TETRA); ANDRADE GUTIERREZ passou a ser 015-ARN-2026 - MOVAG — GALERIA 2.",
+    "Excel da Logística com Código, Obra e Etapa em colunas separadas.",
+  ]],
   ["v1.021226-6", "02/12/2026", [
     "Logística: opção Vendido no veículo (data, valor e comprador da venda); o histórico continua no rateio.",
   ]],

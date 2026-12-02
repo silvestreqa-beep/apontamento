@@ -133,6 +133,12 @@ function resumoPorObra(linhas) {
 const SITUACAO = { "NÃO": "Inativo", VENDIDO: "Vendido" }, vendido = v => v.ATIVO === "VENDIDO";
 const _r2 = x => Math.round(x * 100) / 100;
 const _soma = (l, c) => _r2(l.reduce((s, x) => s + x[c], 0));
+// "012-ARN-2026 - VALE VERDE — SUPER ESTRUTURAS" -> { codigo, obra, etapa } (valor completo no programa, colunas separadas no Excel)
+function partesCentro(valor) {
+  const i = String(valor).indexOf(" — "), ob = (i < 0 ? String(valor) : String(valor).slice(0, i)).trim(), et = i < 0 ? "" : String(valor).slice(i + 3).trim();
+  const m = /^(\d{3}-[A-Z]{2,6}-\d{4})\s*-\s*(.+)$/.exec(ob);
+  return { codigo: m ? m[1] : "", obra: m ? m[2].trim() : ob, etapa: et };
+}
 // Abas do Excel para a controladoria (entrada de gerarXlsx)
 function abasRateio(veiculos, apontamentos, custos, mes) {
   const porId = Object.fromEntries(veiculos.map(v => [String(v.ID), v]));
@@ -142,13 +148,13 @@ function abasRateio(veiculos, apontamentos, custos, mes) {
   const obras = resumoPorObra(rat), totalGeral = _soma(obras, "total");
   const det = rat.map(l => ({ ...l, v: porId[l.veiculo] })).sort((a, b) => a.obra.localeCompare(b.obra, "pt-BR") || String(a.v["CÓDIGO"]).localeCompare(String(b.v["CÓDIGO"]), "pt-BR", { numeric: true }));
   return [
-    { nome: "Resumo por Obra", cabecalho: ["Obra / Centro de custo", "Aluguel imputado", "Custos", "Total", "% do total"], larguras: [28, 18, 16, 16, 12],
-      linhas: obras.map(o => [o.obra, o.aluguel, o.custos, o.total, totalGeral ? o.total / totalGeral : 0]),
-      formatos: { 1: "moeda", 2: "moeda", 3: "moeda", 4: "pct" }, totais: ["TOTAL", _soma(obras, "aluguel"), _soma(obras, "custos"), totalGeral, totalGeral ? 1 : 0] },
-    { nome: "Rateio Detalhado", cabecalho: ["Obra / Centro de custo", "Código", "Placa", "Descrição", "Categoria", "Empresa", "Dias", "%", "Aluguel", "Custos", "Total"],
-      larguras: [28, 12, 11, 32, 20, 20, 8, 9, 15, 15, 15],
-      linhas: det.map(l => [l.obra, l.v["CÓDIGO"], l.v.PLACA, l.v["DESCRIÇÃO"], l.v.CATEGORIA, l.v.EMPRESA, l.dias, l.fracao, l.aluguel, l.custos, l.total]),
-      formatos: { 6: "num1", 7: "pct", 8: "moeda", 9: "moeda", 10: "moeda" }, totais: ["TOTAL", "", "", "", "", "", "", "", _soma(det, "aluguel"), _soma(det, "custos"), _soma(det, "total")] },
+    { nome: "Resumo por Obra", cabecalho: ["Código", "Obra", "Etapa", "Aluguel imputado", "Custos", "Total", "% do total"], larguras: [16, 28, 24, 18, 16, 16, 12],
+      linhas: obras.map(o => { const p = partesCentro(o.obra); return [p.codigo, p.obra, p.etapa, o.aluguel, o.custos, o.total, totalGeral ? o.total / totalGeral : 0]; }),
+      formatos: { 3: "moeda", 4: "moeda", 5: "moeda", 6: "pct" }, totais: ["TOTAL", "", "", _soma(obras, "aluguel"), _soma(obras, "custos"), totalGeral, totalGeral ? 1 : 0] },
+    { nome: "Rateio Detalhado", cabecalho: ["Código", "Obra", "Etapa", "Código veículo", "Placa", "Descrição", "Categoria", "Empresa", "Dias", "%", "Aluguel", "Custos", "Total"],
+      larguras: [16, 28, 24, 12, 11, 32, 20, 20, 8, 9, 15, 15, 15],
+      linhas: det.map(l => { const p = partesCentro(l.obra); return [p.codigo, p.obra, p.etapa, l.v["CÓDIGO"], l.v.PLACA, l.v["DESCRIÇÃO"], l.v.CATEGORIA, l.v.EMPRESA, l.dias, l.fracao, l.aluguel, l.custos, l.total]; }),
+      formatos: { 8: "num1", 9: "pct", 10: "moeda", 11: "moeda", 12: "moeda" }, totais: ["TOTAL", "", "", "", "", "", "", "", "", "", _soma(det, "aluguel"), _soma(det, "custos"), _soma(det, "total")] },
     { nome: "Veículos", cabecalho: ["Código", "Placa", "Descrição", "Categoria", "Empresa", "Ano", "Preço FIPE", "Valor aquisição", "Data aquisição", "Aluguel mensal", "Vinculado a", "Situação", "Data da venda", "Valor da venda", "Aluguel do mês", "Saldo a amortizar", "Quitação prevista", "Observações"],
       larguras: [12, 11, 32, 20, 20, 7, 15, 16, 14, 15, 12, 10, 14, 15, 15, 16, 16, 30],
       linhas: veiculos.map(v => [v["CÓDIGO"], v.PLACA, v["DESCRIÇÃO"], v.CATEGORIA, v.EMPRESA, v.ANO, v["PREÇO FIPE"], v["VALOR AQUISIÇÃO"], v["DATA AQUISIÇÃO"], v["ALUGUEL MENSAL"],
@@ -193,4 +199,4 @@ function sugestaoDoDia(veiculoId, dataISO, apontamentos, veiculos) {
 // meses (yyyy-mm) que cobrem os DIAS_SUGESTAO dias anteriores a dataISO, do mais recente ao mais antigo
 const mesesParaSugestao = dataISO => [...new Set(Array.from({ length: DIAS_SUGESTAO }, (_, i) => new Date((_dia(dataISO) - 1 - i) * 864e5).toISOString().slice(0, 7)))];
 
-if (typeof module !== "undefined") module.exports = { aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO };
+if (typeof module !== "undefined") module.exports = { partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO };
