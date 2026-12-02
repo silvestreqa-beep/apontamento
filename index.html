@@ -1956,14 +1956,15 @@ function lgSelectMotorista(atual) {
   const s = h("select", { "aria-label": "Motorista" }, h("option", { value: "" }, "— motorista —"), ...fora, ...grupo("Motoristas da Logística", mot), ...grupo("Do Apontamento Diário", pes));
   s.value = atual; return s;
 }
-// valor gravado: "OBRA", "OBRA — ETAPA" ou "PÁTIO / PARADO"; cada obra é um grupo com a própria obra e suas etapas
+// valor gravado: "OBRA", "OBRA — ETAPA", "PÁTIO / PARADO" ou "MANUTENÇÃO"; cada obra é um grupo com a própria obra e suas etapas
 function lgSelectCusto(atual) {
   const opt = x => h("option", { value: x }, x);
-  const grupos = lgDados.obras.filter(o => o["ABREVIAÇÃO"] !== PATIO).map(o => {
+  const fixas = [PATIO, "MANUTENÇÃO"]; // situações do veículo, no fim da lista
+  const grupos = lgDados.obras.filter(o => !fixas.includes(o["ABREVIAÇÃO"])).map(o => {
     const ab = o["ABREVIAÇÃO"], nome = o.NOME && o.NOME.toUpperCase() !== ab.toUpperCase() ? SEP_ETAPA + o.NOME : "";
     return h("optgroup", { label: ab + nome }, opt(ab), ...(o.ETAPAS || []).map(e => opt(ab + SEP_ETAPA + e)));
   });
-  const s = h("select", { "aria-label": "Centro de custo" }, h("option", { value: "" }, "— escolha —"), ...grupos, h("optgroup", { label: PATIO }, opt(PATIO)));
+  const s = h("select", { "aria-label": "Centro de custo" }, h("option", { value: "" }, "— escolha —"), ...grupos, h("optgroup", { label: "Situação do veículo" }, ...fixas.map(opt)));
   if (atual && ![...s.options].some(o => o.value === atual)) s.options[0].after(opt(atual)); // valor antigo ou de obra inativada
   s.value = atual; return s;
 }
@@ -2311,8 +2312,12 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-4";
+const VERSAO = "v1.021226-5";
 const NOVIDADES = [
+  ["v1.021226-5", "02/12/2026", [
+    "Logística: histórico de 05/08 a 30/11 importado da conversa de disponibilidade (11 veículos, 83 dias).",
+    "Novo centro de custo MLR, etapas PREDIAIS e PRECON na RB e a situação MANUTENÇÃO (oficina) ao lado de PÁTIO / PARADO.",
+  ]],
   ["v1.021226-4", "02/12/2026", [
     "Logística: nova tela diária do Apontamento Frota, mais simples. Cada veículo tem um cartão com o centro de custo do dia (lista por obra, etapa e pátio/parado), motorista e observação.",
     "Sugestão automática: o dia já vem preenchido com o último apontamento do veículo (até 45 dias antes), marcado como \"sugerido\"; confira e salve.",
