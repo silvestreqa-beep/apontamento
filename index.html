@@ -212,6 +212,30 @@
   .qlcard b { overflow-wrap: anywhere; }
   .qlrow { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; }
   .qlrow span.bad { color: #9b1c1c; font-weight: 700; }
+  #qlrdlg { width: min(960px, 96vw); max-width: 96vw; max-height: 92vh; overflow: auto; }
+  #qlrdlg h4 { margin: 14px 0 0; padding-bottom: 2px; border-bottom: 2px solid var(--borda); color: var(--cor); }
+  #qlrdlg .lgcampos { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
+  #qlrdlg .barra.fim { position: sticky; bottom: -16px; background: #fff; padding: 8px 0; margin: 0; }
+  .rfgrade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 12px; margin-top: 8px; }
+  .rfsec { border: 1px solid var(--borda); border-radius: 10px; padding: 8px; display: grid; gap: 2px; align-content: start; min-width: 0; }
+  .rfsec .fn button { min-height: 30px; padding: 2px 8px; font-size: 12px; }
+  .rfsec label { display: grid; gap: 2px; font-size: 13px; margin-bottom: 4px; }
+  .rfsec label input { width: 100%; min-height: 32px; margin: 0; }
+  .rfit { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 0; border-bottom: 1px dotted var(--borda); font-size: 13px; }
+  .rfseg { display: inline-flex; flex: none; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
+  #qlrdlg .rfseg button { min-height: 30px; min-width: 40px; padding: 2px 8px; font-size: 12px; background: #fff; color: #52606d; border: 0; border-left: 1px solid var(--borda); border-radius: 0; }
+  #qlrdlg .rfseg button:first-child { border-left: 0; }
+  #qlrdlg .rfseg button.on.rfs { background: #16a34a; color: #fff; } #qlrdlg .rfseg button.on.rfn { background: #dc2626; color: #fff; } #qlrdlg .rfseg button.on.rfa { background: #64748b; color: #fff; }
+  .rftab { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 4px; }
+  .rftab.aco { grid-template-columns: 1fr 1.4fr 1fr auto; align-items: end; }
+  .rftab label { margin: 0; } .rftab input { width: 100%; min-height: 32px; margin: 0; min-width: 0; }
+  .rfwarn { color: #9b1c1c; font-weight: 700; }
+  .rfinsts { max-height: 220px; overflow: auto; border: 1px solid var(--borda); border-radius: 8px; padding: 4px 8px; margin: 6px 0; }
+  .rfinst { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: 13px; }
+  .rfinst input { width: 20px; min-height: 0; height: 20px; flex: none; margin: 0; }
+  .rfinst.bad { color: #9b1c1c; font-weight: 700; }
+  .rfsel { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; }
+  .qlcard .acoes { display: flex; gap: 4px; flex: none; }
   .qlresumo { background: #fde2e2; color: #9b1c1c; font-weight: 700; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
   .qlcarga { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .qlcarga input { flex: 1 1 110px; min-width: 0; }
@@ -762,6 +786,8 @@
     <label>De <input type="date" id="qlpde"></label>
     <label>Até <input type="date" id="qlpate"></label>
     <button id="qlpnova">+ Peça</button>
+    <button class="sec" id="qlpselvis">Selecionar visíveis</button>
+    <button class="sec" id="qlpimprimir" disabled>Imprimir vários (0)</button>
     <button class="sec" id="qlpimportar" data-admin>Importar JSON</button>
     <input type="file" id="qlparq" accept=".json,application/json" hidden>
   </div>
@@ -774,7 +800,16 @@
       <div id="qlpcampos"></div>
       <div class="lgerro" id="qlperro" role="alert"></div>
       <div class="barra"><button>Salvar</button><button type="button" class="sec" id="qlpcancelar">Cancelar</button>
-        <button type="button" class="sec" id="qlpdup">Duplicar</button><button type="button" class="sec" id="qlpexcluir">Excluir</button></div>
+        <button type="button" class="sec" id="qlpdup">Duplicar</button><button type="button" class="sec" id="qlprel">Relatório RIFA/MCP</button><button type="button" class="sec" id="qlpexcluir">Excluir</button></div>
+    </form>
+  </dialog>
+  <dialog id="qlrdlg" class="pergunta">
+    <form id="qlrform">
+      <b id="qlrtit">Relatório RIFA/MCP</b>
+      <div class="barra"><button type="button" class="sec" id="qlrcopiar">Copiar do último relatório desta obra</button><button type="button" class="sec" id="qlrimprimir">Imprimir / PDF</button></div>
+      <div id="qlrcampos"></div>
+      <div class="lgerro" id="qlrerro" role="alert"></div>
+      <div class="barra fim"><button>Salvar</button><button type="button" class="sec" id="qlrcancelar">Cancelar</button></div>
     </form>
   </dialog>
 </section>
@@ -2294,7 +2329,7 @@ function lgDerivados() {
 $("#lgvcat2").oninput = () => { $("#lgvdica").style.fontWeight = /carreta/i.test($("#lgvcat2").value) ? "700" : ""; lgDadosForm(); };
 function lgEditarVeic(v) {
   v = v || {};
-  lgVId = v.ID || ""; lgFotoAtual = v.FOTO || ""; lgDadosVeic = { ...dadosDe(v) };
+  lgVId = v.ID || ""; lgFotoAtual = v.FOTO || ""; lgDadosVeic = { ...dadosPeca(v) };
   $("#lgvtit").textContent = v.ID ? "Editar " + lgNome(v) : "Novo veículo / equipamento";
   const set = (id, x) => { $(id).value = x == null ? "" : x; };
   set("#lgvcod", v["CÓDIGO"]); set("#lgvplaca", v.PLACA); set("#lgvdesc", v["DESCRIÇÃO"]); set("#lgvcat2", v.CATEGORIA); set("#lgvemp2", v.EMPRESA); set("#lgvano", v.ANO);
@@ -2537,28 +2572,41 @@ let qlLimite = 150;
 function qlPecasFiltradas() {
   const obra = $("#qlpobra").value, q = $("#qlpbusca").value.trim().toLowerCase(), st = $("#qlpstatus").value, de = $("#qlpde").value, ate = $("#qlpate").value;
   return qlDados.pecas.filter(p => (!obra || p.OBRA === obra) && (!de || p.DATA >= de) && (!ate || p.DATA <= ate)
-    && (!q || [p["NOME DA PEÇA"], p.PLANNIX, p.NOTA, p.LOCAL, p["PARTE CONCRETADA"]].join(" ").toLowerCase().includes(q)) && (!st || statusPeca(p, hoje).includes(st)))
+    && (!q || [p["NOME DA PEÇA"], p.PLANNIX, p.NOTA, p.LOCAL, p["PARTE CONCRETADA"]].join(" ").toLowerCase().includes(q)) && (!st || (st === "SEM RELATÓRIO" ? !rifaDe(p) : statusPeca(p, hoje).includes(st))))
     .sort((a, b) => String(b.DATA).localeCompare(String(a.DATA)) || Number(b.ORDEM) - Number(a.ORDEM));
 }
 function qlPecas() {
   qlOpcoes($("#qlpobra"), "Todas as obras", qlObras());
-  if (!$("#qlpstatus").options.length) $("#qlpstatus").replaceChildren(h("option", { value: "" }, "Todas as situações"), ...QL_STATUS.map(x => h("option", { value: x }, x)));
+  if (!$("#qlpstatus").options.length) $("#qlpstatus").replaceChildren(h("option", { value: "" }, "Todas as situações"), ...QL_STATUS.map(x => h("option", { value: x }, x)), h("option", { value: "SEM RELATÓRIO" }, "Sem relatório RIFA/MCP"));
   const lista = qlPecasFiltradas(), mostra = lista.slice(0, qlLimite);
   $("#qlplista").replaceChildren(...(mostra.length ? mostra.map(qlCartaoPeca) : [h("p", { className: "dica" }, qlDados.pecas.length ? "Nenhuma peça encontrada." : "Nenhuma peça cadastrada. Use + Peça (ou Importar JSON).")]));
   $("#qlpcont").textContent = lista.length + " de " + qlDados.pecas.length + " peças";
   $("#qlpmais").hidden = lista.length <= qlLimite;
+  qlSelBtn();
 }
+const qlSel = new Set(); // peças marcadas para "Imprimir vários" (sobrevive a filtros e redesenhos)
+function qlSelBtn() {
+  const n = qlDados.pecas.filter(p => qlSel.has(p.ID)).length;
+  $("#qlpimprimir").textContent = "Imprimir vários (" + n + ")"; $("#qlpimprimir").disabled = !n;
+}
+$("#qlpselvis").onclick = () => { const l = qlPecasFiltradas(), todas = l.every(p => qlSel.has(p.ID)); l.forEach(p => (todas ? qlSel.delete(p.ID) : qlSel.add(p.ID))); qlPecas(); };
+$("#qlpimprimir").onclick = () => qlImprimir(qlDados.pecas.filter(p => qlSel.has(p.ID))
+  .sort((a, b) => String(a.OBRA).localeCompare(String(b.OBRA), "pt-BR") || Number(a.ORDEM) - Number(b.ORDEM)));
 function qlCartaoPeca(p) {
   const f = qlFlags(p), cls = f.includes("NÃO CONFORME") || f.some(x => x.endsWith("PENDENTE")) ? "bad" : f.some(x => x.endsWith("HOJE") || x === "ATENÇÃO 7 DIAS") ? "warn" : f.includes("CONFORME") ? "ok" : "";
   const abrir = () => qlEditarPeca(p);
-  return h("div", { className: "qlcard " + cls, role: "button", tabIndex: 0, onclick: abrir, onkeydown: qlTecla(abrir) },
-    h("div", { className: "fn" }, h("b", {}, "#" + qlFmt(p.ORDEM).replace("—", "") + " · " + (p["NOME DA PEÇA"] || "(sem nome)")),
-      h("button", { type: "button", className: "sec salvarlinha", title: "Duplicar para a próxima ordem", onclick: e => { e.stopPropagation(); qlEditarPeca(duplicarPeca(p, qlDados.pecas)); } }, "Duplicar")),
+  const rf = rifaDe(p), parar = fn => e => { e.stopPropagation(); fn(e); };
+  return h("div", { className: "qlcard " + cls, role: "button", tabIndex: 0, onclick: abrir, onkeydown: e => { if (e.target === e.currentTarget) qlTecla(abrir)(e); } },
+    h("div", { className: "fn" }, h("input", { type: "checkbox", className: "rfsel", title: "Marcar para imprimir", checked: qlSel.has(p.ID), onclick: e => e.stopPropagation(), onchange: e => { e.target.checked ? qlSel.add(p.ID) : qlSel.delete(p.ID); qlSelBtn(); } }),
+      h("b", { style: "flex:1" }, "#" + qlFmt(p.ORDEM).replace("—", "") + " · " + (p["NOME DA PEÇA"] || "(sem nome)")),
+      h("span", { className: "acoes" },
+        h("button", { type: "button", className: "sec salvarlinha", title: "Relatório RIFA/MCP", onclick: parar(() => qlRelatorio(p)) }, "Relatório"),
+        h("button", { type: "button", className: "sec salvarlinha", title: "Duplicar para a próxima ordem", onclick: parar(() => qlEditarPeca(duplicarPeca(p, qlDados.pecas))) }, "Duplicar"))),
     h("small", {}, qlCurto(p.OBRA)),
     h("small", {}, [p.DATA && br(p.DATA), p.LOCAL, p["PARTE CONCRETADA"], p.PLANNIX && "Plannix " + p.PLANNIX, p.NOTA && "NF " + p.NOTA].filter(Boolean).join(" · ")),
     h("div", { className: "qlrow" }, h("span", {}, "Vol. " + qlFmt(p["VOLUME PEÇA (m³)"]) + " m³"), h("span", {}, "FCK " + qlFmt(p["FCK PROJETO"])),
       h("span", { className: conforme(p, "R7") === false ? "bad" : "" }, "R7 " + qlFmt(resistDe(p, "R7"))), h("span", { className: conforme(p, "R28") === false ? "bad" : "" }, "R28 " + qlFmt(resistDe(p, "R28")))),
-    h("div", { className: "qlpills" }, ...f.map(qlPill)));
+    h("div", { className: "qlpills" }, ...(rf ? [h("span", { className: "qlpill info", title: "Relatório RIFA/MCP" }, "RIFA " + (rf.numero || "s/ nº"))] : []), ...f.map(qlPill)));
 }
 ["#qlpobra", "#qlpstatus", "#qlpde", "#qlpate"].forEach(i => { $(i).onchange = () => { qlLimite = 150; qlPecas(); }; });
 $("#qlpbusca").oninput = () => { qlLimite = 150; qlPecas(); };
@@ -2616,12 +2664,13 @@ function qlEditarPeca(p) {
   if (!p.ID) qlAutoDatas(); else qlAuto = qlDatasAuto(); // peça salva: o que já está igual ao automático continua seguindo a data
   qlRecalc();
   $("#qlptit").textContent = p.ID ? "Editar peça #" + p.ORDEM : p.ORDEM ? "Nova peça (cópia) #" + p.ORDEM : "Nova peça";
-  $("#qlpdup").hidden = $("#qlpexcluir").hidden = !p.ID;
+  $("#qlpdup").hidden = $("#qlpexcluir").hidden = $("#qlprel").hidden = !p.ID;
   $("#qlperro").textContent = "";
   $("#qlpdlg").showModal(); qlCampos.OBRA.focus();
 }
 $("#qlpnova").onclick = () => qlEditarPeca(null);
 $("#qlpcancelar").onclick = () => $("#qlpdlg").close();
+$("#qlprel").onclick = () => { const p = qlPeca; $("#qlpdlg").close(); qlRelatorio(p); };
 $("#qlpdup").onclick = () => { const p = qlPeca; $("#qlpdlg").close(); qlEditarPeca(duplicarPeca(p, qlDados.pecas)); };
 $("#qlpform").onsubmit = async e => {
   e.preventDefault(); $("#qlperro").textContent = "";
@@ -2654,6 +2703,127 @@ $("#qlparq").onchange = async e => {
   const r = await api("importarQualidade", { instrumentos: lista(d.instrumentos), pecas: lista(d.pecas) });
   aviso(`Peças: ${r.pecas.novos} novas, ${r.pecas.ignorados} já existiam. Instrumentos: ${r.instrumentos.novos} novos, ${r.instrumentos.ignorados} já existiam.`);
   await qlCarregar(true); qlPecas();
+};
+
+// -- RELATÓRIO RIFA/MCP (editor e impressão; o HTML do relatório vem de htmlRelatorio em qualidade.js) --
+let qlRP = null, qlR = null; // peça e relatório em edição (qlR é a cópia de trabalho de DADOS.rifa)
+function qlImprimir(pecas) {
+  const w = window.open("", "_blank");
+  if (!w) return aviso("O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo.", true);
+  w.document.open(); w.document.write(htmlRelatorio(pecas, qlDados.instrumentos, hoje, new URL("icon-192.png", location.href).href)); w.document.close();
+}
+function rfIn(rot, obj, k, { list, ...props } = {}, cheio) {
+  const i = h("input", { maxLength: 200, autocomplete: "off", ...props, value: obj[k] == null ? "" : obj[k] });
+  if (list) i.setAttribute("list", list); // input.list é só leitura
+  i.oninput = () => { obj[k] = i.value; };
+  return h("label", cheio ? { className: "cheio" } : {}, rot, i);
+}
+function qlRelatorio(p) {
+  qlRP = p;
+  const ex = rifaDe(p), base = rifaPadrao(p, null, hoje);
+  qlR = ex ? { ...base, ...JSON.parse(JSON.stringify(ex)) } : base;
+  if (!ex) qlR.numero = proximoNumeroRifa(qlDados.pecas, hoje.slice(0, 4));
+  Object.keys(CHECK_ITENS).forEach(s => { qlR.check = qlR.check || {}; qlR.check[s] = qlR.check[s] || {}; });
+  qlR.desenhos = { ...base.desenhos, ...qlR.desenhos };
+  qlR.aco = Array.isArray(qlR.aco) ? qlR.aco : []; qlR.instrumentos = Array.isArray(qlR.instrumentos) ? qlR.instrumentos : [];
+  qlR.embutidosTab = Array.from({ length: EMBUTIDOS_MAX }, (_, i) => ({ tag: "", qtd: "", ref: "", ...((Array.isArray(qlR.embutidosTab) && qlR.embutidosTab[i]) || {}) }));
+  qlRRender();
+  $("#qlrtit").textContent = "Relatório RIFA/MCP · #" + qlFmt(p.ORDEM).replace("—", "") + " " + (p["NOME DA PEÇA"] || "");
+  $("#qlrerro").textContent = ""; $("#qlrcopiar").disabled = !ultimoRifaDaObra(qlDados.pecas, p);
+  $("#qlrdlg").showModal();
+}
+function qlRRender() {
+  const r = qlR, p = qlRP, repinta = {}, grade = (...k) => h("div", { className: "lgcampos" }, ...k);
+  let pintaInst = () => {};
+  const num = rfIn("Nº do relatório", r, "numero", { placeholder: "228/26", maxLength: 20 }), avisoNum = h("small", { className: "rfwarn" });
+  num.append(avisoNum);
+  const conf = () => { avisoNum.textContent = numeroRifaDuplicado(qlDados.pecas, r.numero, p.ID) ? "Este número já existe em outra peça." : ""; };
+  num.control.addEventListener("input", conf); conf();
+  const data = rfIn("Data", r, "data", { type: "date" }); data.control.addEventListener("input", () => pintaInst());
+
+  const secao = s => {
+    const vals = r.check[s], extra = [];
+    if (s !== "seguranca") extra.push(rfIn("Desenho", r.desenhos, s));
+    const linhas = CHECK_ITENS[s].map(it => {
+      const bs = CHECK_VALORES.map(v => h("button", { type: "button", className: v === "SIM" ? "rfs" : v === "NÃO" ? "rfn" : "rfa", onclick: () => { vals[it] = vals[it] === v ? "" : v; pinta(); } }, v));
+      const pinta = () => bs.forEach((b, i) => b.classList.toggle("on", vals[it] === CHECK_VALORES[i]));
+      pinta(); (repinta[s] = repinta[s] || []).push(pinta);
+      return h("div", { className: "rfit" }, h("span", {}, it), h("span", { className: "rfseg" }, ...bs));
+    });
+    if (s === "embutidos") extra.push(h("div", { className: "dica" }, "Tabela TAG / QTD / REF (até " + EMBUTIDOS_MAX + " linhas)"),
+      ...r.embutidosTab.map(e => h("div", { className: "rftab" }, rfIn("TAG", e, "tag", { maxLength: 60 }), rfIn("QTD", e, "qtd", { maxLength: 20 }), rfIn("REF", e, "ref", { maxLength: 60 }))));
+    return h("div", { className: "rfsec" }, h("div", { className: "fn" }, h("b", {}, CHECK_TITULOS[s]),
+      h("button", { type: "button", className: "sec", onclick: () => { CHECK_ITENS[s].forEach(it => { vals[it] = "SIM"; }); repinta[s].forEach(f => f()); } }, "Marcar tudo SIM")), ...extra, ...linhas);
+  };
+
+  const sel = (rot, k, ops) => { const e = h("select", {}, h("option", { value: "" }, "—"), ...ops.map(o => h("option", {}, o))); e.value = r[k] || ""; e.onchange = () => { r[k] = e.value; }; return h("label", {}, rot, e); };
+  const doConcreto = [p.DATA && "Data " + br(p.DATA), p.NOTA && "NF " + p.NOTA, p.CONCRETEIRA, p.BETONEIRA && "BT " + p.BETONEIRA, p["VOLUME NOTA (m³)"] !== "" && p["VOLUME NOTA (m³)"] != null && "Vol. nota " + qlFmt(p["VOLUME NOTA (m³)"]) + " m³",
+    p["FCK PROJETO"] !== "" && p["FCK PROJETO"] != null && "FCK " + qlFmt(p["FCK PROJETO"]), p["SLUMP NOTA"] && "Slump nota " + p["SLUMP NOTA"], p["SLUMP LOCAL"] && "Slump local " + p["SLUMP LOCAL"]].filter(Boolean).join(" · ");
+  const tipo = rfIn("Tipo de lançamento", r, "tipoLancamento", { list: "rftipos", maxLength: 60 });
+
+  const insts = [...qlDados.instrumentos].filter(i => i.ATIVO !== "NÃO" || r.instrumentos.includes(i.TAG))
+    .sort((a, b) => String(a.EQUIPAMENTO).localeCompare(String(b.EQUIPAMENTO), "pt-BR") || String(a.TAG).localeCompare(String(b.TAG), "pt-BR", { numeric: true }));
+  const avisoI = h("div", { className: "rfwarn", role: "alert" }), busca = h("input", { type: "search", placeholder: "Filtrar instrumentos", "aria-label": "Filtrar instrumentos" });
+  const itens = insts.map(i => {
+    const cb = h("input", { type: "checkbox", checked: r.instrumentos.includes(i.TAG), onchange: () => { r.instrumentos = cb.checked ? [...r.instrumentos, i.TAG] : r.instrumentos.filter(t => t !== i.TAG); pintaInst(); } });
+    return { i, cb, el: h("label", { className: "rfinst" }, cb, h("span", {}, i.TAG + " · " + i.EQUIPAMENTO + " · cert. " + (i.CERTIFICADO || "—") + " · venc. " + (i.VENCIMENTO ? br(i.VENCIMENTO) : "—"))) };
+  });
+  pintaInst = () => {
+    const d = r.data || hoje;
+    itens.forEach(x => x.el.classList.toggle("bad", instrumentoVencido(x.i, d)));
+    const v = itens.filter(x => x.cb.checked && instrumentoVencido(x.i, d)).map(x => x.i.TAG);
+    avisoI.textContent = v.length ? "Atenção: instrumento vencido na data do relatório (" + br(d) + "): " + v.join(", ") : "";
+  };
+  pintaInst();
+  busca.oninput = () => itens.forEach(x => { x.el.hidden = !x.el.textContent.toLowerCase().includes(busca.value.trim().toLowerCase()); });
+
+  const acoBox = h("div", {});
+  const desenhaAco = () => acoBox.replaceChildren(
+    ...r.aco.map((a, n) => h("div", { className: "rftab aco" }, rfIn("Bitola (mm)", a, "bitola", { maxLength: 20 }), rfIn("Nº do certificado", a, "certificado", { maxLength: 40 }), rfIn("Nº nota", a, "nota", { maxLength: 40 }),
+      h("button", { type: "button", className: "sec", title: "Remover linha", onclick: () => { r.aco.splice(n, 1); desenhaAco(); } }, "×"))),
+    h("button", { type: "button", className: "sec", hidden: r.aco.length >= ACO_MAX, onclick: () => { r.aco.push({ bitola: "", certificado: "", nota: "" }); desenhaAco(); } }, "+ linha"));
+  desenhaAco();
+  const obs = h("textarea", { rows: 3, maxLength: 500, value: r.obs || "" }); obs.oninput = () => { r.obs = obs.value; };
+
+  $("#qlrcampos").replaceChildren(
+    h("h4", {}, "Cabeçalho"), grade(num, data, rfIn("Rev", r, "rev", { maxLength: 10 })),
+    h("h4", {}, "Identificação"), grade(rfIn("Cliente", r, "cliente", {}, true), rfIn("Desenho/Rev", r, "desenhoRev"), rfIn("Natureza do serviço", r, "natureza", {}, true)),
+    h("p", { className: "dica" }, "Obra, peça, nº Plannix, local e carga vêm da peça."),
+    h("h4", {}, "Checklists"), h("div", { className: "rfgrade" }, ...["formas", "armacao", "embutidos", "seguranca"].map(secao)),
+    h("h4", {}, "Dados da amostragem"), h("p", { className: "dica" }, "Da peça (edite em Peças): " + (doConcreto || "—")),
+    grade(sel("Clima", "clima", CLIMAS), tipo, rfIn("Responsável moldagem", r, "respMoldagem"), rfIn("Quantidade de CP's", r, "qtdCps", { maxLength: 10 }), rfIn("Responsável pelo rompimento", r, "respRompimento")),
+    h("datalist", { id: "rftipos" }, ...["GRAVIDADE", "BOMBA"].map(x => h("option", { value: x }))),
+    h("h4", {}, "Instrumentação"), avisoI, busca, h("div", { className: "rfinsts" }, ...(itens.length ? itens.map(x => x.el) : [h("p", { className: "dica" }, "Nenhum instrumento cadastrado (aba INSTRUMENTOS).")])),
+    h("h4", {}, "Rastreabilidade do aço"), acoBox,
+    h("h4", {}, "Observação"), obs);
+}
+// cópia de trabalho pronta para gravar: textos aparados, sem linhas vazias, só marcações feitas
+const qlRLimpo = () => {
+  const r = JSON.parse(JSON.stringify(qlR, (k, v) => (typeof v === "string" ? v.trim() : v))), vz = o => Object.values(o).every(v => !v);
+  r.embutidosTab = r.embutidosTab.filter(e => !vz(e)); r.aco = r.aco.filter(a => !vz(a));
+  Object.keys(r.check).forEach(s => { r.check[s] = Object.fromEntries(Object.entries(r.check[s]).filter(([, v]) => v)); });
+  return r;
+};
+$("#qlrcancelar").onclick = () => $("#qlrdlg").close();
+$("#qlrcopiar").onclick = () => {
+  const u = ultimoRifaDaObra(qlDados.pecas, qlRP);
+  if (!u) return aviso("Esta obra ainda não tem outro relatório.", true);
+  const ur = rifaDe(u), n = rifaPadrao(qlRP, u, qlR.data);
+  RIFA_COPIA.forEach(k => { if (ur[k] != null && ur[k] !== "" && !(Array.isArray(ur[k]) && !ur[k].length)) qlR[k] = n[k]; });
+  qlRRender(); aviso("Copiado do relatório " + (ur.numero || "") + " (peça #" + qlFmt(u.ORDEM).replace("—", "") + "). Confira os campos.");
+};
+$("#qlrimprimir").onclick = () => qlImprimir([{ ...qlRP, DADOS: { ...dadosPeca(qlRP), rifa: qlRLimpo() } }]);
+$("#qlrform").onsubmit = async e => {
+  e.preventDefault(); $("#qlrerro").textContent = "";
+  const rifa = qlRLimpo();
+  if (!rifa.numero) return void ($("#qlrerro").textContent = "Informe o número do relatório.");
+  if (numeroRifaDuplicado(qlDados.pecas, rifa.numero, qlRP.ID) && !(await confirmar("O número " + rifa.numero + " já existe em outra peça. Salvar mesmo assim?"))) return;
+  const o = { ...qlRP, DADOS: { ...dadosPeca(qlRP), rifa } };
+  ["EXC", "R7", "R28"].forEach(k => delete o[k + " RESIST"]); // calculadas no servidor
+  try {
+    qlGuardar(qlDados.pecas, await api("salvarPeca", o));
+    $("#qlrdlg").close(); qlPecas(); aviso("Relatório salvo.");
+  } catch (x) { lgErro("#qlrerro", x); }
 };
 
 // -- ROMPIMENTOS --
@@ -2966,8 +3136,12 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-17";
+const VERSAO = "v1.021226-18";
 const NOVIDADES = [
+  ["v1.021226-18", "02/12/2026", [
+    "Qualidade: relatório RIFA/MCP por peça (checklists, amostragem, CPs, instrumentos com certificado e rastreabilidade do aço), pronto para imprimir ou salvar em PDF.",
+    "Nova obra interna RGR.",
+  ]],
   ["v1.021226-17", "02/12/2026", [
     "Novo módulo Qualidade: peças concretadas, rompimentos de corpos de prova (resistência automática e alertas) e calibração de instrumentos; perfil QUALIDADE.",
   ]],
