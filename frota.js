@@ -1,5 +1,5 @@
 // Módulo Logística (frota): regras puras (aluguel imputado, rateio do mês, abas do Excel). Roda no navegador e no Node.
-const SEM_APONTAMENTO = "SEM APONTAMENTO", PATIO = "PÁTIO / PARADO";
+const SEM_APONTAMENTO = "SEM APONTAMENTO", PATIO = "PÁTIO / PARADO", CUSTO_POS_VENDA = "CUSTO APÓS A VENDA";
 const TIPOS_CUSTO = ["Combustível", "Manutenção", "Pneus", "Seguro", "IPVA/Licenciamento", "Outros"];
 const CATEGORIAS_FROTA = ["Cavalo mecânico", "Carreta", "Caminhão", "Caminhão munck", "Guindaste", "Empilhadeira", "Retroescavadeira", "Veículo leve", "Outro"];
 
@@ -18,7 +18,10 @@ const CAMPOS_FROTA = {
   validadeLaudo: ["Validade do laudo / ART (NR-11/NR-12)", "d"], ultimaInspecao: ["Última inspeção", "d"],
   horimetro: ["Horímetro (h)", "n"], capacidade: ["Capacidade (t)", "n"], combustivelMaq: ["Combustível da máquina", "s", ["GLP", "Diesel", "Elétrica", "Gasolina"]],
   proxRevisaoHoras: ["Próxima revisão (h)", "n"], alturaElevacao: ["Altura de elevação (m)", "n"],
+  dataVenda: ["Data da venda", "d"], valorVenda: ["Valor da venda (R$)", "n"], comprador: ["Comprador", "t"],
 };
+// grupo "Venda": vale para toda categoria e só aparece com Situação = Vendido (fora de camposDaCategoria)
+const CAMPOS_VENDA = ["dataVenda", "valorVenda", "comprador"];
 const _VEIC = ["chassi", "renavam", "marca", "modelo", "anoModelo", "cor", "combustivel", "kmAtual", "vencLicenciamento", "seguradora", "vencSeguro", "rastreador", "proxRevisaoData", "proxRevisaoKm"];
 const _MAQ = ["numSerie", "horimetro", "capacidade", "combustivelMaq", "validadeLaudo", "proxRevisaoHoras"], _ICAMBO = ["numSerie", "validadeLaudo", "ultimaInspecao"];
 const CAMPOS_POR_CATEGORIA = {
@@ -41,6 +44,8 @@ function fatosVeiculo(v, hoje) {
   return { fatos, alertas: [...(vencido("vencLicenciamento") ? ["Licenciamento vencido"] : []), ...(vencido("validadeLaudo") ? ["Laudo vencido"] : [])] };
 }
 
+// data da venda (yyyy-mm-dd) só se a situação é VENDIDO; "" caso contrário
+const dataVenda = v => (v && v.ATIVO === "VENDIDO" && /^\d{4}-\d{2}-\d{2}$/.test(dadosDe(v).dataVenda || "") ? dadosDe(v).dataVenda : "");
 const _centavos = x => Math.round((Number(x) || 0) * 100);
 const _idxMes = m => { const [a, b] = String(m).split("-").map(Number); return a * 12 + b - 1; };
 const _mesDe = i => Math.floor(i / 12) + "-" + String(i % 12 + 1).padStart(2, "0");
@@ -52,7 +57,8 @@ const _k = (v, mes) => { const a = _dataAq(v); return a ? _idxMes(mes) - _idxMes
 // Centavos inteiros evitam que 0,1+0,2 deixe resíduo no último mês.
 function aluguelDoMes(v, mes) {
   const R = _centavos(v["ALUGUEL MENSAL"]), V = _centavos(v["VALOR AQUISIÇÃO"]), k = _k(v, mes);
-  if (R <= 0 || (k !== null && k < 0)) return 0;
+  const dv = dataVenda(v);
+  if (R <= 0 || (k !== null && k < 0) || (dv && mes > dv.slice(0, 7))) return 0; // vendido: o mês da venda ainda é cobrado
   if (V <= 0) return R / 100; // sem limite (inclui veículo sem data de aquisição, ex.: alugado de terceiros)
   return k === null ? 0 : Math.min(R, Math.max(0, V - R * k)) / 100;
 }
@@ -79,6 +85,8 @@ function rateioMes(veiculos, apontamentos, custos, mes) {
   const doCavalo = v => { for (let i = 0; i < 5 && v["VINCULADO A"] && porId[v["VINCULADO A"]]; i++) v = porId[v["VINCULADO A"]]; return v; };
   const saida = [];
   veiculos.forEach(v => {
+    const dv = dataVenda(v);
+    const posVenda = dv && mes > dv.slice(0, 7); // depois do mês da venda: sem aluguel; só custo lançado aparece, numa linha própria
     const al = aluguelDoMes(v, mes), cu = custos.filter(c => String(c.DATA).startsWith(mes) && String(c["VEÍCULO"]) === String(v.ID)).reduce((s, c) => s + (Number(c.VALOR) || 0), 0);
     if (!(al + cu > 0)) return;
     const porObra = {}; let total = 0;
@@ -87,7 +95,8 @@ function rateioMes(veiculos, apontamentos, custos, mes) {
       total++;
       obras.forEach(o => { porObra[o] = (porObra[o] || 0) + 1 / obras.size; });
     });
-    const lista = total ? Object.entries(porObra).sort((a, b) => a[0].localeCompare(b[0], "pt-BR")) : [[SEM_APONTAMENTO, 0]];
+    const lista = total && !posVenda ? Object.entries(porObra).sort((a, b) => a[0].localeCompare(b[0], "pt-BR")) : [[posVenda ? CUSTO_POS_VENDA : SEM_APONTAMENTO, 0]];
+    if (posVenda) total = 0;
     lista.forEach(([obra, d]) => {
       const fracao = total ? d / total : 1;
       saida.push({ veiculo: v.ID, obra, dias: d, fracao, aluguel: al * fracao, custos: cu * fracao, total: (al + cu) * fracao });
@@ -121,6 +130,7 @@ function resumoPorObra(linhas) {
   return lista.sort((a, b) => (a.obra === SEM_APONTAMENTO) - (b.obra === SEM_APONTAMENTO) || a.obra.localeCompare(b.obra, "pt-BR"));
 }
 
+const SITUACAO = { "NÃO": "Inativo", VENDIDO: "Vendido" }, vendido = v => v.ATIVO === "VENDIDO";
 const _r2 = x => Math.round(x * 100) / 100;
 const _soma = (l, c) => _r2(l.reduce((s, x) => s + x[c], 0));
 // Abas do Excel para a controladoria (entrada de gerarXlsx)
@@ -139,11 +149,12 @@ function abasRateio(veiculos, apontamentos, custos, mes) {
       larguras: [28, 12, 11, 32, 20, 20, 8, 9, 15, 15, 15],
       linhas: det.map(l => [l.obra, l.v["CÓDIGO"], l.v.PLACA, l.v["DESCRIÇÃO"], l.v.CATEGORIA, l.v.EMPRESA, l.dias, l.fracao, l.aluguel, l.custos, l.total]),
       formatos: { 6: "num1", 7: "pct", 8: "moeda", 9: "moeda", 10: "moeda" }, totais: ["TOTAL", "", "", "", "", "", "", "", _soma(det, "aluguel"), _soma(det, "custos"), _soma(det, "total")] },
-    { nome: "Veículos", cabecalho: ["Código", "Placa", "Descrição", "Categoria", "Empresa", "Ano", "Preço FIPE", "Valor aquisição", "Data aquisição", "Aluguel mensal", "Vinculado a", "Ativo", "Aluguel do mês", "Saldo a amortizar", "Quitação prevista", "Observações"],
-      larguras: [12, 11, 32, 20, 20, 7, 15, 16, 14, 15, 12, 8, 15, 16, 16, 30],
+    { nome: "Veículos", cabecalho: ["Código", "Placa", "Descrição", "Categoria", "Empresa", "Ano", "Preço FIPE", "Valor aquisição", "Data aquisição", "Aluguel mensal", "Vinculado a", "Situação", "Data da venda", "Valor da venda", "Aluguel do mês", "Saldo a amortizar", "Quitação prevista", "Observações"],
+      larguras: [12, 11, 32, 20, 20, 7, 15, 16, 14, 15, 12, 10, 14, 15, 15, 16, 16, 30],
       linhas: veiculos.map(v => [v["CÓDIGO"], v.PLACA, v["DESCRIÇÃO"], v.CATEGORIA, v.EMPRESA, v.ANO, v["PREÇO FIPE"], v["VALOR AQUISIÇÃO"], v["DATA AQUISIÇÃO"], v["ALUGUEL MENSAL"],
-        v["VINCULADO A"] ? cod(v["VINCULADO A"]) : "", v.ATIVO === "NÃO" ? "NÃO" : "SIM", aluguelDoMes(v, mes), saldoAmortizar(v, mes), mesQuitacao(v), v["OBSERVAÇÕES"]]),
-      formatos: { 6: "moeda", 7: "moeda", 8: "data", 9: "moeda", 12: "moeda", 13: "moeda" } },
+        v["VINCULADO A"] ? cod(v["VINCULADO A"]) : "", SITUACAO[v.ATIVO] || "Ativo", dataVenda(v), vendido(v) && dadosDe(v).valorVenda ? Number(dadosDe(v).valorVenda) : "",
+        aluguelDoMes(v, mes), vendido(v) ? "" : saldoAmortizar(v, mes), vendido(v) ? "" : mesQuitacao(v), v["OBSERVAÇÕES"]]),
+      formatos: { 6: "moeda", 7: "moeda", 8: "data", 9: "moeda", 12: "data", 13: "moeda", 14: "moeda", 15: "moeda" } },
     { nome: "Apontamentos", cabecalho: ["Data", "Código", "Placa", "Obras", "Motorista", "Observação"], larguras: [12, 12, 11, 40, 26, 36],
       linhas: mesAp.slice().sort((a, b) => a.DATA.localeCompare(b.DATA) || String(cod(a["VEÍCULO"])).localeCompare(String(cod(b["VEÍCULO"])), "pt-BR", { numeric: true }))
         .map(a => [a.DATA, cod(a["VEÍCULO"]), pl(a["VEÍCULO"]), a.OBRAS, a.MOTORISTA, a["OBSERVAÇÃO"]]), formatos: { 0: "data" } },
@@ -168,7 +179,9 @@ function fichaTecnica(veiculos) {
 const DIAS_SUGESTAO = 45;
 const _dia = d => Date.parse(d + "T00:00:00Z") / 864e5;
 function sugestaoDoDia(veiculoId, dataISO, apontamentos, veiculos) {
-  const v = (veiculos || []).find(x => x.ID === veiculoId), id = v && v["VINCULADO A"] ? v["VINCULADO A"] : veiculoId;
+  const v = (veiculos || []).find(x => x.ID === veiculoId), dv = dataVenda(v);
+  if (dv && dataISO > dv) return null; // vendido: sem sugestão depois da venda
+  const id = v && v["VINCULADO A"] ? v["VINCULADO A"] : veiculoId;
   let melhor = null;
   for (const a of apontamentos) {
     const obras = String(a.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean);
@@ -180,4 +193,4 @@ function sugestaoDoDia(veiculoId, dataISO, apontamentos, veiculos) {
 // meses (yyyy-mm) que cobrem os DIAS_SUGESTAO dias anteriores a dataISO, do mais recente ao mais antigo
 const mesesParaSugestao = dataISO => [...new Set(Array.from({ length: DIAS_SUGESTAO }, (_, i) => new Date((_dia(dataISO) - 1 - i) * 864e5).toISOString().slice(0, 7)))];
 
-if (typeof module !== "undefined") module.exports = { aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO };
+if (typeof module !== "undefined") module.exports = { aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO };
