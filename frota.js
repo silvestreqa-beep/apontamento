@@ -139,6 +139,13 @@ function partesCentro(valor) {
   const m = /^(\d{3}-[A-Z]{2,6}-\d{4})\s*-\s*(.+)$/.exec(ob);
   return { codigo: m ? m[1] : "", obra: m ? m[2].trim() : ob, etapa: et };
 }
+// "A, B; C" (ATIVIDADES do servidor: um grupo por centro, na ordem de OBRAS) -> [["A","B"],["C"]]. Posição = posição em OBRAS.
+const gruposAtividades = txt => String(txt || "").split(";").map(g => g.split(",").map(x => x.trim()).filter(Boolean));
+// Linha de apontamento -> "LOCAL: A, B | LOCAL2: C" (locais sem atividade ficam de fora; centro com o texto completo)
+function textoAtividades(a) {
+  const g = gruposAtividades(a.ATIVIDADES);
+  return String(a.OBRAS || "").split(";").map((o, i) => (g[i] && g[i].length ? o.trim() + ": " + g[i].join(", ") : "")).filter(Boolean).join(" | ");
+}
 // Abas do Excel para a controladoria (entrada de gerarXlsx)
 function abasRateio(veiculos, apontamentos, custos, mes) {
   const porId = Object.fromEntries(veiculos.map(v => [String(v.ID), v]));
@@ -161,9 +168,9 @@ function abasRateio(veiculos, apontamentos, custos, mes) {
         v["VINCULADO A"] ? cod(v["VINCULADO A"]) : "", SITUACAO[v.ATIVO] || "Ativo", dataVenda(v), vendido(v) && dadosDe(v).valorVenda ? Number(dadosDe(v).valorVenda) : "",
         aluguelDoMes(v, mes), vendido(v) ? "" : saldoAmortizar(v, mes), vendido(v) ? "" : mesQuitacao(v), v["OBSERVAÇÕES"]]),
       formatos: { 6: "moeda", 7: "moeda", 8: "data", 9: "moeda", 12: "data", 13: "moeda", 14: "moeda", 15: "moeda" } },
-    { nome: "Apontamentos", cabecalho: ["Data", "Código", "Placa", "Obras", "Motorista", "Observação"], larguras: [12, 12, 11, 40, 26, 36],
+    { nome: "Apontamentos", cabecalho: ["Data", "Código", "Placa", "Obras", "Motorista", "Observação", "Atividades"], larguras: [12, 12, 11, 40, 26, 36, 50],
       linhas: mesAp.slice().sort((a, b) => a.DATA.localeCompare(b.DATA) || String(cod(a["VEÍCULO"])).localeCompare(String(cod(b["VEÍCULO"])), "pt-BR", { numeric: true }))
-        .map(a => [a.DATA, cod(a["VEÍCULO"]), pl(a["VEÍCULO"]), a.OBRAS, a.MOTORISTA, a["OBSERVAÇÃO"]]), formatos: { 0: "data" } },
+        .map(a => [a.DATA, cod(a["VEÍCULO"]), pl(a["VEÍCULO"]), a.OBRAS, a.MOTORISTA, a["OBSERVAÇÃO"], textoAtividades(a)]), formatos: { 0: "data" } },
     { nome: "Custos", cabecalho: ["Data", "Código", "Placa", "Tipo", "Descrição", "Valor"], larguras: [12, 12, 11, 22, 40, 15],
       linhas: mesCu.slice().sort((a, b) => a.DATA.localeCompare(b.DATA)).map(c => [c.DATA, cod(c["VEÍCULO"]), pl(c["VEÍCULO"]), c.TIPO, c["DESCRIÇÃO"], Number(c.VALOR) || 0]),
       formatos: { 0: "data", 5: "moeda" }, totais: ["TOTAL", "", "", "", "", _r2(mesCu.reduce((s, c) => s + (Number(c.VALOR) || 0), 0))] },
@@ -181,7 +188,7 @@ function fichaTecnica(veiculos) {
 }
 
 // Sugestão do dia: centros de custo e motorista do dia anterior mais recente (até DIAS_SUGESTAO dias antes) em que o veículo
-// (ou o cavalo, se estiver engatado: `veiculos` opcional) foi apontado. `apontamentos` = linhas do servidor ({DATA, VEÍCULO, OBRAS "a; b", MOTORISTA}), em qualquer ordem.
+// (ou o cavalo, se estiver engatado: `veiculos` opcional) foi apontado; `ativ` = atividades de cada centro (alinhadas a `obras`). `apontamentos` = linhas do servidor ({DATA, VEÍCULO, OBRAS "a; b", MOTORISTA}), em qualquer ordem.
 const DIAS_SUGESTAO = 45;
 const _dia = d => Date.parse(d + "T00:00:00Z") / 864e5;
 function sugestaoDoDia(veiculoId, dataISO, apontamentos, veiculos) {
@@ -190,13 +197,13 @@ function sugestaoDoDia(veiculoId, dataISO, apontamentos, veiculos) {
   const id = v && v["VINCULADO A"] ? v["VINCULADO A"] : veiculoId;
   let melhor = null;
   for (const a of apontamentos) {
-    const obras = String(a.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean);
+    const raw = String(a.OBRAS || "").split(";").map(s => s.trim()), g = gruposAtividades(a.ATIVIDADES), obras = raw.filter(Boolean);
     if (a["VEÍCULO"] !== id || !obras.length || !(a.DATA < dataISO) || _dia(dataISO) - _dia(a.DATA) > DIAS_SUGESTAO || (melhor && a.DATA <= melhor.data)) continue;
-    melhor = { obras, motorista: a.MOTORISTA || "", data: a.DATA };
+    melhor = { obras, ativ: raw.map((o, i) => (o ? g[i] || [] : null)).filter(x => x), motorista: a.MOTORISTA || "", data: a.DATA };
   }
   return melhor;
 }
 // meses (yyyy-mm) que cobrem os DIAS_SUGESTAO dias anteriores a dataISO, do mais recente ao mais antigo
 const mesesParaSugestao = dataISO => [...new Set(Array.from({ length: DIAS_SUGESTAO }, (_, i) => new Date((_dia(dataISO) - 1 - i) * 864e5).toISOString().slice(0, 7)))];
 
-if (typeof module !== "undefined") module.exports = { partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO };
+if (typeof module !== "undefined") module.exports = { gruposAtividades, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO };
