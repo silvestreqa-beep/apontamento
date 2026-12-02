@@ -562,7 +562,7 @@
         <input type="file" id="lgvarq2" accept="image/*" hidden>
       </div>
       <div class="lgcampos">
-        <label>Código * <input id="lgvcod" maxlength="30" required autocomplete="off"></label>
+        <label>Código <input id="lgvcod" maxlength="30" autocomplete="off" placeholder="opcional se tiver placa"></label>
         <label>Placa <input id="lgvplaca" maxlength="12" autocomplete="off" style="text-transform: uppercase"></label>
         <label class="cheio">Descrição <input id="lgvdesc" maxlength="120" autocomplete="off"></label>
         <label>Categoria <input id="lgvcat2" list="lgcats" maxlength="60" autocomplete="off"></label>
@@ -1852,8 +1852,8 @@ let lgDados = null;    // {veiculos, motoristas, motoristasPessoas, obras}
 let lgLinhas = {};     // apontamento do dia em edição: id do veículo -> {obras, motorista, obs}
 let lgSujo = false, lgDia = "", lgReq = 0;
 const lgAtivo = v => v.ATIVO !== "NÃO";
-const lgNome = v => v["CÓDIGO"] + (v.PLACA ? " · " + v.PLACA : "");
-const lgOrdem = (a, b) => String(a["CÓDIGO"]).localeCompare(String(b["CÓDIGO"]), "pt-BR", { numeric: true });
+const lgNome = v => [v["CÓDIGO"], v.PLACA].filter(Boolean).join(" · ");
+const lgOrdem = (a, b) => String(a["CÓDIGO"] || a.PLACA).localeCompare(String(b["CÓDIGO"] || b.PLACA), "pt-BR", { numeric: true });
 const lgVeic = id => lgDados.veiculos.find(v => v.ID === id);
 const lgLinha = r => ({ obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), motorista: r.MOTORISTA || "", obs: r["OBSERVAÇÃO"] || "" });
 // o servidor já valida, mas a foto só vira <img> se for JPEG em data URL
@@ -2261,8 +2261,12 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226";
+const VERSAO = "v1.021226-2";
 const NOVIDADES = [
+  ["v1.021226-2", "02/12/2026", [
+    "Logística: veículos leves do controle diário (26, 27 e 30/11) já cadastrados, com obras e motoristas.",
+    "Código do veículo agora é opcional quando há placa.",
+  ]],
   ["v1.021226", "02/12/2026", [
     "Novo módulo Logística: cadastro de veículos e equipamentos (com foto, aluguel e saldo a amortizar), motoristas, apontamento diário por obra e custos.",
     "Novo perfil FROTAS (Controlador de Frotas): acessa só a Logística, sem ver o apontamento diário nem as pessoas.",
