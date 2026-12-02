@@ -197,6 +197,10 @@
   #qlidlg { width: min(640px, 94vw); }
   #qlpdlg h4 { margin: 14px 0 0; padding-bottom: 2px; border-bottom: 2px solid var(--borda); color: var(--cor); }
   #qlpdlg .lgcampos { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
+  .qlromp_row { display: grid; grid-template-columns: 90px 80px 1fr 110px 110px auto; gap: 6px; align-items: end; margin-bottom: 6px; }
+  .qlromp_row label { margin: 0; display: grid; gap: 2px; font-size: 12px; }
+  .qlromp_row input, .qlromp_row select { width: 100%; margin: 0; font: inherit; min-width: 0; }
+  @media (max-width: 640px) { .qlromp_row { grid-template-columns: 1fr 1fr; } }
   #qlpdlg .ro input { background: #f0f4f8; font-weight: 700; }
   #qlpdlg .ro input.bad { background: #fde2e2; color: #9b1c1c; }
   .qlpill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 700; background: #e8edf2; color: #52606d; white-space: nowrap; }
@@ -2604,7 +2608,7 @@ async function qlAbrir(id) {
 function qlGuardar(lista, r) { const i = lista.findIndex(x => x.ID === r.ID); if (i >= 0) lista[i] = r; else lista.push(r); }
 const QL_COR = { "R7 PENDENTE": "bad", "R28 PENDENTE": "bad", "R7 HOJE": "warn", "R28 HOJE": "warn", "NÃO CONFORME": "bad", "ATENÇÃO 7 DIAS": "warn", CONFORME: "ok", DEVOLVIDA: "info" };
 const QL_STATUS = ["R7 PENDENTE", "R28 PENDENTE", "R7 HOJE", "R28 HOJE", "NÃO CONFORME", "ATENÇÃO 7 DIAS", "CONFORME", "AGUARDANDO ENVIO", "DEVOLVIDA"];
-const qlPill = f => h("span", { className: "qlpill " + (QL_COR[f] || "") }, f);
+const qlPill = f => h("span", { className: "qlpill " + (QL_COR[f] || (f.endsWith(" PENDENTE") ? "bad" : f.endsWith(" HOJE") ? "warn" : "")) }, f);
 // um dia de prazo que vence hoje aparece só como "HOJE" (o PENDENTE seria repetição)
 const qlFlags = p => { const f = statusPeca(p, hoje); return f.filter(x => !(x.endsWith("PENDENTE") && f.includes(x.replace("PENDENTE", "HOJE")))); };
 const qlTecla = fn => e => { if (e.key === "Enter") fn(); };
@@ -2718,17 +2722,61 @@ $("#qltselvis").onclick = () => { const l = qlTFiltradas(), todas = l.every(p =>
 $("#qltimp").onclick = () => qlImprimir(qlPecasObra(qlTObra).filter(p => qlSel.has(p.ID)));
 
 // Formulário da peça: montado uma vez a partir de GRUPOS_PECAS (mesmas colunas da planilha).
-let qlCampos = null, qlPeca = {}, qlAuto = {};
+let qlCampos = null, qlPeca = {}, qlRompList = [], qlRompBox = null;
 const qlSecao = (g, i) => (g ? g.replace("Qualidade - ", "") : i ? "Observações" : "Obra e ordem");
+const qlDataAutoItem = (d, it) => (!d || it.valor === "" || it.valor == null ? "" : it.unidade === "h" ? d : somaDias(d, Math.round(Number(it.valor) || 0)));
+function qlRenderRompForm() {
+  if (!qlRompBox) return;
+  const fck = numero(qlCampos["FCK PROJETO"].value), dConc = qlCampos.DATA.value;
+  const linhas = qlRompList.map((it, idx) => {
+    const un = h("select", {}, h("option", { value: "d" }, "Dias"), h("option", { value: "h" }, "Horas"));
+    un.value = it.unidade || "d";
+    const val = h("input", { type: "number", min: 0, step: un.value === "h" ? "any" : 1, value: it.valor == null ? "" : it.valor, placeholder: "Ex: 7" });
+    const dt = h("input", { type: "date", value: it.data || "" });
+    const cg = h("input", { type: "number", min: 0, step: "any", inputMode: "decimal", value: it.carga == null ? "" : it.carga, placeholder: "kgf" });
+    const res = h("input", { readOnly: true, tabIndex: -1 });
+    const atualizaRes = () => {
+      const r = resistencia(cg.value);
+      res.value = r === "" ? "" : qlFmt(r) + " MPa";
+      const ok = r !== "" && fck > 0 ? conforme({ "FCK PROJETO": fck }, it.k, { ...it, resist: r }) : null;
+      res.classList.toggle("bad", ok === false);
+    };
+    const recalcData = () => {
+      const novoAuto = qlDataAutoItem(dConc, it);
+      if (dt.value === "" || dt.value === it._autoData) { dt.value = novoAuto; it.data = novoAuto; }
+      it._autoData = novoAuto;
+    };
+    un.onchange = () => { it.unidade = un.value; val.step = un.value === "h" ? "any" : 1; recalcData(); };
+    val.oninput = () => { it.valor = val.value.trim(); recalcData(); atualizaRes(); };
+    dt.oninput = () => { it.data = dt.value; };
+    cg.oninput = () => { it.carga = cg.value.trim(); atualizaRes(); };
+    atualizaRes();
+    const rm = h("button", { type: "button", className: "sec", title: "Remover idade", onclick: () => { qlRompList.splice(idx, 1); qlRenderRompForm(); } }, "×");
+    return h("div", { className: "qlromp_row" }, h("label", {}, "Unidade", un), h("label", {}, "Prazo", val), h("label", {}, "Data prevista", dt), h("label", {}, "Carga (kgf)", cg), h("label", { className: "ro" }, "Resistência", res), rm);
+  });
+  qlRompBox.replaceChildren(
+    ...(linhas.length ? linhas : [h("p", { className: "dica" }, "Nenhum rompimento configurado. Use o botão abaixo para adicionar.")]),
+    h("button", { type: "button", className: "sec", onclick: () => { qlRompList.push({ k: "", unidade: "d", valor: "", data: "", carga: "", _autoData: "" }); qlRenderRompForm(); } }, "+ Adicionar idade")
+  );
+}
 function qlMontarForm() {
   if (qlCampos) return;
   qlCampos = {};
+  let jaRomp = false;
   GRUPOS_PECAS.forEach(([g, cs], i) => {
+    if (g === "Rompimentos Excepcionais" || g === "Rompimento Padrão 7-28") {
+      if (!jaRomp) {
+        jaRomp = true;
+        qlRompBox = h("div", {});
+        $("#qlpcampos").append(h("h4", {}, "Rompimentos (padrão 7 e 28 dias, ou personalizados)"), qlRompBox);
+      }
+      return;
+    }
     const grade = h("div", { className: "lgcampos" });
-    cs.filter(([c]) => c !== "ID" && c !== "DADOS").forEach(([c, t]) => {
+    cs.filter(([c]) => !["ID", "DADOS", "ROMPIMENTOS"].includes(c)).forEach(([c, t]) => {
       const el = c === "OBRA" ? h("select", { required: true }) : t === "s" ? h("select", {}, h("option", { value: "" }, "—"), h("option", {}, "SIM"), h("option", {}, "NÃO"))
         : t === "d" ? h("input", { type: "date" }) : t === "h" ? h("input", { type: "time" }) : t === "r" ? h("input", { readOnly: true, tabIndex: -1 })
-        : t === "n" ? h("input", { type: "number", min: 0, step: ["ORDEM", "QTD", "EXC DIAS"].includes(c) ? 1 : "any", inputMode: "decimal" })
+        : t === "n" ? h("input", { type: "number", min: 0, step: ["ORDEM", "QTD"].includes(c) ? 1 : "any", inputMode: "decimal" })
         : h("input", { maxLength: 200, autocomplete: "off" });
       qlCampos[c] = el;
       const larga = c === "OBRA" || c === "OBSERVAÇÃO" || /^(NOME DO PROJETO|NOME DA PEÇA|PROJETO |PARTE)/.test(c);
@@ -2736,29 +2784,18 @@ function qlMontarForm() {
     });
     $("#qlpcampos").append(h("h4", {}, qlSecao(g, i)), grade);
   });
-  qlCampos.DATA.oninput = qlCampos["EXC DIAS"].oninput = qlAutoDatas;
-  ["EXC", "R7", "R28"].forEach(k => { qlCampos[k + " CARGA"].oninput = qlRecalc; });
-  qlCampos["FCK PROJETO"].oninput = qlRecalc;
-}
-// Datas de rompimento: seguem a concretagem enquanto o campo estiver vazio ou ainda igual ao último valor automático.
-function qlDatasAuto() {
-  const d = qlCampos.DATA.value, dias = qlCampos["EXC DIAS"].value, r = datasRompimento(d);
-  return { "R7 DATA": r.r7, "R28 DATA": r.r28, "EXC DATA": d && dias !== "" ? somaDias(d, Number(dias) || 0) : "" };
-}
-function qlAutoDatas() {
-  const novo = qlDatasAuto();
-  Object.keys(novo).forEach(c => { if (qlCampos[c].value === "" || qlCampos[c].value === qlAuto[c]) qlCampos[c].value = novo[c]; });
-  qlAuto = novo;
+  qlCampos.DATA.oninput = () => {
+    const d = qlCampos.DATA.value;
+    qlRompList.forEach(it => {
+      const novoAuto = qlDataAutoItem(d, it);
+      if (!it.data || it.data === it._autoData) it.data = novoAuto;
+      it._autoData = novoAuto;
+    });
+    qlRenderRompForm();
+  };
+  qlCampos["FCK PROJETO"].oninput = qlRenderRompForm;
 }
 function qlLer() { return Object.fromEntries(Object.entries(qlCampos).map(([c, el]) => [c, el.value.trim()])); }
-function qlRecalc() { // resistência ao vivo: só mostra, o servidor recalcula ao salvar
-  const v = qlLer();
-  ["EXC", "R7", "R28"].forEach(k => {
-    const el = qlCampos[k + " RESIST"], r = resistencia(v[k + " CARGA"]);
-    el.value = r === "" ? "" : qlFmt(r) + " MPa";
-    el.classList.toggle("bad", conforme(v, k) === false);
-  });
-}
 function qlEditarPeca(p) {
   qlMontarForm();
   p = p || {}; qlPeca = p;
@@ -2766,8 +2803,16 @@ function qlEditarPeca(p) {
   Object.entries(qlCampos).forEach(([c, el]) => { el.value = p[c] == null ? "" : p[c]; });
   if (!p.ID && !p.OBRA && qlPObra) qlCampos.OBRA.value = qlPObra;
   if (!p.ID && !p.DATA) qlCampos.DATA.value = hoje;
-  if (!p.ID) qlAutoDatas(); else qlAuto = qlDatasAuto(); // peça salva: o que já está igual ao automático continua seguindo a data
-  qlRecalc();
+  const dConc = qlCampos.DATA.value;
+  if (!p.ID && parseRompimentos(p) === null && !p["R7 DATA"] && !p["R28 DATA"]) {
+    qlRompList = ROMPIMENTOS_PADRAO.map(r => {
+      const dt = qlDataAutoItem(dConc, r);
+      return { ...r, data: dt, carga: "", _autoData: dt };
+    });
+  } else {
+    qlRompList = rompimentosDe(p).map(r => ({ k: r.k, unidade: r.unidade || "d", valor: r.valor, data: r.data || "", carga: r.carga, _autoData: qlDataAutoItem(dConc, r) }));
+  }
+  qlRenderRompForm();
   $("#qlptit").textContent = p.ID ? "Editar peça #" + p.ORDEM : p.ORDEM ? "Nova peça (cópia) #" + p.ORDEM : "Nova peça";
   $("#qlpdup").hidden = $("#qlpexcluir").hidden = $("#qlprel").hidden = !p.ID;
   $("#qlperro").textContent = "";
@@ -2779,8 +2824,14 @@ $("#qlprel").onclick = () => { const p = qlPeca; $("#qlpdlg").close(); qlRelator
 $("#qlpdup").onclick = () => { const p = qlPeca; $("#qlpdlg").close(); qlEditarPeca(duplicarPeca(p, qlDados.pecas)); };
 $("#qlpform").onsubmit = async e => {
   e.preventDefault(); $("#qlperro").textContent = "";
-  const o = { ...qlLer(), ID: qlPeca.ID || "", DADOS: qlPeca.DADOS || "" };
-  ["EXC", "R7", "R28"].forEach(k => delete o[k + " RESIST"]); // calculadas no servidor
+  const rs = qlRompList.filter(it => it.valor !== "" || it.data || it.carga !== "").map((it, i) => ({
+    k: it.k || (it.unidade === "d" && Number(it.valor) === 7 ? "R7" : it.unidade === "d" && Number(it.valor) === 28 ? "R28" : "C" + (i + 1)),
+    unidade: it.unidade === "h" ? "h" : "d",
+    valor: it.valor === "" ? "" : Number(it.valor),
+    data: it.data || "",
+    carga: it.carga === "" ? "" : Number(it.carga),
+  }));
+  const o = { ...qlLer(), ID: qlPeca.ID || "", DADOS: qlPeca.DADOS || "", ROMPIMENTOS: JSON.stringify(rs) };
   try {
     const r = await api("salvarPeca", o);
     qlGuardar(qlDados.pecas, r);
@@ -2811,7 +2862,7 @@ $("#qlparq").onchange = async e => {
 };
 
 // -- RELATÓRIO RIFA/MCP (editor e impressão; o HTML do relatório vem de htmlRelatorio em qualidade.js) --
-let qlRP = null, qlR = null; // peça e relatório em edição (qlR é a cópia de trabalho de DADOS.rifa)
+let qlRP = null, qlR = null, qlRFotos = {}; // peça, relatório em edição e fotos locais para impressão
 function qlImprimir(pecas) {
   const w = window.open("", "_blank");
   if (!w) return aviso("O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo.", true);
@@ -2824,7 +2875,7 @@ function rfIn(rot, obj, k, { list, ...props } = {}, cheio) {
   return h("label", cheio ? { className: "cheio" } : {}, rot, i);
 }
 function qlRelatorio(p) {
-  qlRP = p;
+  qlRP = p; qlRFotos = {};
   const ex = rifaDe(p), base = rifaPadrao(p, null, hoje);
   qlR = ex ? { ...base, ...JSON.parse(JSON.stringify(ex)) } : base;
   if (!ex) qlR.numero = proximoNumeroRifa(qlDados.pecas, hoje.slice(0, 4));
@@ -2889,6 +2940,13 @@ function qlRRender() {
     h("button", { type: "button", className: "sec", hidden: r.aco.length >= ACO_MAX, onclick: () => { r.aco.push({ bitola: "", certificado: "", nota: "" }); desenhaAco(); } }, "+ linha"));
   desenhaAco();
   const obs = h("textarea", { rows: 3, maxLength: 500, value: r.obs || "" }); obs.oninput = () => { r.obs = obs.value; };
+  const fotosBox = h("div", { className: "lgcampos" }, ...[["armacao", "ARMAÇÃO"], ["forma", "FORMA"], ["formaArmacao", "FORMA COM ARMAÇÃO"], ["concretagem", "CONCRETAGEM"]].map(([k, rot]) => {
+    const inp = h("input", { type: "file", accept: "image/*", onchange: e => {
+      const f = e.target.files[0]; if (!f) { delete qlRFotos[k]; return; }
+      const rd = new FileReader(); rd.onload = () => { qlRFotos[k] = rd.result; }; rd.readAsDataURL(f);
+    } });
+    return h("label", {}, rot, inp);
+  }));
 
   $("#qlrcampos").replaceChildren(
     h("h4", {}, "Cabeçalho"), grade(num, data, rfIn("Rev", r, "rev", { maxLength: 10 })),
@@ -2900,13 +2958,15 @@ function qlRRender() {
     h("datalist", { id: "rftipos" }, ...["GRAVIDADE", "BOMBA"].map(x => h("option", { value: x }))),
     h("h4", {}, "Instrumentação"), avisoI, busca, h("div", { className: "rfinsts" }, ...(itens.length ? itens.map(x => x.el) : [h("p", { className: "dica" }, "Nenhum instrumento cadastrado (aba INSTRUMENTOS).")])),
     h("h4", {}, "Rastreabilidade do aço"), acoBox,
-    h("h4", {}, "Observação"), obs);
+    h("h4", {}, "Observação e Inspeção"), grade(sel("Resultado da inspeção", "aprovacao", ["APROVADO", "REPROVADO"])), obs,
+    h("h4", {}, "Fotos (para Imprimir / PDF)"), h("p", { className: "dica" }, "Opcional: anexe fotos para aparecerem no relatório impresso (não são gravadas na planilha)."), fotosBox);
 }
 // cópia de trabalho pronta para gravar: textos aparados, sem linhas vazias, só marcações feitas
 const qlRLimpo = () => {
   const r = JSON.parse(JSON.stringify(qlR, (k, v) => (typeof v === "string" ? v.trim() : v))), vz = o => Object.values(o).every(v => !v);
   r.embutidosTab = r.embutidosTab.filter(e => !vz(e)); r.aco = r.aco.filter(a => !vz(a));
   Object.keys(r.check).forEach(s => { r.check[s] = Object.fromEntries(Object.entries(r.check[s]).filter(([, v]) => v)); });
+  delete r.fotos;
   return r;
 };
 $("#qlrcancelar").onclick = () => $("#qlrdlg").close();
@@ -2917,7 +2977,7 @@ $("#qlrcopiar").onclick = () => {
   RIFA_COPIA.forEach(k => { if (ur[k] != null && ur[k] !== "" && !(Array.isArray(ur[k]) && !ur[k].length)) qlR[k] = n[k]; });
   qlRRender(); aviso("Copiado do relatório " + (ur.numero || "") + " (peça #" + qlFmt(u.ORDEM).replace("—", "") + "). Confira os campos.");
 };
-$("#qlrimprimir").onclick = () => qlImprimir([{ ...qlRP, DADOS: { ...dadosPeca(qlRP), rifa: qlRLimpo() } }]);
+$("#qlrimprimir").onclick = () => qlImprimir([{ ...qlRP, DADOS: { ...dadosPeca(qlRP), rifa: { ...qlRLimpo(), fotos: qlRFotos } } }]);
 $("#qlrform").onsubmit = async e => {
   e.preventDefault(); $("#qlrerro").textContent = "";
   const rifa = qlRLimpo();
@@ -2945,7 +3005,7 @@ function qlItemRomp(r, cls) {
   const p = r.peca, key = p.ID + "|" + r.k, carga = h("input", { type: "number", min: 0, step: "any", inputMode: "decimal", placeholder: "kgf", value: key in qlRasc ? qlRasc[key] : r.carga == null ? "" : r.carga });
   const res = h("span", { className: "res" });
   const atualiza = () => {
-    const v = carga.value.trim(), rr = resistencia(v), c = rr === "" ? null : conforme({ ...p, [r.k + " CARGA"]: v }, r.k);
+    const v = carga.value.trim(), rr = resistencia(v), c = rr === "" ? null : conforme(p, r.k, { k: r.k, unidade: r.idade.endsWith("h") ? "h" : "d", valor: parseFloat(r.idade), resist: rr });
     if (v === "" || v === String(r.carga == null ? "" : r.carga)) delete qlRasc[key]; else qlRasc[key] = v;
     res.textContent = rr === "" ? "— MPa" : qlFmt(rr) + " MPa";
     res.className = "res " + (c === false ? "bad" : c ? "ok" : "");
@@ -2953,7 +3013,12 @@ function qlItemRomp(r, cls) {
   carga.oninput = atualiza; atualiza();
   const salva = h("button", { type: "button", onclick: async () => {
     try {
-      const nova = await api("salvarPeca", { ...p, [r.k + " CARGA"]: carga.value.trim() });
+      const v = carga.value.trim();
+      const custom = parseRompimentos(p);
+      const payload = custom !== null
+        ? { ...p, ROMPIMENTOS: JSON.stringify(rompimentosDe(p).map(x => (x.k === r.k ? { ...x, carga: v === "" ? "" : Number(v) } : x))) }
+        : { ...p, [r.k + " CARGA"]: v };
+      const nova = await api("salvarPeca", payload);
       delete qlRasc[key]; qlGuardar(qlDados.pecas, nova); aviso("Carga salva."); qlRomp();
     } catch (x) { /* o aviso já foi mostrado */ }
   } }, "Salvar");
@@ -3235,7 +3300,7 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-22";
+const VERSAO = "v1.021226-23";
 const NOVIDADES = [
   ["v1.021226-22", "02/12/2026", [
     "Correção: os ícones novos dos módulos (sem fundo) agora aparecem para todos.",
