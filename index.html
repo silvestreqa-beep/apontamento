@@ -1705,9 +1705,16 @@ function desenharTabela() {
       e.addEventListener("input", dica); dica();
     }
     return h("td", {}, e);
-  }), h("td", {}, tab.nome === "Pessoas" && !l._novo ? "" : h("button", {
-    className: "sec", textContent: "Remover",
-    onclick: async () => { if (await confirmar("Remover esta linha?")) { tab.linhas.splice(tab.linhas.indexOf(l), 1); tab.sujo = true; desenharTabela(); } },
+  }), h("td", {}, tab.nome === "Pessoas" && !l._novo && !admin() ? "" : h("button", {
+    // pessoa já cadastrada: só o ADMIN exclui; os apontamentos antigos ficam no histórico (com o nome gravado neles)
+    className: "sec", textContent: tab.nome === "Pessoas" && !l._novo ? "Excluir" : "Remover",
+    onclick: async () => {
+      const msg = tab.nome === "Pessoas" && !l._novo
+        ? `Excluir ${l.NOME || "esta pessoa"} do cadastro? Ela some das próximas listas de apontamento; os dias já lançados continuam no histórico. ` +
+          `Se a pessoa só saiu da empresa, prefira marcar ATIVO = NÃO. A exclusão vale ao clicar em Salvar.`
+        : "Remover esta linha?";
+      if (await confirmar(msg)) { tab.linhas.splice(tab.linhas.indexOf(l), 1); tab.sujo = true; desenharTabela(); aviso(tab.nome === "Pessoas" && !l._novo ? "Clique em Salvar para confirmar a exclusão." : ""); }
+    },
   })))));
   ordenarCad();
   filtrarTabela();
@@ -2490,8 +2497,11 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-13";
+const VERSAO = "v1.021226-14";
 const NOVIDADES = [
+  ["v1.021226-14", "02/12/2026", [
+    "Cadastros → Pessoas: o ADMIN pode excluir uma pessoa (os apontamentos já lançados continuam no histórico).",
+  ]],
   ["v1.021226-13", "02/12/2026", [
     "Logística: nova aba Resumo — onde está cada veículo no dia, separado em Pesados, Equipamentos e Leves, com exportação em imagem.",
   ]],
