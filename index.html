@@ -159,8 +159,8 @@
   .modcard:focus-visible { outline: 3px solid #0071e3; outline-offset: 4px; }
   .modicone { width: 96px; height: 96px; border-radius: 22px; display: grid; place-items: center; box-shadow: inset 0 1px 0 #ffffff40, 0 6px 16px #00000026; }
   .modicone svg { width: 34px; height: 34px; }
-  .modicone { overflow: hidden; background: #000 !important; } /* ícones pintados (fundo preto) dos módulos */
-  .modicone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modicone { background: none !important; box-shadow: none !important; } /* ícones pintados com fundo transparente */
+  .modicone img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .modcard.ap .modicone { background: linear-gradient(145deg, #4a8fd8, #1f4f86); }
   .modcard.cc .modicone { background: linear-gradient(145deg, #3a4556, #12171f); }
   .modcard.cc .modicone svg { stroke: #38bdf8; }
@@ -3235,8 +3235,11 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-20";
+const VERSAO = "v1.021226-21";
 const NOVIDADES = [
+  ["v1.021226-21", "02/12/2026", [
+    "Ícones dos módulos sem o fundo preto.",
+  ]],
   ["v1.021226-20", "02/12/2026", [
     "Novos ícones dos quatro módulos na tela inicial.",
   ]],
