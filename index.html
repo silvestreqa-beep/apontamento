@@ -124,7 +124,7 @@
   .pill.ok { background: #dcfce7; color: #166534; } .pill.atencao { background: #fef3c7; color: #92400e; } .pill.ruim { background: #fee2e2; color: #991b1b; }
   .neg { color: #dc2626; font-weight: 700; }
   #rsaida details { background: #fff; border-radius: 14px; box-shadow: 0 1px 2px #0000000d, 0 4px 14px #0000000f; padding: 12px 16px; border-left: 4px solid #d97706; }
-  #dsaida canvas { display: block; width: 100%; max-width: 960px; height: auto; margin: 4px auto 16px; border-radius: 12px; box-shadow: 0 1px 2px #0000000d, 0 6px 20px #0000001a; }
+  #dsaida canvas, #lrsaida canvas { display: block; width: 100%; max-width: 960px; height: auto; margin: 4px auto 16px; border-radius: 12px; box-shadow: 0 1px 2px #0000000d, 0 6px 20px #0000001a; }
   #rsaida summary { font-weight: 600; cursor: pointer; }
   @media print { .rbloco, #rsaida .card, #rsaida details { box-shadow: none; border: 1px solid var(--borda); } #rsaida th { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   tfoot td { font-weight: 700; background: #e8edf2; }
@@ -340,6 +340,7 @@
     <button data-aba="historico">HISTÓRICO</button>
     <button data-aba="concreto" data-mod="concreto">CONCRETO</button>
     <button data-aba="lgapont" data-mod="logistica">APONTAMENTO FROTA</button>
+    <button data-aba="lgresumo2" data-mod="logistica">RESUMO</button>
     <button data-aba="lgveic" data-mod="logistica">VEÍCULOS</button>
     <button data-aba="lgmot" data-mod="logistica">MOTORISTAS</button>
     <button data-aba="lgcust" data-mod="logistica">CUSTOS</button>
@@ -562,6 +563,18 @@
   <div class="lgprog"><i id="lgprog"></i></div>
   <div class="lgfgrade" id="lglista"></div>
   <div class="lgfixa"><small id="lgsujo"></small><button id="lgsalvar">Salvar dia (0)</button></div>
+</section>
+
+<section id="lgresumo2" hidden>
+  <div class="barra lgdatabar">
+    <button class="sec" id="lrant" aria-label="Dia anterior">‹</button>
+    <input type="date" id="lrdata" aria-label="Data">
+    <button class="sec" id="lrprox" aria-label="Próximo dia">›</button>
+    <button class="sec" id="lrhoje">Hoje</button>
+    <button id="lratu">Atualizar</button>
+    <button class="sec" id="lrimg" title="Baixar o resumo como imagem PNG" disabled>Exportar imagem</button>
+  </div>
+  <div id="lrsaida"></div>
 </section>
 
 <section id="lgveic" hidden>
@@ -1907,7 +1920,7 @@ function lgListas() { // sugestões de categoria/empresa: as padrão + as já us
 }
 async function lgAbrir(id) {
   await lgCarregar();
-  ({ lgapont: lgApont, lgveic: lgVeiculos, lgmot: lgMotoristas, lgcust: lgCustos, lgrat: lgRateio })[id]();
+  ({ lgapont: lgApont, lgresumo2: lgResumoAba, lgveic: lgVeiculos, lgmot: lgMotoristas, lgcust: lgCustos, lgrat: lgRateio })[id]();
 }
 
 // -- APONTAMENTO FROTA --
@@ -2352,10 +2365,136 @@ document.querySelectorAll("[data-copiar]").forEach(b => b.onclick = async () => 
 document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
   open("https://wa.me/?text=" + encodeURIComponent(b.dataset.msg + $(b.dataset.zap).value), "_blank", "noopener"));
 
+// -- RESUMO (frota no dia): imagem desenhada num canvas, igual na tela e no PNG exportado (mesmo método do Dashboard) --
+const LR_COR = { "EM OPERAÇÃO": "#22a04b", PARADO: "#ea7a0c", "MANUTENÇÃO": "#c81e1e", "SEM APONTAMENTO": "#7b8794" };
+const LR_GRUPOS = [["PESADOS", "🚛 Pesados"], ["EQUIPAMENTOS", "🏗️ Equipamentos"], ["LEVES", "🚗 Leves"]];
+let lrUlt = null, lrReq = 0;
+function desenharResumoFrota(g, { res, dia, imgs }) {
+  const W = 1200, P = 14, IW = W - 2 * P, NAVY = "#123f73", F = " system-ui, -apple-system, 'Segoe UI', sans-serif";
+  const t = (s, x, y, cor, fonte, al, max) => { g.font = fonte + F; g.fillStyle = cor; g.textAlign = al || "left"; g.fillText(String(s), x, y, max); };
+  const caixa = (x, y, w, hh, cor, raio, borda) => {
+    g.beginPath(); g.roundRect ? g.roundRect(x, y, w, hh, raio || 0) : g.rect(x, y, w, hh);
+    if (cor) { g.fillStyle = cor; g.fill(); }
+    if (borda) { g.strokeStyle = borda; g.lineWidth = 2; g.stroke(); }
+  };
+  // quebra em até `max` linhas; o que sobrar vai na última (fillText comprime com maxWidth)
+  const quebrar = (txt, w, fonte, max) => {
+    g.font = fonte + F; const ls = []; let at = "";
+    String(txt).split(" ").forEach(p => {
+      const novo = at ? at + " " + p : p;
+      if (!at || g.measureText(novo).width <= w || ls.length === max - 1) at = novo; else { ls.push(at); at = p; }
+    });
+    return at ? ls.concat(at) : ls;
+  };
+  const temFoto = LR_GRUPOS.some(([k]) => res.grupos[k].some(i => imgs[i.id]));
+  const tx = P + 28 + (temFoto ? 72 : 0), mx = tx + 340, px = P + IW - 18 - 210, mw = px - 16 - mx;
+  const dados = i => i.centros.map(c => c.centro + (c.atividades.length ? " · " + c.atividades.join(", ") : "")).join("   •   ");
+  const medir = i => { const cl = i.centros.length ? quebrar(dados(i), mw, "22px", 2) : [], obs = i.obs ? 34 : 0; return { cl, h: 22 + Math.max(88 + (i.carreta ? 22 : 0), 40 + 34 + cl.length * 28) + obs }; };
+  let y = P;
+
+  // cabeçalho
+  caixa(P, y, IW, 150, NAVY, 22);
+  caixa(P + 22, y + 20, 110, 110, "#fff", 18);
+  if (LOGO.complete && LOGO.naturalWidth) g.drawImage(LOGO, P + 27, y + 25, 100, 100);
+  g.fillStyle = "#ffffff66"; g.fillRect(P + 159, y + 25, 3, 100);
+  const sem = new Date(dia + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long" });
+  t("Resumo da Frota", P + 188, y + 72, "#fff", "bold 50px", "left", IW - 210);
+  t(`📅  ${br(dia)} – ${sem[0].toUpperCase() + sem.slice(1)}`, P + 188, y + 126, "#fff", "600 34px", "left", IW - 210);
+  y += 150 + 20;
+
+  // cartões
+  const to = res.totais, cw = (IW - 4 * 12) / 5, ch = 130;
+  [["Total de veículos", to.total, NAVY, "#f3f6fb"], ["Em operação", to["EM OPERAÇÃO"], LR_COR["EM OPERAÇÃO"], "#f2fbf4"], ["Parados", to.PARADO, LR_COR.PARADO, "#fff4e8"],
+   ["Manutenção", to["MANUTENÇÃO"], LR_COR["MANUTENÇÃO"], "#fdeeee"], ["Sem apontamento", to["SEM APONTAMENTO"], LR_COR["SEM APONTAMENTO"], "#f1f3f5"]].forEach(([rot, v, cor, fundo], i) => {
+    const x = P + i * (cw + 12);
+    caixa(x, y, cw, ch, fundo, 14, cor + "66"); caixa(x, y, cw, 44, cor, [14, 14, 0, 0]);
+    t(rot, x + cw / 2, y + 31, "#fff", "bold 21px", "center", cw - 16);
+    t(v, x + cw / 2, y + 107, cor, "bold 62px", "center", cw - 16);
+  });
+  y += ch + 20;
+
+  // seções
+  LR_GRUPOS.forEach(([k, titulo]) => {
+    const itens = res.grupos[k], ms = itens.map(medir), alt = 64 + 12 + (itens.length ? ms.reduce((s, m) => s + m.h + 12, 0) : 70);
+    caixa(P, y, IW, alt, "#f3f6fb", 18, "#c9d6e6"); caixa(P, y, IW, 64, NAVY, [18, 18, 0, 0]);
+    t(titulo, P + 26, y + 43, "#fff", "bold 34px", "left", IW - 300);
+    t(`${itens.length} ${itens.length === 1 ? "veículo" : "veículos"}`, P + IW - 26, y + 43, "#fff", "600 26px", "right", 250);
+    let ry = y + 64 + 12;
+    if (!itens.length) t("Nenhum veículo", P + IW / 2, ry + 44, "#52606d", "italic 26px", "center");
+    itens.forEach((i, n) => {
+      const { cl, h } = ms[n], cor = LR_COR[i.status], x = P + 12, w = IW - 24, c0 = x + 16;
+      caixa(x, ry, w, h, "#fff", 14, "#d5deea"); caixa(x, ry, 12, h, cor, [14, 0, 0, 14]);
+      if (imgs[i.id]) {
+        const m = imgs[i.id], s = Math.min(m.naturalWidth, m.naturalHeight);
+        g.save(); g.beginPath(); g.roundRect ? g.roundRect(c0, ry + 18, 56, 56, 10) : g.rect(c0, ry + 18, 56, 56); g.clip();
+        g.drawImage(m, (m.naturalWidth - s) / 2, (m.naturalHeight - s) / 2, s, s, c0, ry + 18, 56, 56); g.restore();
+      }
+      const ax = c0 + (temFoto ? 72 : 0);
+      t(i.nome, ax, ry + 44, NAVY, "bold 30px", "left", 330);
+      if (i.descricao) t(i.descricao, ax, ry + 76, "#52606d", "22px", "left", 330);
+      if (i.carreta) t("+ carreta " + i.carreta, ax, ry + 102, "#52606d", "italic 20px", "left", 330);
+      if (i.motorista) t("👤 " + i.motorista, mx, ry + 44, "#1f2933", "600 24px", "left", mw / 2 - 8);
+      if (i.local) t("📍 " + i.local, mx + mw / 2, ry + 44, "#1f2933", "24px", "left", mw / 2);
+      cl.forEach((l, j) => t(l, mx, ry + 80 + j * 28, NAVY, "22px", "left", mw));
+      caixa(px, ry + 18, 210, 46, cor, 23);
+      t(i.status, px + 105, ry + 50, "#fff", "bold 20px", "center", 194);
+      if (i.obs) t("💬 " + i.obs, c0, ry + h - 14, "#7b8794", "20px", "left", w - 56);
+      ry += h + 12;
+    });
+    y += alt + 20;
+  });
+
+  // rodapé
+  caixa(P, y, IW, 70, NAVY, 18);
+  t(`Controle Fábrica · Logística · ${VERSAO} · By Silvestre`, W / 2, y + 44, "#fff", "italic 600 24px", "center", IW - 40);
+  return y + 70 + P;
+}
+async function lgResumoAba() {
+  if (!$("#lrdata").value) $("#lrdata").value = hoje;
+  return lgResumoCarregar();
+}
+async function lgResumoCarregar() {
+  const dia = $("#lrdata").value, req = ++lrReq;
+  if (!dia) return;
+  aviso("Calculando...");
+  const rows = await api("getFrotaDia", dia), res = resumoFrotaDia(lgDados.veiculos, rows, dia), imgs = {};
+  await Promise.all([LOGO.decode().catch(() => {}), ...LR_GRUPOS.flatMap(([k]) => res.grupos[k]).filter(i => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(i.foto)).map(async i => {
+    const m = Object.assign(new Image(), { src: i.foto });
+    try { await m.decode(); imgs[i.id] = m; } catch (e) { /* foto ilegível: segue sem ela */ }
+  })]);
+  if (req !== lrReq) return; // o usuário já trocou de dia
+  lrUlt = { res, dia, imgs };
+  const W = 1200, H = desenharResumoFrota(document.createElement("canvas").getContext("2d"), lrUlt);
+  const c = Object.assign(document.createElement("canvas"), { width: W * 2, height: H * 2 }), g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.scale(2, 2);
+  desenharResumoFrota(g, lrUlt);
+  c.setAttribute("role", "img");
+  c.setAttribute("aria-label", `Frota em ${br(dia)}: ${res.totais.total} veículos, ${res.totais["EM OPERAÇÃO"]} em operação, ${res.totais.PARADO} parados, ${res.totais["MANUTENÇÃO"]} em manutenção, ${res.totais["SEM APONTAMENTO"]} sem apontamento`);
+  $("#lrsaida").replaceChildren(c);
+  $("#lrimg").disabled = false;
+  aviso("");
+}
+const lgResumoDiaMudar = d => { $("#lrdata").value = d; lgResumoCarregar(); };
+$("#lrdata").onchange = lgResumoCarregar;
+$("#lrant").onclick = () => lgResumoDiaMudar(lgSomaDia($("#lrdata").value || hoje, -1));
+$("#lrprox").onclick = () => lgResumoDiaMudar(lgSomaDia($("#lrdata").value || hoje, 1));
+$("#lrhoje").onclick = () => lgResumoDiaMudar(hoje);
+$("#lratu").onclick = async () => { lgDados = null; try { await lgCarregar(); await lgResumoCarregar(); } catch (e) { /* api() já avisa */ } };
+$("#lrimg").onclick = () => {
+  const c = $("#lrsaida canvas");
+  if (!c || !lrUlt) return;
+  const [a, m, d] = lrUlt.dia.split("-");
+  try { h("a", { href: c.toDataURL("image/png"), download: `Frota ${d}-${m}-${a.slice(2)}.png` }).click(); }
+  catch (x) { aviso("Ocorreu um erro ao exportar a imagem. Tente novamente.", true); }
+};
+
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-12";
+const VERSAO = "v1.021226-13";
 const NOVIDADES = [
+  ["v1.021226-13", "02/12/2026", [
+    "Logística: nova aba Resumo — onde está cada veículo no dia, separado em Pesados, Equipamentos e Leves, com exportação em imagem.",
+  ]],
   ["v1.021226-12", "02/12/2026", [
     "Logística: viagens do cavalo PPR8377 (Ricardo) de 24/11 a 02/12 importadas, no centro de custo CESBE — RIO TANQUE.",
   ]],

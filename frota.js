@@ -206,4 +206,27 @@ function sugestaoDoDia(veiculoId, dataISO, apontamentos, veiculos) {
 // meses (yyyy-mm) que cobrem os DIAS_SUGESTAO dias anteriores a dataISO, do mais recente ao mais antigo
 const mesesParaSugestao = dataISO => [...new Set(Array.from({ length: DIAS_SUGESTAO }, (_, i) => new Date((_dia(dataISO) - 1 - i) * 864e5).toISOString().slice(0, 7)))];
 
-if (typeof module !== "undefined") module.exports = { gruposAtividades, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO };
+// ---- Resumo da frota no dia (aba RESUMO): onde está cada veículo, em Pesados / Equipamentos / Leves ----
+const ST_OPER = "EM OPERAÇÃO", ST_PARADO = "PARADO", ST_MANUT = "MANUTENÇÃO";
+const _GRUPO = { "cavalo mecânico": "PESADOS", "carreta": "PESADOS", "caminhão": "PESADOS", "caminhão munck": "PESADOS", "veículo leve": "LEVES" };
+const grupoFrota = cat => _GRUPO[String(cat || "").trim().toLowerCase()] || "EQUIPAMENTOS"; // Carreta só aparece sozinha (sem cavalo) em PESADOS
+const _ORD_ST = { [ST_OPER]: 0, [ST_PARADO]: 1, [ST_MANUT]: 2, [SEM_APONTAMENTO]: 3 };
+const _nomeV = v => [v["CÓDIGO"], v.PLACA].filter(Boolean).join(" · ");
+// linhasDoDia: getFrotaDia(dia). Ativos + vendidos até a data da venda; vinculados vão junto do cavalo ("carreta").
+function resumoFrotaDia(veiculos, linhasDoDia, dia) {
+  const grupos = { PESADOS: [], EQUIPAMENTOS: [], LEVES: [] };
+  const totais = { total: 0, [ST_OPER]: 0, [ST_PARADO]: 0, [ST_MANUT]: 0, [SEM_APONTAMENTO]: 0 };
+  const linha = Object.fromEntries(linhasDoDia.map(l => [l["VEÍCULO"], l]));
+  veiculos.filter(v => !v["VINCULADO A"] && v.ATIVO !== "NÃO" && (v.ATIVO !== "VENDIDO" || dataVenda(v) >= dia)).forEach(v => {
+    const l = linha[v.ID], raw = l ? String(l.OBRAS || "").split(";").map(s => s.trim()) : [], g = l ? gruposAtividades(l.ATIVIDADES) : [];
+    const centros = raw.map((c, i) => (c ? { centro: c, atividades: g[i] || [] } : null)).filter(Boolean), cs = centros.map(c => c.centro.toUpperCase()).join("|");
+    const status = !centros.length ? SEM_APONTAMENTO : cs.includes("MANUTENÇÃO") ? ST_MANUT : /PÁTIO|PARADO/.test(cs) ? ST_PARADO : ST_OPER;
+    const carreta = veiculos.filter(x => x["VINCULADO A"] === v.ID && x.ATIVO !== "NÃO").map(x => x.PLACA || x["CÓDIGO"]).join(", ");
+    grupos[grupoFrota(v.CATEGORIA)].push({ id: v.ID, foto: v.FOTO || "", nome: _nomeV(v), descricao: v["DESCRIÇÃO"] || "", carreta, motorista: l ? l.MOTORISTA || "" : "", centros, local: l ? l.LOCAL || "" : "", obs: l ? l["OBSERVAÇÃO"] || "" : "", status });
+    totais.total++; totais[status]++;
+  });
+  Object.values(grupos).forEach(a => a.sort((x, y) => _ORD_ST[x.status] - _ORD_ST[y.status] || x.nome.localeCompare(y.nome, "pt-BR", { numeric: true })));
+  return { grupos, totais };
+}
+
+if (typeof module !== "undefined") module.exports = { gruposAtividades, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, resumoFrotaDia, ST_OPER, ST_PARADO, ST_MANUT };
