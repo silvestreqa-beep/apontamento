@@ -207,6 +207,26 @@ function rifaPadrao(peca, ultimo, hoje) {
   return r;
 }
 
+// Instrumentos por urgência: VENCIDO, depois VENCE EM N DIAS (menor N primeiro), EM DIA e INATIVO; dentro de cada grupo, por vencimento e TAG.
+function ordenarInstrumentos(instrumentos, hoje) {
+  const rank = i => { const s = statusInstrumento(i, hoje); return s === "VENCIDO" ? 0 : s.startsWith("VENCE") ? 1 : s === "EM DIA" ? 2 : 3; };
+  return [...instrumentos].sort((a, b) => rank(a) - rank(b) || String(a.VENCIMENTO || "9999").localeCompare(String(b.VENCIMENTO || "9999"))
+    || String(a.TAG).localeCompare(String(b.TAG), "pt-BR", { numeric: true }));
+}
+
+// Cartões de obra: um por OBRA (valor "CÓDIGO - NOME — ETAPA", a ORDEM e o último relatório são por esse valor), só com peças que têm DATA de concretagem.
+// atrasados = rompimentos pendentes com data < hoje; hoje = pendentes com data = hoje; naoConformes = peças com R28 abaixo do fck; semRifa = peças sem relatório.
+function resumoObras(pecas, hoje) {
+  const por = {};
+  pecas.filter(p => p.DATA && p.OBRA).forEach(p => (por[p.OBRA] = por[p.OBRA] || []).push(p));
+  return Object.entries(por).map(([obra, ps]) => {
+    const [nome, ...et] = obra.split(" — "), datas = ps.map(p => p.DATA).sort(), ag = agendaRompimentos(ps, hoje);
+    return { obra, nome, etapa: et.join(" — "), pecas: ps.length, volume: Math.round(ps.reduce((t, p) => t + (numero(p["VOLUME PEÇA (m³)"]) || 0), 0) * 1000) / 1000,
+      de: datas[0], ate: datas[datas.length - 1], atrasados: ag.atrasados.length, hoje: ag.hoje.length,
+      naoConformes: ps.filter(p => conforme(p, "R28") === false).length, semRifa: ps.filter(p => !rifaDe(p)).length };
+  }).sort((a, b) => a.obra.localeCompare(b.obra, "pt-BR"));
+}
+
 const instrumentoVencido = (i, data) => !!(i && i.VENCIMENTO && data && i.VENCIMENTO < data);
 
 // HTML imprimível (A4 retrato, uma página por peça). peca pode ser uma peça ou uma lista. Todo texto vindo dos dados é escapado.
@@ -278,6 +298,6 @@ function htmlRelatorio(peca, instrumentos, hoje, logo = "icon-192.png") {
 ${lista.map(p => rfPagina(p, instrumentos, hoje, logo)).join("\n")}</body></html>`;
 }
 
-if (typeof module !== "undefined") module.exports = { resistencia, somaDias, diasEntre, datasRompimento, statusPeca, statusInstrumento, rompimentos, agendaRompimentos, duplicarPeca, abasQualidade, conforme, resistDe,
+if (typeof module !== "undefined") module.exports = { resistencia, somaDias, diasEntre, datasRompimento, statusPeca, statusInstrumento, rompimentos, agendaRompimentos, duplicarPeca, ordenarInstrumentos, resumoObras, abasQualidade, conforme, resistDe,
   COLUNAS_PECAS, COLUNAS_INSTRUMENTOS, COLUNAS_EXCEL_PECAS, GRUPOS_PECAS, SITUACOES_INSTRUMENTO,
   CHECK_ITENS, CHECK_TITULOS, CHECK_VALORES, CLIMAS, NATUREZA_PADRAO, ACO_MAX, EMBUTIDOS_MAX, RIFA_COPIA, dadosPeca, rifaDe, proximoNumeroRifa, numeroRifaDuplicado, linhasCp, ultimoRifaDaObra, rifaPadrao, instrumentoVencido, htmlRelatorio };

@@ -157,8 +157,10 @@
   .modcard:hover { transform: translateY(-4px) scale(1.01); box-shadow: 0 2px 4px #0000000d, 0 18px 44px #00000026; }
   .modcard:active { transform: scale(.98); }
   .modcard:focus-visible { outline: 3px solid #0071e3; outline-offset: 4px; }
-  .modicone { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; box-shadow: inset 0 1px 0 #ffffff40, 0 6px 16px #00000026; }
+  .modicone { width: 96px; height: 96px; border-radius: 22px; display: grid; place-items: center; box-shadow: inset 0 1px 0 #ffffff40, 0 6px 16px #00000026; }
   .modicone svg { width: 34px; height: 34px; }
+  .modicone { overflow: hidden; background: #000 !important; } /* ícones pintados (fundo preto) dos módulos */
+  .modicone img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .modcard.ap .modicone { background: linear-gradient(145deg, #4a8fd8, #1f4f86); }
   .modcard.cc .modicone { background: linear-gradient(145deg, #3a4556, #12171f); }
   .modcard.cc .modicone svg { stroke: #38bdf8; }
@@ -242,6 +244,41 @@
   .qlcarga .res { font-weight: 700; min-width: 7em; }
   .qlcarga .res.bad { color: #9b1c1c; }
   .qlcarga .res.ok { color: #136c34; }
+  .qlresumo.warn { background: #fff1dc; color: #9a4d00; } .qlresumo.ok { background: #d9f2e1; color: #136c34; }
+  .qltitobra { align-self: center; font-size: 16px; }
+  .qlobras { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 18px; padding: 6px 2px 14px; }
+  .obracard { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #fff; border-radius: 20px; color: #1d1d1f;
+    box-shadow: 0 1px 2px #0000000d, 0 8px 28px #0000001a; border-top: 5px solid #14b8a6; min-width: 0; -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .obracard:hover { transform: translateY(-3px); box-shadow: 0 2px 4px #0000000d, 0 14px 36px #00000026; }
+  .obracard:active { transform: scale(.98); }
+  .obracard:focus-visible { outline: 3px solid #0071e3; outline-offset: 3px; }
+  .obracard h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+  .obracard .etapa { align-self: flex-start; background: #ccfbf1; color: #0f766e; border-radius: 999px; padding: 1px 10px; font-size: 13px; font-weight: 700; }
+  .obracard .obrastats { display: flex; gap: 22px; } .obracard .obrastats b { display: block; font-size: 24px; font-weight: 700; line-height: 1.1; }
+  .obracard small { color: #6e6e73; font-size: 13px; }
+  .qltabwrap { overflow-x: auto; background: #fff; border: 1px solid var(--borda); border-radius: 12px; }
+  .qltab { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .qltab th { background: #eef2f6; text-align: left; padding: 6px 8px; font-size: 12px; color: #52606d; white-space: nowrap; position: sticky; top: 0; }
+  .qltab td { padding: 5px 8px; border-top: 1px solid #e5eaf0; vertical-align: middle; }
+  .qltab tbody tr { cursor: pointer; } .qltab tbody tr:hover { background: #f0f6fc; }
+  .qltab .n { text-align: right; } .qltab .ruim { color: #9b1c1c; font-weight: 700; }
+  .qltab tr.ok td:first-child { box-shadow: inset 4px 0 #16a34a; } .qltab tr.warn td:first-child { box-shadow: inset 4px 0 #f59e0b; } .qltab tr.bad td:first-child { box-shadow: inset 4px 0 #dc2626; }
+  .qltab .acoes { display: flex; gap: 4px; justify-content: flex-end; white-space: nowrap; }
+  .qltab .acoes button { min-height: 30px; padding: 2px 8px; font-size: 12px; }
+  @media (max-width: 700px) {
+    .qltabwrap { overflow: visible; background: none; border: 0; }
+    .qltab, .qltab tbody { display: block; } .qltab thead { display: none; }
+    .qltab tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; background: #fff; border: 1px solid var(--borda); border-left: 4px solid var(--borda); border-radius: 10px; padding: 7px 10px; margin-bottom: 6px; }
+    .qltab tr.ok { border-left-color: #16a34a; } .qltab tr.warn { border-left-color: #f59e0b; } .qltab tr.bad { border-left-color: #dc2626; }
+    .qltab td { display: block; padding: 0; border: 0; order: 5; text-align: left; }
+    .qltab tr.ok td:first-child, .qltab tr.warn td:first-child, .qltab tr.bad td:first-child { box-shadow: none; }
+    .qltab td:empty { display: none; }
+    .qltab td::before { content: attr(data-l) " "; color: #7b8794; font-size: 11px; }
+    .qltab td.nl::before, .qltab td.t0::before, .qltab td.t1::before, .qltab td.t2::before, .qltab td.t3::before { content: none; }
+    .qltab td.ck { order: -1; } .qltab td.t0 { order: 0; font-weight: 700; } .qltab td.t1 { order: 1; flex: 1 1 0; min-width: 0; font-weight: 700; } .qltab td.t2 { order: 2; }
+    .qltab td.t3 { order: 3; flex-basis: 100%; } .qltab td.ac { order: 9; flex-basis: 100%; } .qltab .acoes { justify-content: flex-start; }
+  }
   #qlromp h3 { margin: 16px 0 6px; }
   #qlromp h3 small { font-weight: 500; color: #52606d; }
   #lgxlista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 4px 10px; }
@@ -321,7 +358,7 @@
     #inicio h2 { margin-bottom: 18px; }
     .modulos { gap: 14px; grid-template-columns: 1fr; }
     .modcard { min-height: 0; padding: 20px; gap: 10px; border-radius: 20px; }
-    .modicone { width: 52px; height: 52px; border-radius: 13px; }
+    .modicone { width: 80px; height: 80px; border-radius: 18px; }
     .modcard h3 { font-size: 21px; margin: 0; }
     nav button { padding: 4px 8px; font-size: 13px; }
     .lgfgrade { grid-template-columns: 1fr; }
@@ -411,6 +448,7 @@
     <button data-aba="lgexp" data-mod="logistica">EXPORTAR</button>
     <button data-aba="qlpecas" data-mod="qualidade">PEÇAS</button>
     <button data-aba="qlromp" data-mod="qualidade">ROMPIMENTOS</button>
+    <button data-aba="qlrel" data-mod="qualidade">RELATÓRIO</button>
     <button data-aba="qlinst" data-mod="qualidade">INSTRUMENTOS</button>
     <button data-aba="qlexp" data-mod="qualidade">EXPORTAR</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
@@ -449,29 +487,25 @@
   <h2>Escolha o módulo</h2>
   <div class="modulos">
     <button type="button" class="modcard ap" data-modulo="apontamento">
-      <span class="modicone"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 11.5l2 2 4-4"/><path d="M8.5 17h7"/></svg></span>
+      <span class="modicone"><img src="mod-apontamento.png" alt=""></span>
       <h3>Apontamento Diário</h3>
       <p>Presença da equipe por turno, resumo e taxa de presença, cadastros, equipes e histórico.</p>
       <span class="abrir">Abrir ›</span>
     </button>
     <button type="button" class="modcard cc" data-modulo="concreto">
-      <span class="modicone"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13"/><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg></span>
+      <span class="modicone"><img src="mod-concreto.png" alt=""></span>
       <h3>Concreto</h3>
       <p>Volume de concreto por dia, acumulado e média do mês, gráfico e exportação em imagem.</p>
       <span class="abrir">Abrir ›</span>
     </button>
     <button type="button" class="modcard lg" data-modulo="logistica">
-      <span class="modicone"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M2.5 6.5h10.5v9.5H2.5z"/><path d="M13 9.5h4.2l3.3 3.3V16H13"/><circle cx="7" cy="17.8" r="1.8"/><circle cx="16.8" cy="17.8" r="1.8"/></svg></span>
+      <span class="modicone"><img src="mod-logistica.png" alt=""></span>
       <h3>Logística</h3>
       <p>Frota de veículos e equipamentos, apontamento diário por centro de custo, rateio mensal e exportação para a controladoria.</p>
       <span class="abrir">Abrir ›</span>
     </button>
     <button type="button" class="modcard ql" data-modulo="qualidade">
-      <span class="modicone"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M8.8 12l2.4 2.4 4.2-4.6"/></svg></span>
+      <span class="modicone"><img src="mod-qualidade.png" alt=""></span>
       <h3>Qualidade</h3>
       <p>Peças concretadas, rompimentos de corpos de prova, calibração de instrumentos e relatórios de inspeção.</p>
       <span class="abrir">Abrir ›</span>
@@ -780,20 +814,17 @@
 
 <section id="qlpecas" hidden>
   <div class="barra">
-    <select id="qlpobra" aria-label="Obra"></select>
-    <input type="search" id="qlpbusca" placeholder="Buscar peça, plannix, nota, local" aria-label="Buscar">
-    <select id="qlpstatus" aria-label="Situação"></select>
-    <label>De <input type="date" id="qlpde"></label>
-    <label>Até <input type="date" id="qlpate"></label>
+    <button class="sec" id="qlpvoltar" hidden>‹ Obras</button>
+    <b id="qlpobra" class="qltitobra" hidden></b>
+    <input type="search" id="qlpbusca" placeholder="Buscar peça, plannix, nota, local" aria-label="Buscar" hidden>
+    <select id="qlpstatus" aria-label="Situação" hidden></select>
     <button id="qlpnova">+ Peça</button>
-    <button class="sec" id="qlpselvis">Selecionar visíveis</button>
-    <button class="sec" id="qlpimprimir" disabled>Imprimir vários (0)</button>
     <button class="sec" id="qlpimportar" data-admin>Importar JSON</button>
     <input type="file" id="qlparq" accept=".json,application/json" hidden>
   </div>
   <p class="dica" id="qlpcont"></p>
-  <div class="lgfgrade" id="qlplista"></div>
-  <div class="barra"><button class="sec" id="qlpmais" hidden>Mostrar mais</button></div>
+  <div class="qlobras" id="qlpobras"></div>
+  <div class="qltabwrap" id="qlplista" hidden></div>
   <dialog id="qlpdlg" class="pergunta">
     <form id="qlpform">
       <b id="qlptit">Peça concretada</b>
@@ -803,7 +834,25 @@
         <button type="button" class="sec" id="qlpdup">Duplicar</button><button type="button" class="sec" id="qlprel">Relatório RIFA/MCP</button><button type="button" class="sec" id="qlpexcluir">Excluir</button></div>
     </form>
   </dialog>
-  <dialog id="qlrdlg" class="pergunta">
+</section>
+
+<section id="qlrel" hidden>
+  <div class="barra">
+    <button class="sec" id="qltvoltar" hidden>‹ Obras</button>
+    <b id="qltobra" class="qltitobra" hidden></b>
+    <select id="qltsit" aria-label="Relatório" hidden><option value="">Todos</option><option value="SEM">Sem relatório</option><option value="COM">Com relatório</option></select>
+    <input type="search" id="qltbusca" placeholder="Buscar peça, plannix, nota, RIFA" aria-label="Buscar" hidden>
+    <label id="qltfde" hidden>De <input type="date" id="qltde"></label>
+    <label id="qltfate" hidden>Até <input type="date" id="qltate"></label>
+    <button class="sec" id="qltselvis" hidden>Selecionar visíveis</button>
+    <button id="qltimp" disabled hidden>Imprimir selecionados (0)</button>
+  </div>
+  <p class="dica" id="qltcont"></p>
+  <div class="qlobras" id="qltobras"></div>
+  <div class="qltabwrap" id="qltlista" hidden></div>
+</section>
+
+<dialog id="qlrdlg" class="pergunta">
     <form id="qlrform">
       <b id="qlrtit">Relatório RIFA/MCP</b>
       <div class="barra"><button type="button" class="sec" id="qlrcopiar">Copiar do último relatório desta obra</button><button type="button" class="sec" id="qlrimprimir">Imprimir / PDF</button></div>
@@ -812,8 +861,6 @@
       <div class="barra fim"><button>Salvar</button><button type="button" class="sec" id="qlrcancelar">Cancelar</button></div>
     </form>
   </dialog>
-</section>
-
 <section id="qlromp" hidden>
   <p class="dica">Digite a carga de ruptura (kgf) do corpo de prova de 100 mm: a resistência em MPa é calculada na hora. Vermelho: abaixo do fck (7 dias: abaixo de 70% do fck).</p>
   <div id="qlrsaida"></div>
@@ -1077,7 +1124,7 @@ function trocarModulo(m) {
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
   modAtual = m;
   if (m === "logistica") { lgDados = null; lgXMeses = {}; lgXSel = null; } // entrar pelo cartão sempre busca a frota atualizada (e roda as migrações do servidor)
-  if (m === "qualidade") qlDados = null; // idem: sempre busca peças e instrumentos atualizados
+  if (m === "qualidade") { qlDados = null; qlPObra = qlTObra = ""; } // idem: sempre busca peças e instrumentos atualizados
   const ini = m === "inicio";
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
@@ -2552,7 +2599,7 @@ async function qlCarregar(forcar) {
 }
 async function qlAbrir(id) {
   await qlCarregar();
-  ({ qlpecas: qlPecas, qlromp: qlRomp, qlinst: qlInst, qlexp: qlExportar })[id]();
+  ({ qlpecas: qlPecas, qlromp: qlRomp, qlrel: qlRel, qlinst: qlInst, qlexp: qlExportar })[id]();
 }
 function qlGuardar(lista, r) { const i = lista.findIndex(x => x.ID === r.ID); if (i >= 0) lista[i] = r; else lista.push(r); }
 const QL_COR = { "R7 PENDENTE": "bad", "R28 PENDENTE": "bad", "R7 HOJE": "warn", "R28 HOJE": "warn", "NÃO CONFORME": "bad", "ATENÇÃO 7 DIAS": "warn", CONFORME: "ok", DEVOLVIDA: "info" };
@@ -2567,50 +2614,108 @@ const qlBaixar = (bytes, nome) => {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };
 
-// -- PEÇAS --
-let qlLimite = 150;
-function qlPecasFiltradas() {
-  const obra = $("#qlpobra").value, q = $("#qlpbusca").value.trim().toLowerCase(), st = $("#qlpstatus").value, de = $("#qlpde").value, ate = $("#qlpate").value;
-  return qlDados.pecas.filter(p => (!obra || p.OBRA === obra) && (!de || p.DATA >= de) && (!ate || p.DATA <= ate)
-    && (!q || [p["NOME DA PEÇA"], p.PLANNIX, p.NOTA, p.LOCAL, p["PARTE CONCRETADA"]].join(" ").toLowerCase().includes(q)) && (!st || (st === "SEM RELATÓRIO" ? !rifaDe(p) : statusPeca(p, hoje).includes(st))))
-    .sort((a, b) => String(b.DATA).localeCompare(String(a.DATA)) || Number(b.ORDEM) - Number(a.ORDEM));
+// -- tabela compacta: no PC é tabela; no celular cada linha vira um cartão (só CSS). cols: [{ t: cabeçalho, f: x => texto|nó|lista, c: classe }] --
+function qlTabela(cols, itens, { abrir, cls } = {}) {
+  const cel = (c, x) => { const td = h("td", { className: c.c || "" }); td.setAttribute("data-l", c.t); const v = c.f(x); if (v != null && v !== "" && v !== false) td.append(...[].concat(v)); return td; };
+  const lin = x => h("tr", { className: cls ? cls(x) : "", ...(abrir ? { tabIndex: 0, onclick: () => abrir(x), onkeydown: e => { if (e.target === e.currentTarget) qlTecla(() => abrir(x))(e); } } : {}) }, ...cols.map(c => cel(c, x)));
+  return h("table", { className: "qltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", { className: c.c || "" }, c.t)))), h("tbody", {}, ...itens.map(lin)));
 }
+const qlOrd = p => (p.ORDEM === "" || p.ORDEM == null ? "" : "#" + p.ORDEM);
+const qlSev = f => (f.includes("NÃO CONFORME") || f.some(x => x.endsWith("PENDENTE")) ? "bad" : f.some(x => x.endsWith("HOJE") || x === "ATENÇÃO 7 DIAS") ? "warn" : f.includes("CONFORME") ? "ok" : "");
+const qlRifaNum = p => { const r = rifaDe(p); return r ? "RIFA " + (r.numero || "s/ nº") : ""; };
+const qlPecasObra = o => qlDados.pecas.filter(p => p.OBRA === o).sort((a, b) => Number(a.ORDEM) - Number(b.ORDEM) || String(a.DATA).localeCompare(String(b.DATA)));
+// Cartão de obra (usado em PEÇAS e RELATÓRIO): um por OBRA — o valor já traz a etapa, e ORDEM e "último relatório" são por obra+etapa.
+function qlCartaoObra(r, abrir) {
+  const pill = (txt, c) => h("span", { className: "qlpill " + c }, txt), st = (n, rot) => h("div", {}, h("b", {}, n), h("small", {}, rot));
+  const badges = [r.atrasados && pill(r.atrasados + " rompimento(s) atrasado(s)", "bad"), r.hoje && pill(r.hoje + " rompe(m) hoje", "warn"), r.naoConformes && pill(r.naoConformes + " não conforme(s)", "bad"),
+    r.semRifa && pill(r.semRifa + " sem relatório RIFA", "info")].filter(Boolean);
+  return h("button", { type: "button", className: "obracard", onclick: abrir },
+    h("h3", {}, r.nome), ...(r.etapa ? [h("span", { className: "etapa" }, r.etapa)] : []),
+    h("div", { className: "obrastats" }, st(r.pecas, r.pecas === 1 ? "peça" : "peças"), st(qlFmt(r.volume), "m³ concretados")),
+    h("small", {}, "Concretagens: " + br(r.de) + (r.ate !== r.de ? " a " + br(r.ate) : "")),
+    h("div", { className: "qlpills" }, ...(badges.length ? badges : [pill("Sem pendências", "ok")])));
+}
+const qlCartoesObras = (dest, abrir) => {
+  const rs = resumoObras(qlDados.pecas, hoje);
+  dest.replaceChildren(...(rs.length ? rs.map(r => qlCartaoObra(r, () => abrir(r.obra))) : [h("p", { className: "dica" }, "Nenhuma obra com data de concretagem. Use + Peça (ou Importar JSON em PEÇAS).")]));
+  return rs;
+};
+// atualiza a aba aberta depois de salvar uma peça ou um relatório (o editor do relatório abre de PEÇAS e de RELATÓRIO)
+const qlAtualizar = () => { if (!$("#qlpecas").hidden) qlPecas(); else if (!$("#qlrel").hidden) qlRel(); };
+
+// -- PEÇAS: nível 1 = um cartão por obra; nível 2 (qlPObra) = todos os lançamentos da obra em lista --
+let qlPObra = "";
+const qlResist = (p, k) => { const r = resistDe(p, k); return r == null ? "" : h("span", { className: conforme(p, k) === false ? "ruim" : "" }, qlFmt(r)); };
+const qlColsPecas = [
+  { t: "ORDEM", c: "t0", f: qlOrd }, { t: "DATA", f: p => p.DATA && br(p.DATA) }, { t: "NOTA", f: p => p.NOTA }, { t: "PEÇA", c: "t1", f: p => p["NOME DA PEÇA"] || "(sem nome)" },
+  { t: "PARTE", f: p => p["PARTE CONCRETADA"] }, { t: "PLANNIX", f: p => p.PLANNIX }, { t: "VOLUME (m³)", c: "n", f: p => qlFmt(p["VOLUME PEÇA (m³)"]).replace("—", "") },
+  { t: "FCK", c: "n", f: p => qlFmt(p["FCK PROJETO"]).replace("—", "") }, { t: "R7", c: "n", f: p => qlResist(p, "R7") }, { t: "R28", c: "n", f: p => qlResist(p, "R28") },
+  { t: "SITUAÇÃO", c: "t3", f: p => { const f = qlFlags(p); return f.length ? h("span", { className: "qlpills" }, ...f.map(qlPill)) : ""; } },
+  { t: "RIFA", f: p => (rifaDe(p) ? h("span", { className: "qlpill info" }, qlRifaNum(p)) : "") },
+];
 function qlPecas() {
-  qlOpcoes($("#qlpobra"), "Todas as obras", qlObras());
+  if (qlPObra && !qlDados.pecas.some(p => p.OBRA === qlPObra)) qlPObra = "";
   if (!$("#qlpstatus").options.length) $("#qlpstatus").replaceChildren(h("option", { value: "" }, "Todas as situações"), ...QL_STATUS.map(x => h("option", { value: x }, x)), h("option", { value: "SEM RELATÓRIO" }, "Sem relatório RIFA/MCP"));
-  const lista = qlPecasFiltradas(), mostra = lista.slice(0, qlLimite);
-  $("#qlplista").replaceChildren(...(mostra.length ? mostra.map(qlCartaoPeca) : [h("p", { className: "dica" }, qlDados.pecas.length ? "Nenhuma peça encontrada." : "Nenhuma peça cadastrada. Use + Peça (ou Importar JSON).")]));
-  $("#qlpcont").textContent = lista.length + " de " + qlDados.pecas.length + " peças";
-  $("#qlpmais").hidden = lista.length <= qlLimite;
-  qlSelBtn();
+  const nivel2 = !!qlPObra;
+  ["#qlpvoltar", "#qlpobra", "#qlpbusca", "#qlpstatus"].forEach(i => { $(i).hidden = !nivel2; });
+  $("#qlpobras").hidden = nivel2; $("#qlplista").hidden = !nivel2;
+  if (!nivel2) {
+    const rs = qlCartoesObras($("#qlpobras"), o => { qlPObra = o; $("#qlpbusca").value = ""; $("#qlpstatus").value = ""; qlPecas(); scrollTo(0, 0); });
+    $("#qlpcont").textContent = rs.length ? rs.length + " obra(s) com concretagem · " + rs.reduce((t, r) => t + r.pecas, 0) + " peças. Clique numa obra para ver os lançamentos." : "";
+    return;
+  }
+  const q = $("#qlpbusca").value.trim().toLowerCase(), st = $("#qlpstatus").value, todas = qlPecasObra(qlPObra);
+  const lista = todas.filter(p => (!q || [p["NOME DA PEÇA"], p.PLANNIX, p.NOTA, p.LOCAL, p["PARTE CONCRETADA"]].join(" ").toLowerCase().includes(q)) && (!st || (st === "SEM RELATÓRIO" ? !rifaDe(p) : statusPeca(p, hoje).includes(st))));
+  const [nome, ...et] = qlPObra.split(" — ");
+  $("#qlpobra").textContent = nome + (et.length ? " · " + et.join(" — ") : "");
+  $("#qlplista").replaceChildren(lista.length ? qlTabela(qlColsPecas, lista, { abrir: qlEditarPeca, cls: p => qlSev(qlFlags(p)) }) : h("p", { className: "dica" }, "Nenhuma peça encontrada."));
+  $("#qlpcont").textContent = lista.length + " de " + todas.length + " lançamentos";
 }
-const qlSel = new Set(); // peças marcadas para "Imprimir vários" (sobrevive a filtros e redesenhos)
-function qlSelBtn() {
-  const n = qlDados.pecas.filter(p => qlSel.has(p.ID)).length;
-  $("#qlpimprimir").textContent = "Imprimir vários (" + n + ")"; $("#qlpimprimir").disabled = !n;
+$("#qlpvoltar").onclick = () => { qlPObra = ""; qlPecas(); };
+$("#qlpstatus").onchange = qlPecas;
+$("#qlpbusca").oninput = qlPecas;
+
+// -- RELATÓRIO: escolher a obra (cartões), depois marcar peças e gerar/editar/imprimir o RIFA/MCP --
+let qlTObra = "";
+const qlSel = new Set(); // peças marcadas para impressão em lote (da obra aberta)
+function qlTSelBtn() { $("#qltimp").textContent = "Imprimir selecionados (" + qlSel.size + ")"; $("#qltimp").disabled = !qlSel.size; }
+function qlTFiltradas() {
+  const sit = $("#qltsit").value, q = $("#qltbusca").value.trim().toLowerCase(), de = $("#qltde").value, ate = $("#qltate").value;
+  return qlPecasObra(qlTObra).filter(p => (!sit || (sit === "SEM" ? !rifaDe(p) : !!rifaDe(p))) && (!de || p.DATA >= de) && (!ate || p.DATA <= ate)
+    && (!q || [p["NOME DA PEÇA"], p.PLANNIX, p.NOTA, p.LOCAL, p["PARTE CONCRETADA"], qlRifaNum(p)].join(" ").toLowerCase().includes(q)));
 }
-$("#qlpselvis").onclick = () => { const l = qlPecasFiltradas(), todas = l.every(p => qlSel.has(p.ID)); l.forEach(p => (todas ? qlSel.delete(p.ID) : qlSel.add(p.ID))); qlPecas(); };
-$("#qlpimprimir").onclick = () => qlImprimir(qlDados.pecas.filter(p => qlSel.has(p.ID))
-  .sort((a, b) => String(a.OBRA).localeCompare(String(b.OBRA), "pt-BR") || Number(a.ORDEM) - Number(b.ORDEM)));
-function qlCartaoPeca(p) {
-  const f = qlFlags(p), cls = f.includes("NÃO CONFORME") || f.some(x => x.endsWith("PENDENTE")) ? "bad" : f.some(x => x.endsWith("HOJE") || x === "ATENÇÃO 7 DIAS") ? "warn" : f.includes("CONFORME") ? "ok" : "";
-  const abrir = () => qlEditarPeca(p);
-  const rf = rifaDe(p), parar = fn => e => { e.stopPropagation(); fn(e); };
-  return h("div", { className: "qlcard " + cls, role: "button", tabIndex: 0, onclick: abrir, onkeydown: e => { if (e.target === e.currentTarget) qlTecla(abrir)(e); } },
-    h("div", { className: "fn" }, h("input", { type: "checkbox", className: "rfsel", title: "Marcar para imprimir", checked: qlSel.has(p.ID), onclick: e => e.stopPropagation(), onchange: e => { e.target.checked ? qlSel.add(p.ID) : qlSel.delete(p.ID); qlSelBtn(); } }),
-      h("b", { style: "flex:1" }, "#" + qlFmt(p.ORDEM).replace("—", "") + " · " + (p["NOME DA PEÇA"] || "(sem nome)")),
-      h("span", { className: "acoes" },
-        h("button", { type: "button", className: "sec salvarlinha", title: "Relatório RIFA/MCP", onclick: parar(() => qlRelatorio(p)) }, "Relatório"),
-        h("button", { type: "button", className: "sec salvarlinha", title: "Duplicar para a próxima ordem", onclick: parar(() => qlEditarPeca(duplicarPeca(p, qlDados.pecas))) }, "Duplicar"))),
-    h("small", {}, qlCurto(p.OBRA)),
-    h("small", {}, [p.DATA && br(p.DATA), p.LOCAL, p["PARTE CONCRETADA"], p.PLANNIX && "Plannix " + p.PLANNIX, p.NOTA && "NF " + p.NOTA].filter(Boolean).join(" · ")),
-    h("div", { className: "qlrow" }, h("span", {}, "Vol. " + qlFmt(p["VOLUME PEÇA (m³)"]) + " m³"), h("span", {}, "FCK " + qlFmt(p["FCK PROJETO"])),
-      h("span", { className: conforme(p, "R7") === false ? "bad" : "" }, "R7 " + qlFmt(resistDe(p, "R7"))), h("span", { className: conforme(p, "R28") === false ? "bad" : "" }, "R28 " + qlFmt(resistDe(p, "R28")))),
-    h("div", { className: "qlpills" }, ...(rf ? [h("span", { className: "qlpill info", title: "Relatório RIFA/MCP" }, "RIFA " + (rf.numero || "s/ nº"))] : []), ...f.map(qlPill)));
+function qlRel() {
+  if (qlTObra && !qlDados.pecas.some(p => p.OBRA === qlTObra)) qlTObra = "";
+  const nivel2 = !!qlTObra;
+  ["#qltvoltar", "#qltobra", "#qltsit", "#qltbusca", "#qltfde", "#qltfate", "#qltselvis", "#qltimp"].forEach(i => { $(i).hidden = !nivel2; });
+  $("#qltobras").hidden = nivel2; $("#qltlista").hidden = !nivel2;
+  if (!nivel2) {
+    qlSel.clear();
+    const rs = qlCartoesObras($("#qltobras"), o => { qlTObra = o; $("#qltsit").value = ""; $("#qltbusca").value = ""; $("#qltde").value = $("#qltate").value = ""; qlRel(); scrollTo(0, 0); });
+    $("#qltcont").textContent = rs.length ? "Escolha a obra para gerar os relatórios RIFA/MCP." : "";
+    return;
+  }
+  const todas = qlPecasObra(qlTObra), lista = qlTFiltradas(), [nome, ...et] = qlTObra.split(" — ");
+  $("#qltobra").textContent = nome + (et.length ? " · " + et.join(" — ") : "");
+  const parar = fn => e => { e.stopPropagation(); fn(); };
+  const cols = [
+    { t: "", c: "ck nl", f: p => h("input", { type: "checkbox", className: "rfsel", title: "Marcar para imprimir", checked: qlSel.has(p.ID), onclick: e => e.stopPropagation(), onchange: e => { e.target.checked ? qlSel.add(p.ID) : qlSel.delete(p.ID); qlTSelBtn(); } }) },
+    { t: "ORDEM", c: "t0", f: qlOrd }, { t: "DATA", f: p => p.DATA && br(p.DATA) }, { t: "PEÇA", c: "t1", f: p => p["NOME DA PEÇA"] || "(sem nome)" },
+    { t: "NOTA", f: p => p.NOTA }, { t: "PLANNIX", f: p => p.PLANNIX },
+    { t: "RELATÓRIO", c: "t2", f: p => (rifaDe(p) ? h("span", { className: "qlpill info" }, qlRifaNum(p)) : h("span", { className: "qlpill warn" }, "Sem relatório")) },
+    { t: "", c: "ac nl", f: p => h("span", { className: "acoes" },
+      h("button", { type: "button", className: "salvarlinha", onclick: parar(() => qlRelatorio(p)) }, rifaDe(p) ? "Editar relatório" : "Gerar relatório"),
+      h("button", { type: "button", className: "sec salvarlinha", disabled: !rifaDe(p), title: rifaDe(p) ? "" : "Gere o relatório primeiro", onclick: parar(() => qlImprimir([p])) }, "Imprimir / PDF")) },
+  ];
+  $("#qltlista").replaceChildren(lista.length ? qlTabela(cols, lista, { abrir: qlRelatorio }) : h("p", { className: "dica" }, "Nenhuma peça encontrada."));
+  $("#qltcont").textContent = lista.length + " de " + todas.length + " peças · " + todas.filter(p => rifaDe(p)).length + " com relatório";
+  qlTSelBtn();
 }
-["#qlpobra", "#qlpstatus", "#qlpde", "#qlpate"].forEach(i => { $(i).onchange = () => { qlLimite = 150; qlPecas(); }; });
-$("#qlpbusca").oninput = () => { qlLimite = 150; qlPecas(); };
-$("#qlpmais").onclick = () => { qlLimite += 150; qlPecas(); };
+$("#qltvoltar").onclick = () => { qlTObra = ""; qlRel(); };
+["#qltsit", "#qltde", "#qltate"].forEach(i => { $(i).onchange = qlRel; });
+$("#qltbusca").oninput = qlRel;
+$("#qltselvis").onclick = () => { const l = qlTFiltradas(), todas = l.every(p => qlSel.has(p.ID)); l.forEach(p => (todas ? qlSel.delete(p.ID) : qlSel.add(p.ID))); qlRel(); };
+$("#qltimp").onclick = () => qlImprimir(qlPecasObra(qlTObra).filter(p => qlSel.has(p.ID)));
 
 // Formulário da peça: montado uma vez a partir de GRUPOS_PECAS (mesmas colunas da planilha).
 let qlCampos = null, qlPeca = {}, qlAuto = {};
@@ -2659,7 +2764,7 @@ function qlEditarPeca(p) {
   p = p || {}; qlPeca = p;
   qlOpcoes(qlCampos.OBRA, "— escolha —", [...new Set([...qlObras(), p.OBRA].filter(Boolean))]);
   Object.entries(qlCampos).forEach(([c, el]) => { el.value = p[c] == null ? "" : p[c]; });
-  if (!p.ID && !p.OBRA && $("#qlpobra").value) qlCampos.OBRA.value = $("#qlpobra").value;
+  if (!p.ID && !p.OBRA && qlPObra) qlCampos.OBRA.value = qlPObra;
   if (!p.ID && !p.DATA) qlCampos.DATA.value = hoje;
   if (!p.ID) qlAutoDatas(); else qlAuto = qlDatasAuto(); // peça salva: o que já está igual ao automático continua seguindo a data
   qlRecalc();
@@ -2822,7 +2927,7 @@ $("#qlrform").onsubmit = async e => {
   ["EXC", "R7", "R28"].forEach(k => delete o[k + " RESIST"]); // calculadas no servidor
   try {
     qlGuardar(qlDados.pecas, await api("salvarPeca", o));
-    $("#qlrdlg").close(); qlPecas(); aviso("Relatório salvo.");
+    $("#qlrdlg").close(); qlAtualizar(); aviso("Relatório salvo.");
   } catch (x) { lgErro("#qlrerro", x); }
 };
 
@@ -2861,28 +2966,22 @@ function qlItemRomp(r, cls) {
     h("div", { className: "qlcarga" }, h("small", {}, "Carga (kgf)"), carga, res, salva));
 }
 
-// -- INSTRUMENTOS --
+// -- INSTRUMENTOS: abre com a lista completa, do mais urgente ao menos --
 let qlIId = "";
+const qlColsInst = [
+  { t: "TAG", c: "t1", f: i => i.TAG }, { t: "EQUIPAMENTO", c: "t3", f: i => i.EQUIPAMENTO }, { t: "MARCA", f: i => i.MARCA }, { t: "SITUAÇÃO", f: i => i["SITUAÇÃO"] },
+  { t: "CERTIFICADO", f: i => i.CERTIFICADO }, { t: "RESPONSÁVEL", f: i => i["RESPONSÁVEL"] }, { t: "DATA", f: i => i.DATA && br(i.DATA) }, { t: "VENCIMENTO", f: i => i.VENCIMENTO && br(i.VENCIMENTO) },
+  { t: "ALERTA", c: "t2", f: i => { const s = statusInstrumento(i, hoje); return h("span", { className: "qlpill " + qlSevInst(s) }, s); } },
+];
+const qlSevInst = st => (st === "VENCIDO" ? "bad" : st.startsWith("VENCE") ? "warn" : st === "EM DIA" ? "ok" : "");
 function qlInst() {
   const q = $("#qlibusca").value.trim().toLowerCase(), sit = $("#qlisit").value, so = $("#qliven").checked, st = i => statusInstrumento(i, hoje);
-  const venc = qlDados.instrumentos.filter(i => st(i) === "VENCIDO");
-  $("#qliresumo").replaceChildren(...(venc.length ? [h("div", { className: "qlresumo", role: "alert" }, venc.length + " instrumento(s) vencido(s)")] : []));
-  const lista = qlDados.instrumentos.filter(i => (!q || [i.TAG, i.EQUIPAMENTO, i["CÓDIGO"], i.MARCA, i.CERTIFICADO, i["RESPONSÁVEL"]].join(" ").toLowerCase().includes(q)) && (!sit || i["SITUAÇÃO"] === sit) && (!so || st(i) === "VENCIDO"));
-  const tipos = [...new Set(lista.map(i => i.EQUIPAMENTO))].sort((a, b) => String(a).localeCompare(String(b), "pt-BR"));
-  $("#qlilista").replaceChildren(...(tipos.length ? tipos.flatMap(t => {
-    const doTipo = lista.filter(i => i.EQUIPAMENTO === t).sort((a, b) => String(a.TAG).localeCompare(String(b.TAG), "pt-BR", { numeric: true }));
-    return [h("div", { className: "lggrupo" }, t, h("small", {}, doTipo.length + (doTipo.length === 1 ? " item" : " itens"))), ...doTipo.map(i => qlCartaoInst(i, st(i)))];
-  }) : [h("p", { className: "dica" }, qlDados.instrumentos.length ? "Nenhum instrumento encontrado." : "Nenhum instrumento cadastrado. Use + Instrumento (ou Importar JSON em PEÇAS).")]));
+  const todos = ordenarInstrumentos(qlDados.instrumentos, hoje), nv = todos.filter(i => st(i) === "VENCIDO").length, n30 = todos.filter(i => st(i).startsWith("VENCE")).length;
+  $("#qliresumo").replaceChildren(...(todos.length ? [h("div", { className: "qlresumo " + (nv ? "" : n30 ? "warn" : "ok"), role: nv ? "alert" : "status" }, nv + " vencido(s) · " + n30 + " vencem em " + DIAS_AVISO_INSTRUMENTO + " dias")] : []));
+  const lista = todos.filter(i => (!q || [i.TAG, i.EQUIPAMENTO, i["CÓDIGO"], i.MARCA, i.CERTIFICADO, i["RESPONSÁVEL"]].join(" ").toLowerCase().includes(q)) && (!sit || i["SITUAÇÃO"] === sit) && (!so || st(i) === "VENCIDO"));
+  $("#qlilista").replaceChildren(lista.length ? qlTabela(qlColsInst, lista, { abrir: qlEditarInst, cls: i => qlSevInst(st(i)) }) : h("p", { className: "dica" }, qlDados.instrumentos.length ? "Nenhum instrumento encontrado." : "Nenhum instrumento cadastrado. Use + Instrumento (ou Importar JSON em PEÇAS)."));
   $("#qlicont").textContent = lista.length + " de " + qlDados.instrumentos.length + " instrumentos";
   $("#qlieqs").replaceChildren(...[...new Set(qlDados.instrumentos.map(i => i.EQUIPAMENTO))].map(x => h("option", { value: x })));
-}
-function qlCartaoInst(i, st) {
-  const cls = st === "VENCIDO" ? "bad" : st.startsWith("VENCE") ? "warn" : st === "EM DIA" ? "ok" : "", abrir = () => qlEditarInst(i);
-  return h("div", { className: "qlcard " + cls, role: "button", tabIndex: 0, onclick: abrir, onkeydown: qlTecla(abrir) },
-    h("div", { className: "fn" }, h("b", {}, i.TAG), h("span", { className: "qlpill " + cls }, st)),
-    h("small", {}, [i.MARCA, i["SITUAÇÃO"]].filter(Boolean).join(" · ")),
-    h("small", {}, "Certificado: " + (i.CERTIFICADO || "—") + " · Responsável: " + (i["RESPONSÁVEL"] || "—")),
-    h("small", {}, "Calibrado em " + (i.DATA ? br(i.DATA) : "—") + " · Vencimento: " + (i.VENCIMENTO ? br(i.VENCIMENTO) : "—")));
 }
 ["#qlibusca", "#qlisit", "#qliven"].forEach(i => { $(i).oninput = qlInst; });
 function qlEditarInst(i) {
@@ -3136,8 +3235,16 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-18";
+const VERSAO = "v1.021226-20";
 const NOVIDADES = [
+  ["v1.021226-20", "02/12/2026", [
+    "Novos ícones dos quatro módulos na tela inicial.",
+  ]],
+  ["v1.021226-19", "02/12/2026", [
+    "Qualidade: Peças abre com um cartão por obra; ao clicar, lista todos os lançamentos.",
+    "Qualidade: Instrumentos já abre com a lista completa e os alertas de vencimento.",
+    "Qualidade: nova aba RELATÓRIO para gerar e imprimir o RIFA/MCP; os dados atuais (28 instrumentos e 406 peças da MOVAG) entram automaticamente.",
+  ]],
   ["v1.021226-18", "02/12/2026", [
     "Qualidade: relatório RIFA/MCP por peça (checklists, amostragem, CPs, instrumentos com certificado e rastreabilidade do aço), pronto para imprimir ou salvar em PDF.",
     "Nova obra interna RGR.",

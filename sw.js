@@ -1,5 +1,5 @@
-const CACHE = "apontamento-v44";
-const ARQUIVOS = ["./", "index.html", "config.js", "xlsx.js", "obras.js", "concreto.js", "frota.js", "qualidade.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.png"];
+const CACHE = "apontamento-v46";
+const ARQUIVOS = ["./", "index.html", "config.js", "xlsx.js", "obras.js", "concreto.js", "frota.js", "qualidade.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.png", "mod-apontamento.png", "mod-concreto.png", "mod-logistica.png", "mod-qualidade.png"];
 
 addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => skipWaiting()));
