@@ -163,4 +163,21 @@ function fichaTecnica(veiculos) {
     formatos: Object.fromEntries(ks.flatMap((k, i) => (CAMPOS_FROTA[k][1] === "d" ? [[i + 4, "data"]] : []))) };
 }
 
-if (typeof module !== "undefined") module.exports = { aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, dadosDe, fatosVeiculo };
+// Sugestão do dia: centros de custo e motorista do dia anterior mais recente (até DIAS_SUGESTAO dias antes) em que o veículo
+// (ou o cavalo, se estiver engatado: `veiculos` opcional) foi apontado. `apontamentos` = linhas do servidor ({DATA, VEÍCULO, OBRAS "a; b", MOTORISTA}), em qualquer ordem.
+const DIAS_SUGESTAO = 45;
+const _dia = d => Date.parse(d + "T00:00:00Z") / 864e5;
+function sugestaoDoDia(veiculoId, dataISO, apontamentos, veiculos) {
+  const v = (veiculos || []).find(x => x.ID === veiculoId), id = v && v["VINCULADO A"] ? v["VINCULADO A"] : veiculoId;
+  let melhor = null;
+  for (const a of apontamentos) {
+    const obras = String(a.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean);
+    if (a["VEÍCULO"] !== id || !obras.length || !(a.DATA < dataISO) || _dia(dataISO) - _dia(a.DATA) > DIAS_SUGESTAO || (melhor && a.DATA <= melhor.data)) continue;
+    melhor = { obras, motorista: a.MOTORISTA || "", data: a.DATA };
+  }
+  return melhor;
+}
+// meses (yyyy-mm) que cobrem os DIAS_SUGESTAO dias anteriores a dataISO, do mais recente ao mais antigo
+const mesesParaSugestao = dataISO => [...new Set(Array.from({ length: DIAS_SUGESTAO }, (_, i) => new Date((_dia(dataISO) - 1 - i) * 864e5).toISOString().slice(0, 7)))];
+
+if (typeof module !== "undefined") module.exports = { aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO };

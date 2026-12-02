@@ -189,18 +189,36 @@
   /* MÓDULO LOGÍSTICA (frota) */
   .modcard[hidden] { display: none; } /* all: unset do cartão anularia o atributo hidden */
   .modcard.lg .modicone { background: linear-gradient(145deg, #f97316, #f59e0b); }
-  .lgfgrade { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-  .lgcard { background: #fff; border: 1px solid var(--borda); border-left: 4px solid var(--borda); border-radius: 10px; padding: 10px; display: grid; gap: 8px; align-content: start; }
-  .lgcard.marcado { border-left-color: #f59e0b; }
+  .lgfgrade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 10px; padding-bottom: 8px; }
+  .lgcard { background: #fff; border: 1px solid var(--borda); border-left: 4px solid var(--borda); border-radius: 12px; padding: 10px; display: grid; gap: 8px; align-content: start; }
+  .lgcard.salvo { border-left-color: #16a34a; }
+  .lgcard.sug { border: 2px dashed #f59e0b; background: #fffbf2; }
+  .lgcard.alt { border-left-color: #2563eb; }
+  .lgcard select, .lgcard input { width: 100%; margin: 0; font: inherit; min-height: 40px; }
+  .lgcampo { display: grid; gap: 6px; }
+  .lgrot { font-size: 13px; font-weight: 700; color: #52606d; }
+  .lgslot { display: flex; gap: 6px; }
+  .lgslot select { flex: 1; min-width: 0; }
+  .lgx { flex: none; width: 40px; padding: 0; }
+  .lgmini { min-height: 34px; padding: 2px 12px; font-size: 14px; justify-self: start; }
+  .lgrodape { display: flex; gap: 6px; flex-wrap: wrap; }
+  .lgtag { justify-self: start; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; margin-top: 3px; }
+  .lgtag.salvo { background: #d9f2e1; color: #136c34; }
+  .lgtag.sug { background: #fff1dc; color: #9a4d00; }
+  .lgtag.alt { background: #dbeafe; color: #1d4ed8; }
+  .lgtag.vazio { background: #e8edf2; color: #52606d; }
+  .lgprog { height: 6px; background: #e8edf2; border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
+  .lgprog i { display: block; height: 100%; width: 0; background: #16a34a; transition: width .2s; }
+  .lgdatabar input { flex: 1 1 150px; }
+  .lgfixa { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: flex-end; background: #fff; border-top: 1px solid var(--borda); padding: 10px 12px; margin: 8px -12px 0; }
+  .lgfixa small { color: #1d4ed8; font-weight: 600; margin-right: auto; }
+  #lgsalvar { min-height: 48px; font-size: 17px; padding: 0 28px; }
+  @media (max-width: 600px) { #lgsalvar { flex: 1; } }
   .lgtop { display: flex; gap: 10px; align-items: center; min-width: 0; }
   .lgtop > div { min-width: 0; display: grid; }
   .lgtop small { color: #52606d; overflow-wrap: anywhere; }
   .lgfoto { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex: none; background: #e8edf2; }
   .lgfoto.vazio { display: grid; place-items: center; font-size: 10px; color: #6e6e73; text-align: center; }
-  .lgchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .lgchip { display: inline-flex; align-items: center; background: #fff1dc; color: #9a4d00; border-radius: 999px; padding: 2px 2px 2px 10px; font-weight: 600; font-size: 14px; }
-  .lgchip button { min-height: 26px; width: 26px; padding: 0; border-radius: 50%; background: transparent; color: #9a4d00; border: 0; font-size: 16px; line-height: 1; }
-  .lgmais { min-height: 32px; padding: 2px 12px; }
   .lgvcard { display: flex; gap: 10px; background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; cursor: pointer; align-items: flex-start; min-width: 0; }
   .lgvcard:hover { border-color: var(--cor); }
   .lgvcard.inativo { opacity: .65; }
@@ -223,16 +241,11 @@
   .lgfotobox > div:last-child { display: flex; gap: 6px; flex-wrap: wrap; }
   .lgderiv { background: #fff7e8; border: 1px solid #f5d9a8; border-radius: 8px; padding: 8px 12px; font-size: 14px; display: grid; gap: 2px; }
   .lgerro { color: #9b1c1c; font-weight: 600; min-height: 1.2em; }
-  .pergunta .lgobras { max-height: 50vh; overflow: auto; border: 1px solid var(--borda); border-radius: 6px; margin: 8px 0; }
-  .lgobra { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--borda); cursor: pointer; }
-  .lgobra[hidden] { display: none; }
-  .lgobra.etapa { padding-left: 32px; background: #f7f9fb; }
   .lgbadge.venc { background: #fde2e2; color: #9b1c1c; }
   .lgdados { margin: 6px 0; padding-top: 8px; border-top: 1px solid var(--borda); }
   .lgdados .lgcampos { margin: 6px 0 0; }
   .lgcampos input, .lgcampos select { min-width: 0; }
   @media (max-width: 480px) { .lgdados .lgcampos { grid-template-columns: 1fr; } }
-  .pergunta .lgobra input { width: auto; min-height: 0; margin: 0; }
   #lgrat td.num, #lgrat th.num, #lgcust td.num, #lgcust th.num { text-align: right; }
   .lgghead td { background: #fff1dc; font-weight: 700; }
   #lgrat h3, #lgmot h3 { margin: 16px 0 6px; }
@@ -380,7 +393,7 @@
       <span class="modicone"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2.5 6.5h10.5v9.5H2.5z"/><path d="M13 9.5h4.2l3.3 3.3V16H13"/><circle cx="7" cy="17.8" r="1.8"/><circle cx="16.8" cy="17.8" r="1.8"/></svg></span>
       <h3>Logística</h3>
-      <p>Frota de veículos e equipamentos, apontamento diário por obra, rateio mensal e exportação para a controladoria.</p>
+      <p>Frota de veículos e equipamentos, apontamento diário por centro de custo, rateio mensal e exportação para a controladoria.</p>
       <span class="abrir">Abrir ›</span>
     </button>
   </div>
@@ -535,13 +548,16 @@
 </section>
 
 <section id="lgapont" hidden>
-  <div class="barra">
+  <div class="barra lgdatabar">
+    <button class="sec" id="lgant" aria-label="Dia anterior">‹</button>
     <input type="date" id="lgdata" aria-label="Data">
-    <button class="sec" id="lgcopiar">Copiar dia anterior</button>
-    <button id="lgsalvar">Salvar</button>
+    <button class="sec" id="lgprox" aria-label="Próximo dia">›</button>
+    <button class="sec" id="lghoje">Hoje</button>
   </div>
   <p class="dica" id="lgresumo"></p>
+  <div class="lgprog"><i id="lgprog"></i></div>
   <div class="lgfgrade" id="lglista"></div>
+  <div class="lgfixa"><small id="lgsujo"></small><button id="lgsalvar">Salvar dia (0)</button></div>
 </section>
 
 <section id="lgveic" hidden>
@@ -645,8 +661,8 @@
     <input type="month" id="lgrmes" aria-label="Mês">
     <button class="sec" id="lgrexcel">Exportar Excel</button>
   </div>
-  <p class="dica">Cada dia com apontamento vale 1 dia e é dividido por igual entre as obras daquele dia. O aluguel imputado e os custos do mês seguem essa proporção.</p>
-  <h3>Resumo por obra</h3>
+  <p class="dica">Cada dia com apontamento vale 1 dia e é dividido por igual entre os centros de custo daquele dia. O aluguel imputado e os custos do mês seguem essa proporção.</p>
+  <h3>Resumo por centro de custo</h3>
   <div class="rolagem"><table id="lgrobra"></table></div>
   <h3>Rateio por veículo</h3>
   <div class="rolagem"><table id="lgrveic"></table></div>
@@ -817,7 +833,7 @@ function preencher() {
   cores = {};
   cad.situacoes.forEach(s => { if (/^#[0-9a-fA-F]{6}$/.test(s.COR)) cores[s["SITUAÇÃO"]] = s.COR; });
   $("#legenda").replaceChildren(...Object.keys(cores).map(n => { const e = h("span", {}, n); pintar(e, n); return e; }));
-  linhas.forEach(r => ["OBRA MANHÃ", "OBRA TARDE", "ATIVIDADE MANHÃ", "ATIVIDADE TARDE"].forEach(c => r._el[c].replaceChildren(...(c.startsWith("OBRA") ? modeloObra : modeloAtiv).cloneNode(true).children)));
+  linhas.forEach(r => ["OBRA MANHÃ", "OBRA TARDE", "ATIVIDADE MANHÃ", "ATIVIDADE TARDE"].forEach(c => r._el[c].replaceChildren(...(c.startsWith("CENTRO DE CUSTO") ? modeloObra : modeloAtiv).cloneNode(true).children)));
   linhas.forEach(sync);
 }
 // Fundo da cor da situação (texto branco se escuro); sem cor, volta ao fundo base.
@@ -989,7 +1005,7 @@ function criarLinha(r) {
     if (!CAMPOS.includes(c)) return h("td", {}, r[c] || "");
     const e = c === "MANHÃ" || c === "TARDE"
       ? h("select", {}, h("option", { value: "" }, ""), ...cad.situacoes.map(s => h("option", { value: s["SITUAÇÃO"] }, s["SITUAÇÃO"])))
-      : c === "OBSERVAÇÃO" ? h("input", { type: "text" }) : (c.startsWith("OBRA") ? modeloObra : modeloAtiv).cloneNode(true);
+      : c === "OBSERVAÇÃO" ? h("input", { type: "text" }) : (c.startsWith("CENTRO DE CUSTO") ? modeloObra : modeloAtiv).cloneNode(true);
     e.disabled = visitante();
     e.oninput = () => { r[c] = c === "OBSERVAÇÃO" ? juntarObs(r._ext.checked, e.value) : e.value; sync(r); };
     r._el[c] = e;
@@ -1884,22 +1900,41 @@ async function lgAbrir(id) {
 }
 
 // -- APONTAMENTO FROTA --
+// Cada veículo tem um cartão: centro de custo (um ou vários), motorista e observação. Sem apontamento salvo no dia, o cartão vem
+// preenchido com o último dia anterior que tiver dados (sugestão, tag âmbar); só edição do usuário conta como alteração não salva.
+let lgMeses = {}; // cache de getFrotaMes (mês -> apontamentos) usado na sugestão
+const lgSomaDia = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const lgN = l => l.obras.filter(Boolean).length;
 async function lgApont() {
   if (!$("#lgdata").value) $("#lgdata").value = hoje;
+  lgMeses = {};
   if (lgDia !== $("#lgdata").value) await lgCarregarDia($("#lgdata").value); else lgDesenhar();
+}
+async function lgAnteriores(d) { // apontamentos dos dias anteriores (meses em cache; mês que falhar fica de fora)
+  await Promise.all(mesesParaSugestao(d).filter(m => !lgMeses[m]).map(async m => { try { lgMeses[m] = (await api("getFrotaMes", m)).apontamentos; } catch (e) { /* sem sugestão deste mês */ } }));
+  return mesesParaSugestao(d).flatMap(m => lgMeses[m] || []);
 }
 async function lgCarregarDia(d) {
   const req = ++lgReq;
-  const rows = await api("getFrotaDia", d);
+  const [rows, ant] = await Promise.all([api("getFrotaDia", d), lgAnteriores(d)]);
   if (req !== lgReq) return; // o usuário já trocou de dia
-  lgLinhas = {}; rows.forEach(r => { lgLinhas[r["VEÍCULO"]] = lgLinha(r); });
+  lgLinhas = {}; rows.forEach(r => { lgLinhas[r["VEÍCULO"]] = { ...lgLinha(r), st: "salvo" }; });
+  lgAtivos().filter(v => !lgLinhas[v.ID]).forEach(v => {
+    const s = sugestaoDoDia(v.ID, d, ant, lgDados.veiculos);
+    lgLinhas[v.ID] = s ? { obras: s.obras, motorista: s.motorista, obs: "", st: "sugerido", de: s.data } : { obras: [], motorista: "", obs: "", st: "" };
+  });
   lgDia = d; lgSujo = false; lgDesenhar();
 }
-$("#lgdata").onchange = async () => {
-  if (!$("#lgdata").value) { $("#lgdata").value = lgDia || hoje; return; }
+async function lgMudarDia(d) {
+  if (!d) { $("#lgdata").value = lgDia || hoje; return; }
+  if (d === lgDia) return;
   if (lgSujo && !(await confirmar("Há alterações não salvas neste dia. Descartar?"))) { $("#lgdata").value = lgDia; return; }
-  lgSujo = false; lgCarregarDia($("#lgdata").value);
-};
+  lgSujo = false; $("#lgdata").value = d; lgCarregarDia(d);
+}
+$("#lgdata").onchange = () => lgMudarDia($("#lgdata").value);
+$("#lgant").onclick = () => lgMudarDia(lgSomaDia(lgDia || $("#lgdata").value, -1));
+$("#lgprox").onclick = () => lgMudarDia(lgSomaDia(lgDia || $("#lgdata").value, 1));
+$("#lghoje").onclick = () => lgMudarDia(hoje);
 const lgAtivos = () => lgDados.veiculos.filter(v => lgAtivo(v) && !v["VINCULADO A"]).sort(lgOrdem);
 function lgDesenhar() {
   const vs = lgAtivos();
@@ -1907,8 +1942,12 @@ function lgDesenhar() {
   lgResumoDia();
 }
 function lgResumoDia() {
-  const vs = lgAtivos();
-  $("#lgresumo").textContent = vs.filter(v => lgLinhas[v.ID] && lgLinhas[v.ID].obras.length).length + " de " + vs.length + " veículos com obra neste dia" + (lgSujo ? " · alterações não salvas" : "");
+  const vs = lgAtivos(), x = vs.filter(v => lgLinhas[v.ID] && lgN(lgLinhas[v.ID])).length;
+  const n = Object.entries(lgLinhas).filter(([id, l]) => lgN(l) && lgVeic(id)).length; // o que será gravado
+  $("#lgresumo").textContent = x + " de " + vs.length + " veículos com centro de custo";
+  $("#lgprog").style.width = (vs.length ? Math.round(x / vs.length * 100) : 0) + "%";
+  $("#lgsalvar").textContent = "Salvar dia (" + n + ")";
+  $("#lgsujo").textContent = lgSujo ? "Alterações não salvas" : "";
 }
 function lgSelectMotorista(atual) {
   const mot = lgDados.motoristas.filter(m => m.ATIVO !== "NÃO").map(m => m.NOME), pes = lgDados.motoristasPessoas.filter(n => !mot.includes(n));
@@ -1917,66 +1956,55 @@ function lgSelectMotorista(atual) {
   const s = h("select", { "aria-label": "Motorista" }, h("option", { value: "" }, "— motorista —"), ...fora, ...grupo("Motoristas da Logística", mot), ...grupo("Do Apontamento Diário", pes));
   s.value = atual; return s;
 }
-function lgCartao(v) {
-  const l = (lgLinhas[v.ID] ||= { obras: [], motorista: "", obs: "" });
-  const acopl = lgDados.veiculos.filter(x => x["VINCULADO A"] === v.ID && lgAtivo(x));
-  const mudou = () => { lgSujo = true; c.replaceWith(lgCartao(v)); lgResumoDia(); };
-  const chips = l.obras.map(o => h("span", { className: "lgchip" }, o,
-    h("button", { type: "button", title: "Remover " + o, "aria-label": "Remover " + o, onclick: () => { l.obras = l.obras.filter(x => x !== o); mudou(); } }, "×")));
-  const mais = h("button", { type: "button", className: "sec lgmais", onclick: async () => { const r = await lgEscolherObras(l.obras); if (r) { l.obras = r; mudou(); } } }, "+ Obra");
-  const sel = lgSelectMotorista(l.motorista); sel.onchange = () => { l.motorista = sel.value; lgSujo = true; lgResumoDia(); };
-  const obs = h("input", { placeholder: "Observação (opcional)", maxLength: 300, value: l.obs, oninput: () => { l.obs = obs.value; lgSujo = true; lgResumoDia(); } });
-  const c = h("div", { className: "lgcard" + (l.obras.length ? " marcado" : "") },
-    h("div", { className: "lgtop" }, lgFoto(v.FOTO), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""),
-      ...acopl.map(x => h("small", {}, "+ " + (x.CATEGORIA || "acoplado").toLowerCase() + " " + (x.PLACA || x["CÓDIGO"]))))),
-    h("div", { className: "lgchips" }, ...chips, mais), sel, obs);
-  return c;
-}
-function lgEscolherObras(atuais) {
-  return new Promise(ok => {
-    const sel = new Set(atuais);
-    // valor gravado: "OBRA" ou "OBRA — ETAPA" (centro de custo); a etapa aparece recuada logo abaixo da obra
-    const todas = lgDados.obras.flatMap(o => [{ v: o["ABREVIAÇÃO"], ab: o["ABREVIAÇÃO"], nome: o.NOME }, ...(o.ETAPAS || []).map(e => ({ v: o["ABREVIAÇÃO"] + SEP_ETAPA + e, ab: o["ABREVIAÇÃO"], nome: o.NOME, etapa: e }))]);
-    atuais.filter(a => !todas.some(x => x.v === a)).forEach(a => todas.push({ v: a, ab: a, nome: "" })); // valor antigo ou de obra inativada
-    const info = h("small", { className: "dica" }), cont = () => { info.textContent = sel.size + " de 10 obras"; };
-    const itens = todas.map(o => {
-      const cb = h("input", { type: "checkbox", checked: sel.has(o.v), onchange: () => {
-        if (cb.checked) { if (sel.size >= 10) { cb.checked = false; return; } sel.add(o.v); } else sel.delete(o.v);
-        cont();
-      } });
-      const lab = h("label", { className: "lgobra" + (o.etapa ? " etapa" : "") }, cb, h("span", {}, h("b", {}, o.ab), o.etapa ? SEP_ETAPA + o.etapa : o.nome && o.nome !== o.ab ? SEP_ETAPA + o.nome : ""));
-      lab.dataset.t = (o.v + " " + (o.nome || "")).toLowerCase(); // a busca acha pela obra, pelo nome e pela etapa
-      return lab;
-    });
-    const busca = h("input", { type: "search", placeholder: "Buscar obra", autocomplete: "off", oninput: () => { const q = busca.value.trim().toLowerCase(); itens.forEach(x => { x.hidden = !x.dataset.t.includes(q); }); } });
-    const sim = h("button", { type: "button" }, "OK"), nao = h("button", { type: "button", className: "sec" }, "Cancelar");
-    const d = h("dialog", { className: "pergunta" }, h("b", {}, "Obras do dia"), busca, h("div", { className: "lgobras" }, ...itens), info, h("div", { className: "barra" }, sim, nao));
-    const fim = v => { d.close(); d.remove(); ok(v); };
-    sim.onclick = () => fim(todas.map(o => o.v).filter(a => sel.has(a)));
-    nao.onclick = () => fim(null);
-    d.oncancel = e => { e.preventDefault(); fim(null); };
-    cont(); document.body.append(d); d.showModal(); busca.focus();
+// valor gravado: "OBRA", "OBRA — ETAPA" ou "PÁTIO / PARADO"; cada obra é um grupo com a própria obra e suas etapas
+function lgSelectCusto(atual) {
+  const opt = x => h("option", { value: x }, x);
+  const grupos = lgDados.obras.filter(o => o["ABREVIAÇÃO"] !== PATIO).map(o => {
+    const ab = o["ABREVIAÇÃO"], nome = o.NOME && o.NOME.toUpperCase() !== ab.toUpperCase() ? SEP_ETAPA + o.NOME : "";
+    return h("optgroup", { label: ab + nome }, opt(ab), ...(o.ETAPAS || []).map(e => opt(ab + SEP_ETAPA + e)));
   });
+  const s = h("select", { "aria-label": "Centro de custo" }, h("option", { value: "" }, "— escolha —"), ...grupos, h("optgroup", { label: PATIO }, opt(PATIO)));
+  if (atual && ![...s.options].some(o => o.value === atual)) s.options[0].after(opt(atual)); // valor antigo ou de obra inativada
+  s.value = atual; return s;
+}
+const lgEstado = l => (!lgN(l) ? ["vazio", "sem centro de custo"] : l.st === "alterado" ? ["alt", "alterado"] : l.st === "sugerido" ? ["sug", "sugerido · igual a " + br(l.de).slice(0, 5)] : ["salvo", "salvo"]);
+function lgCartao(v) {
+  const l = (lgLinhas[v.ID] ||= { obras: [], motorista: "", obs: "", st: "" });
+  if (!l.obras.length) l.obras.push("");
+  const acopl = lgDados.veiculos.filter(x => x["VINCULADO A"] === v.ID && lgAtivo(x));
+  const redesenhar = () => { c.replaceWith(lgCartao(v)); lgResumoDia(); };
+  const edit = fn => { fn(); l.st = "alterado"; lgSujo = true; redesenhar(); };
+  const tag = h("span", {}), pintar = () => { const [k, t] = lgEstado(l); c.className = "lgcard " + k; tag.className = "lgtag " + k; tag.textContent = t; };
+  const slots = l.obras.map((o, i) => {
+    const s = lgSelectCusto(o); s.onchange = () => edit(() => { l.obras[i] = s.value; });
+    return h("div", { className: "lgslot" }, s, ...(l.obras.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este centro de custo", "aria-label": "Remover este centro de custo",
+      onclick: () => { if (l.obras[i]) edit(() => l.obras.splice(i, 1)); else { l.obras.splice(i, 1); redesenhar(); } } }, "✕")] : []));
+  });
+  const mot = lgSelectMotorista(l.motorista); mot.onchange = () => edit(() => { l.motorista = mot.value; });
+  const obsAberta = l.obsAberta || l.obs;
+  const obs = h("input", { placeholder: "Observação (opcional)", maxLength: 300, value: l.obs, "aria-label": "Observação", oninput: () => { l.obs = obs.value; l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); } });
+  const c = h("div", {},
+    h("div", { className: "lgtop" }, lgFoto(v.FOTO), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""),
+      ...acopl.map(x => h("small", {}, "+ " + (x.CATEGORIA || "acoplado").toLowerCase() + " " + (x.PLACA || x["CÓDIGO"]))), tag)),
+    h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, "Centro de custo"), ...slots,
+      ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " centros")] : []),
+      ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); redesenhar(); } }, "+ dividir com outro centro de custo")] : [])),
+    mot,
+    h("div", { className: "lgrodape" },
+      h("button", { type: "button", className: "sec lgmini", "aria-expanded": String(!!obsAberta), onclick: () => { l.obsAberta = !obsAberta; redesenhar(); } }, "Observação" + (l.obs ? " •" : "")),
+      ...(lgN(l) || l.obs ? [h("button", { type: "button", className: "sec lgmini", onclick: () => edit(() => { l.obras = [""]; l.motorista = ""; l.obs = ""; l.obsAberta = false; }) }, "Não usado hoje")] : [])),
+    ...(obsAberta ? [obs] : []));
+  pintar(); return c;
 }
 $("#lgsalvar").onclick = async () => {
   if (!lgDia) return;
-  const linhas = Object.entries(lgLinhas).filter(([id, l]) => l.obras.length && lgVeic(id))
-    .map(([id, l]) => ({ "VEÍCULO": id, OBRAS: l.obras, MOTORISTA: l.motorista, "OBSERVAÇÃO": l.obs }));
-  aviso("Salvando...");
-  const n = await api("salvarFrotaDia", lgDia, linhas);
-  lgSujo = false; lgResumoDia(); aviso(n + " veículo(s) apontado(s) em " + br(lgDia) + ".");
-};
-$("#lgcopiar").onclick = async () => {
-  const d = lgDia, [a, m] = d.split("-").map(Number);
-  const achar = async mes => { // último dia anterior a `d` com apontamento naquele mês
-    const r = (await api("getFrotaMes", mes)).apontamentos, ult = r.map(x => x.DATA).filter(x => x < d).sort().pop();
-    return ult ? r.filter(x => x.DATA === ult) : null;
-  };
-  const rows = (await achar(d.slice(0, 7))) || (await achar(new Date(Date.UTC(a, m - 2, 1)).toISOString().slice(0, 7)));
-  if (!rows) return aviso("Nenhum dia anterior com apontamento.", true);
-  if (Object.values(lgLinhas).some(l => l.obras.length) && !(await confirmar("Substituir o que está preenchido pelo apontamento de " + br(rows[0].DATA) + "?"))) return;
-  lgLinhas = {}; rows.forEach(r => { lgLinhas[r["VEÍCULO"]] = lgLinha(r); });
-  lgSujo = true; lgDesenhar(); aviso("Copiado de " + br(rows[0].DATA) + ". Confira e salve.");
+  const d = lgDia, linhas = Object.entries(lgLinhas).filter(([id, l]) => lgN(l) && lgVeic(id))
+    .map(([id, l]) => ({ "VEÍCULO": id, OBRAS: [...new Set(l.obras.filter(Boolean))], MOTORISTA: l.motorista, "OBSERVAÇÃO": l.obs }));
+  aviso("Salvando..."); $("#lgsalvar").disabled = true;
+  try {
+    const n = await api("salvarFrotaDia", d, linhas);
+    lgMeses = {}; lgSujo = false; await lgCarregarDia(d); aviso(n + " veículo(s) apontado(s) em " + br(d) + ".");
+  } finally { $("#lgsalvar").disabled = false; }
 };
 
 // -- VEÍCULOS --
@@ -2181,14 +2209,14 @@ async function lgRateio() {
   const rat = arredondarRateio(rateioMes(lgDados.veiculos, m.apontamentos, m.custos, mes)), obras = resumoPorObra(rat);
   const tot = c => obras.reduce((s, o) => s + o[c], 0), totalGeral = tot("total");
   const td = (t, cls) => h("td", { className: cls || "" }, t), th = (t, cls) => h("th", { className: cls || "" }, t);
-  $("#lgrobra").replaceChildren(h("thead", {}, h("tr", {}, th("OBRA"), th("ALUGUEL IMPUTADO", "num"), th("CUSTOS", "num"), th("TOTAL", "num"), th("% DO TOTAL", "num"))),
+  $("#lgrobra").replaceChildren(h("thead", {}, h("tr", {}, th("CENTRO DE CUSTO"), th("ALUGUEL IMPUTADO", "num"), th("CUSTOS", "num"), th("TOTAL", "num"), th("% DO TOTAL", "num"))),
     h("tbody", {}, ...(obras.length ? obras.map(o => h("tr", {}, td(o.obra), td(brl(o.aluguel), "num"), td(brl(o.custos), "num"), td(brl(o.total), "num"), td(pct(totalGeral ? o.total / totalGeral : 0), "num")))
       : [h("tr", {}, h("td", { colSpan: 5, className: "kvazio" }, "Nenhum aluguel ou custo neste mês."))])),
     h("tfoot", {}, h("tr", {}, td("TOTAL"), td(brl(tot("aluguel")), "num"), td(brl(tot("custos")), "num"), td(brl(totalGeral), "num"), td(obras.length ? "100,0%" : "", "num"))));
   const grupos = new Map();
   rat.forEach(l => { if (!grupos.has(l.veiculo)) grupos.set(l.veiculo, []); grupos.get(l.veiculo).push(l); });
   const ordem = [...grupos.keys()].map(lgVeic).filter(Boolean).sort(lgOrdem);
-  $("#lgrveic").replaceChildren(h("thead", {}, h("tr", {}, th("OBRA"), th("DIAS", "num"), th("%", "num"), th("ALUGUEL", "num"), th("CUSTOS", "num"), th("TOTAL", "num"))),
+  $("#lgrveic").replaceChildren(h("thead", {}, h("tr", {}, th("CENTRO DE CUSTO"), th("DIAS", "num"), th("%", "num"), th("ALUGUEL", "num"), th("CUSTOS", "num"), th("TOTAL", "num"))),
     h("tbody", {}, ...ordem.flatMap(v => {
       const ls = grupos.get(v.ID), pai = v["VINCULADO A"] && lgVeic(v["VINCULADO A"]);
       return [h("tr", { className: "lgghead" }, h("td", { colSpan: 5 }, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : "") + (pai ? " (segue o cavalo " + lgNome(pai) + ")" : "")),
@@ -2283,8 +2311,14 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-3";
+const VERSAO = "v1.021226-4";
 const NOVIDADES = [
+  ["v1.021226-4", "02/12/2026", [
+    "Logística: nova tela diária do Apontamento Frota, mais simples. Cada veículo tem um cartão com o centro de custo do dia (lista por obra, etapa e pátio/parado), motorista e observação.",
+    "Sugestão automática: o dia já vem preenchido com o último apontamento do veículo (até 45 dias antes), marcado como \"sugerido\"; confira e salve.",
+    "Dá para dividir o dia entre vários centros de custo, navegar entre os dias (‹ ›, Hoje) e salvar tudo em \"Salvar dia\". \"Não usado hoje\" limpa o veículo.",
+    "Obras duplicadas unificadas (ex.: OBRA VALE VERDE → VALE VERDE; FNA e RIO TANQUE viraram etapas).",
+  ]],
   ["v1.021226-3", "02/12/2026", [
     "Logística: campos específicos por tipo de equipamento (chassi, km, horímetro, laudos, vencimentos...) no cadastro, no cartão e na aba \"Ficha técnica\" do Excel.",
     "Logística: obra + etapa (centro de custo) no apontamento, como no Apontamento Diário; o rateio e o Excel agrupam por \"OBRA — ETAPA\".",
