@@ -189,6 +189,9 @@
   /* MÓDULO LOGÍSTICA (frota) */
   .modcard[hidden] { display: none; } /* all: unset do cartão anularia o atributo hidden */
   .modcard.lg .modicone { background: linear-gradient(145deg, #f97316, #f59e0b); }
+  #lgxlista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 4px 10px; }
+  #lgxlista .lggrupo { grid-column: 1 / -1; }
+  .lgxitem { display: flex; align-items: center; gap: 6px; }
   .lgfgrade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 10px; padding-bottom: 8px; }
   .lgcard { background: #fff; border: 1px solid var(--borda); border-left: 4px solid var(--borda); border-radius: 12px; padding: 10px; display: grid; gap: 8px; align-content: start; }
   .lgcard.salvo { border-left-color: #16a34a; }
@@ -346,10 +349,11 @@
     <button data-aba="concreto" data-mod="concreto">CONCRETO</button>
     <button data-aba="lgapont" data-mod="logistica">APONTAMENTO FROTA</button>
     <button data-aba="lgresumo2" data-mod="logistica">RESUMO</button>
-    <button data-aba="lgveic" data-mod="logistica">VEÍCULOS</button>
+    <button data-aba="lgveic" data-mod="logistica">CADASTRO</button>
     <button data-aba="lgmot" data-mod="logistica">MOTORISTAS</button>
     <button data-aba="lgcust" data-mod="logistica">CUSTOS</button>
     <button data-aba="lgrat" data-mod="logistica">RATEIO</button>
+    <button data-aba="lgexp" data-mod="logistica">EXPORTAR</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
   </nav>
 </header>
@@ -583,6 +587,7 @@
 </section>
 
 <section id="lgveic" hidden>
+  <h3>Cadastro de veículos e equipamentos</h3>
   <div class="barra">
     <input type="search" id="lgvbusca" placeholder="Buscar código, placa, descrição" aria-label="Buscar">
     <select id="lgvcat" aria-label="Categoria"></select>
@@ -689,6 +694,22 @@
   <div class="rolagem"><table id="lgrobra"></table></div>
   <h3>Rateio por veículo</h3>
   <div class="rolagem"><table id="lgrveic"></table></div>
+</section>
+
+<section id="lgexp" hidden>
+  <div class="barra">
+    <label>De <input type="date" id="lgxde"></label>
+    <label>Até <input type="date" id="lgxate"></label>
+    <button id="lgxexcel">Exportar Excel</button>
+  </div>
+  <p class="dica">Exporta os apontamentos (uma linha por veículo e centro de custo), os dias por centro, os custos e os veículos escolhidos. O rateio em R$ continua na aba RATEIO (por mês).</p>
+  <div class="barra">
+    <input type="search" id="lgxbusca" placeholder="Buscar veículo" aria-label="Buscar veículo">
+    <button class="sec" id="lgxtodos">Todos</button>
+    <button class="sec" id="lgxnenhum">Nenhum</button>
+  </div>
+  <p class="dica" id="lgxinfo"></p>
+  <div id="lgxlista"></div>
 </section>
 
 <section id="senha" hidden>
@@ -899,7 +920,7 @@ function trocarModulo(m) {
   if (!["inicio", "concreto", "logistica"].includes(m)) m = "apontamento";
   if (m === "logistica" ? !(admin() || frotas()) : m !== "inicio" && frotas()) m = "inicio"; // o servidor também barra
   modAtual = m;
-  if (m === "logistica") lgDados = null; // entrar pelo cartão sempre busca a frota atualizada (e roda as migrações do servidor)
+  if (m === "logistica") { lgDados = null; lgXMeses = {}; lgXSel = null; } // entrar pelo cartão sempre busca a frota atualizada (e roda as migrações do servidor)
   const ini = m === "inicio";
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
@@ -1932,7 +1953,7 @@ function lgListas() { // sugestões de categoria/empresa: as padrão + as já us
 }
 async function lgAbrir(id) {
   await lgCarregar();
-  ({ lgapont: lgApont, lgresumo2: lgResumoAba, lgveic: lgVeiculos, lgmot: lgMotoristas, lgcust: lgCustos, lgrat: lgRateio })[id]();
+  ({ lgapont: lgApont, lgresumo2: lgResumoAba, lgveic: lgVeiculos, lgmot: lgMotoristas, lgcust: lgCustos, lgrat: lgRateio, lgexp: lgExportar })[id]();
 }
 
 // -- APONTAMENTO FROTA --
@@ -1986,7 +2007,7 @@ function lgDesenhar() {
   // sugestões de Local / destino: os já usados nos meses carregados e no dia em edição
   $("#lglocais").replaceChildren(...[...new Set([...Object.values(lgMeses).flat().map(a => a.LOCAL), ...Object.values(lgLinhas).map(l => l.local)].map(x => String(x || "").trim()).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, "pt-BR")).map(x => h("option", { value: x })));
-  $("#lglista").replaceChildren(...(vs.length ? lgPorGrupo(vs, lgCartao) : [h("p", { className: "dica" }, "Nenhum veículo ativo. Cadastre em VEÍCULOS.")]));
+  $("#lglista").replaceChildren(...(vs.length ? lgPorGrupo(vs, lgCartao) : [h("p", { className: "dica" }, "Nenhum veículo ativo. Cadastre em CADASTRO.")]));
   lgResumoDia();
 }
 function lgResumoDia() {
@@ -2073,7 +2094,7 @@ $("#lgsalvar").onclick = async () => {
   } finally { $("#lgsalvar").disabled = false; }
 };
 
-// -- VEÍCULOS --
+// -- CADASTRO (veículos e equipamentos) --
 function lgVeiculos() {
   const filtro = (id, rotulo, itens) => { const v = $(id).value; $(id).replaceChildren(h("option", { value: "" }, rotulo), ...[...new Set(itens)].sort().map(x => h("option", { value: x }, x))); $(id).value = v; };
   filtro("#lgvcat", "Todas as categorias", lgDados.veiculos.map(v => v.CATEGORIA).filter(Boolean));
@@ -2308,6 +2329,56 @@ $("#lgrexcel").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   aviso("Excel do rateio de " + brMes(lgRD.mes) + " gerado.");
 };
+
+// -- EXPORTAR --
+let lgXMeses = {}, lgXSel = null, lgXReq = 0, lgXD = null; // meses carregados (cache), IDs marcados, dados do período na tela
+const lgXPeriodo = () => { // erro de validação ou ""
+  const de = $("#lgxde").value, ate = $("#lgxate").value;
+  if (!de || !ate) return "Informe o período.";
+  if (de > ate) return "A data inicial não pode ser maior que a final.";
+  return (Date.parse(ate) - Date.parse(de)) / 864e5 + 1 > 366 ? "O período máximo é de 366 dias." : "";
+};
+async function lgExportar() {
+  if (!$("#lgxde").value) { $("#lgxde").value = hoje.slice(0, 7) + "-01"; $("#lgxate").value = hoje; }
+  if (!lgXSel) lgXSel = new Set(lgDados.veiculos.map(v => v.ID));
+  lgXLista(); await lgXCarregar();
+}
+function lgXLista() {
+  const q = $("#lgxbusca").value.trim().toLowerCase();
+  const vs = lgDados.veiculos.filter(v => !q || [v["CÓDIGO"], v.PLACA, v["DESCRIÇÃO"]].join(" ").toLowerCase().includes(q)).sort(lgOrdem);
+  const item = v => h("label", { className: "lgxitem" }, h("input", { type: "checkbox", checked: lgXSel.has(v.ID), onchange: e => { e.target.checked ? lgXSel.add(v.ID) : lgXSel.delete(v.ID); lgXInfo(); } }),
+    " " + lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : "") + (v.ATIVO === "VENDIDO" ? " (vendido)" : v.ATIVO === "NÃO" ? " (inativo)" : ""));
+  $("#lgxlista").replaceChildren(...lgPorGrupo(vs, item));
+  lgXInfo();
+}
+async function lgXCarregar() {
+  const erro = lgXPeriodo(); $("#lgxexcel").disabled = !!erro;
+  if (erro) { lgXD = null; return lgXInfo(erro); }
+  const de = $("#lgxde").value, ate = $("#lgxate").value, req = ++lgXReq, ms = [];
+  for (let m = de.slice(0, 7); m <= ate.slice(0, 7); m = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) , 1)).toISOString().slice(0, 7)) ms.push(m);
+  lgXInfo("Carregando…");
+  try { await Promise.all(ms.filter(m => !lgXMeses[m]).map(async m => { lgXMeses[m] = await api("getFrotaMes", m); })); } catch (e) { return lgXInfo("Não foi possível carregar o período."); }
+  if (req !== lgXReq) return;
+  lgXD = { apontamentos: ms.flatMap(m => lgXMeses[m].apontamentos), custos: ms.flatMap(m => lgXMeses[m].custos) };
+  lgXInfo();
+}
+function lgXInfo(msg) {
+  const abas = lgXD && !lgXPeriodo() ? abasExportacao(lgDados.veiculos, lgXD.apontamentos, lgXD.custos, $("#lgxde").value, $("#lgxate").value, [...lgXSel]) : null;
+  $("#lgxinfo").textContent = msg || (abas ? `${lgXSel.size} veículos selecionados · ${abas[0].linhas.length} linhas de apontamento · ${abas[2].linhas.length} custos no período.` : "");
+}
+["#lgxde", "#lgxate"].forEach(i => { $(i).onchange = lgXCarregar; });
+$("#lgxbusca").oninput = lgXLista;
+const lgXMarcar = on => { $("#lgxlista").querySelectorAll("input").forEach(i => { i.checked = on; i.onchange({ target: i }); }); };
+$("#lgxtodos").onclick = () => lgXMarcar(true); $("#lgxnenhum").onclick = () => lgXMarcar(false);
+$("#lgxexcel").onclick = () => {
+  if (!lgXD || lgXPeriodo()) return aviso(lgXPeriodo() || "Aguarde o carregamento.", true);
+  if (!lgXSel.size) return aviso("Marque ao menos um veículo.", true);
+  const de = $("#lgxde").value, ate = $("#lgxate").value;
+  const a = h("a", { href: URL.createObjectURL(new Blob([gerarXlsx(abasExportacao(lgDados.veiculos, lgXD.apontamentos, lgXD.custos, de, ate, [...lgXSel]))], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })), download: `Logistica_${de}_a_${ate}.xlsx` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  aviso("Excel de " + br(de) + " a " + br(ate) + " gerado.");
+};
 $("#lgdata").value = hoje; $("#lgcmes").value = $("#lgrmes").value = hoje.slice(0, 7);
 
 // ---- USUÁRIOS (só ADMIN) ----
@@ -2510,8 +2581,12 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-15";
+const VERSAO = "v1.021226-16";
 const NOVIDADES = [
+  ["v1.021226-16", "02/12/2026", [
+    "Logística: nova aba EXPORTAR — Excel por período e por veículos (apontamentos, dias por centro de custo, custos).",
+    "A aba VEÍCULOS passou a se chamar CADASTRO.",
+  ]],
   ["v1.021226-15", "02/12/2026", [
     "Logística: Apontamento Frota e Veículos separados visualmente em Pesados, Equipamentos e Leves.",
   ]],

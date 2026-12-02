@@ -229,4 +229,49 @@ function resumoFrotaDia(veiculos, linhasDoDia, dia) {
   return { grupos, totais };
 }
 
-if (typeof module !== "undefined") module.exports = { gruposAtividades, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, resumoFrotaDia, ST_OPER, ST_PARADO, ST_MANUT };
+// ---- Exportação por período e veículos (aba EXPORTAR): dados brutos para filtrar no Excel; o rateio em R$ fica no RATEIO ----
+const _ROT_GRUPO = { PESADOS: "Pesados", EQUIPAMENTOS: "Equipamentos", LEVES: "Leves" }, _ORD_GRUPO = ["PESADOS", "EQUIPAMENTOS", "LEVES"];
+// idsSelecionados: IDs dos veículos (qualquer situação). Carreta vinculada usa as linhas do cavalo nos dias, rotuladas com a carreta.
+function abasExportacao(veiculos, apontamentos, custos, de, ate, idsSelecionados) {
+  const porId = Object.fromEntries(veiculos.map(v => [String(v.ID), v])), sel = new Set(idsSelecionados.map(String));
+  const noPeriodo = x => String(x.DATA).slice(0, 10) >= de && String(x.DATA).slice(0, 10) <= ate;
+  const ordCod = (a, b) => String(a["CÓDIGO"] || a.PLACA).localeCompare(String(b["CÓDIGO"] || b.PLACA), "pt-BR", { numeric: true });
+  const vs = veiculos.filter(v => sel.has(String(v.ID))).sort((a, b) => _ORD_GRUPO.indexOf(grupoFrota(a.CATEGORIA)) - _ORD_GRUPO.indexOf(grupoFrota(b.CATEGORIA)) || ordCod(a, b));
+  const doCavalo = v => { for (let i = 0; i < 5 && v["VINCULADO A"] && porId[v["VINCULADO A"]]; i++) v = porId[v["VINCULADO A"]]; return v; };
+  const dias = {}; // id do veículo -> data -> linhas do servidor
+  apontamentos.filter(noPeriodo).forEach(a => ((dias[a["VEÍCULO"]] ||= {})[String(a.DATA).slice(0, 10)] ||= []).push(a));
+  const un = l => [...new Set(l.map(x => String(x || "").trim()).filter(Boolean))].join(" / ");
+  const ap = []; // uma linha por veículo x dia x centro
+  vs.forEach(v => Object.entries(dias[String(doCavalo(v).ID)] || {}).forEach(([data, rows]) => {
+    const cs = []; // centros do dia sem repetir, com as atividades de cada um (alinhadas a OBRAS em cada linha)
+    rows.forEach(a => { const g = gruposAtividades(a.ATIVIDADES); String(a.OBRAS || "").split(";").forEach((o, i) => {
+      o = o.trim(); if (!o) return;
+      const c = cs.find(x => x.centro === o) || (cs.push({ centro: o, ativ: [] }), cs[cs.length - 1]);
+      (g[i] || []).forEach(t => { if (!c.ativ.includes(t)) c.ativ.push(t); });
+    }); });
+    const mot = un(rows.map(a => a.MOTORISTA)), loc = un(rows.map(a => a.LOCAL)), obs = un(rows.map(a => a["OBSERVAÇÃO"]));
+    cs.forEach(c => ap.push({ data, v, ...partesCentro(c.centro), centro: c.centro, ativ: c.ativ.join(", "), fracao: 1 / cs.length, mot, loc, obs }));
+  }));
+  ap.sort((a, b) => a.data.localeCompare(b.data) || vs.indexOf(a.v) - vs.indexOf(b.v));
+  const gr = v => _ROT_GRUPO[grupoFrota(v.CATEGORIA)];
+  const porVC = new Map(); // veículo + centro -> dias
+  ap.forEach(a => { const k = a.v.ID + "|" + a.centro; porVC.set(k, { ...(porVC.get(k) || { a, dias: 0 }), dias: (porVC.get(k)?.dias || 0) + a.fracao }); });
+  const totalV = {}; porVC.forEach(x => { totalV[x.a.v.ID] = (totalV[x.a.v.ID] || 0) + x.dias; });
+  const dc = [...porVC.values()].sort((x, y) => vs.indexOf(x.a.v) - vs.indexOf(y.a.v) || x.a.centro.localeCompare(y.a.centro, "pt-BR"));
+  const cu = custos.filter(c => noPeriodo(c) && sel.has(String(c["VEÍCULO"]))).sort((a, b) => String(a.DATA).localeCompare(String(b.DATA)));
+  return [
+    { nome: "Apontamentos", cabecalho: ["Data", "Grupo", "Código veículo", "Placa", "Descrição", "Motorista", "Local", "Código", "Obra", "Etapa", "Atividades", "Fração do dia", "Observação"],
+      larguras: [12, 14, 12, 11, 32, 26, 26, 16, 28, 24, 44, 10, 36], formatos: { 0: "data", 11: "num1" },
+      linhas: ap.map(a => [a.data, gr(a.v), a.v["CÓDIGO"], a.v.PLACA, a.v["DESCRIÇÃO"], a.mot, a.loc, a.codigo, a.obra, a.etapa, a.ativ, a.fracao, a.obs]) },
+    { nome: "Dias por centro", cabecalho: ["Grupo", "Código veículo", "Placa", "Descrição", "Código", "Obra", "Etapa", "Dias", "% do veículo"], larguras: [14, 12, 11, 32, 16, 28, 24, 8, 12],
+      linhas: dc.map(({ a, dias: d }) => [gr(a.v), a.v["CÓDIGO"], a.v.PLACA, a.v["DESCRIÇÃO"], a.codigo, a.obra, a.etapa, d, d / totalV[a.v.ID]]), formatos: { 7: "num1", 8: "pct" },
+      totais: ["TOTAL", "", "", "", "", "", "", dc.reduce((s, x) => s + x.dias, 0), ""] },
+    { nome: "Custos", cabecalho: ["Data", "Código veículo", "Placa", "Tipo", "Descrição", "Valor"], larguras: [12, 12, 11, 22, 40, 15], formatos: { 0: "data", 5: "moeda" },
+      linhas: cu.map(c => [String(c.DATA).slice(0, 10), porId[c["VEÍCULO"]]?.["CÓDIGO"] ?? c["VEÍCULO"], porId[c["VEÍCULO"]]?.PLACA || "", c.TIPO, c["DESCRIÇÃO"], Number(c.VALOR) || 0]),
+      totais: ["TOTAL", "", "", "", "", _r2(cu.reduce((s, c) => s + (Number(c.VALOR) || 0), 0))] },
+    { nome: "Veículos", cabecalho: ["Grupo", "Código", "Placa", "Descrição", "Categoria", "Empresa", "Situação"], larguras: [14, 12, 11, 32, 20, 20, 10],
+      linhas: vs.map(v => [gr(v), v["CÓDIGO"], v.PLACA, v["DESCRIÇÃO"], v.CATEGORIA, v.EMPRESA, SITUACAO[v.ATIVO] || "Ativo"]) },
+  ];
+}
+
+if (typeof module !== "undefined") module.exports = { abasExportacao, gruposAtividades, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, resumoFrotaDia, ST_OPER, ST_PARADO, ST_MANUT };
