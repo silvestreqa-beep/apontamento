@@ -487,25 +487,25 @@
   <h2>Escolha o módulo</h2>
   <div class="modulos">
     <button type="button" class="modcard ap" data-modulo="apontamento">
-      <span class="modicone"><img src="mod-apontamento.png" alt=""></span>
+      <span class="modicone"><img src="modulo-apontamento.png" alt=""></span>
       <h3>Apontamento Diário</h3>
       <p>Presença da equipe por turno, resumo e taxa de presença, cadastros, equipes e histórico.</p>
       <span class="abrir">Abrir ›</span>
     </button>
     <button type="button" class="modcard cc" data-modulo="concreto">
-      <span class="modicone"><img src="mod-concreto.png" alt=""></span>
+      <span class="modicone"><img src="modulo-concreto.png" alt=""></span>
       <h3>Concreto</h3>
       <p>Volume de concreto por dia, acumulado e média do mês, gráfico e exportação em imagem.</p>
       <span class="abrir">Abrir ›</span>
     </button>
     <button type="button" class="modcard lg" data-modulo="logistica">
-      <span class="modicone"><img src="mod-logistica.png" alt=""></span>
+      <span class="modicone"><img src="modulo-logistica.png" alt=""></span>
       <h3>Logística</h3>
       <p>Frota de veículos e equipamentos, apontamento diário por centro de custo, rateio mensal e exportação para a controladoria.</p>
       <span class="abrir">Abrir ›</span>
     </button>
     <button type="button" class="modcard ql" data-modulo="qualidade">
-      <span class="modicone"><img src="mod-qualidade.png" alt=""></span>
+      <span class="modicone"><img src="modulo-qualidade.png" alt=""></span>
       <h3>Qualidade</h3>
       <p>Peças concretadas, rompimentos de corpos de prova, calibração de instrumentos e relatórios de inspeção.</p>
       <span class="abrir">Abrir ›</span>
@@ -3235,8 +3235,11 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-21";
+const VERSAO = "v1.021226-22";
 const NOVIDADES = [
+  ["v1.021226-22", "02/12/2026", [
+    "Correção: os ícones novos dos módulos (sem fundo) agora aparecem para todos.",
+  ]],
   ["v1.021226-21", "02/12/2026", [
     "Ícones dos módulos sem o fundo preto.",
   ]],
