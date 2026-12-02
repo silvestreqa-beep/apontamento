@@ -3,6 +3,44 @@ const SEM_APONTAMENTO = "SEM APONTAMENTO", PATIO = "PÁTIO / PARADO";
 const TIPOS_CUSTO = ["Combustível", "Manutenção", "Pneus", "Seguro", "IPVA/Licenciamento", "Outros"];
 const CATEGORIAS_FROTA = ["Cavalo mecânico", "Carreta", "Caminhão", "Caminhão munck", "Guindaste", "Empilhadeira", "Retroescavadeira", "Veículo leve", "Outro"];
 
+// Campos específicos por tipo de equipamento (guardados em DADOS, JSON {chave: valor}): chave -> [rótulo, tipo, opções].
+// Tipos: t texto, s lista (texto), n número >= 0, d data (yyyy-mm-dd). O servidor (FROTA_DADOS em Code.gs) tem as mesmas chaves e tipos: um teste compara.
+const CAMPOS_FROTA = {
+  chassi: ["Chassi", "t"], renavam: ["Renavam", "t"], marca: ["Marca", "t"], modelo: ["Modelo", "t"], anoModelo: ["Ano/modelo", "t"], cor: ["Cor", "t"],
+  combustivel: ["Combustível", "s", ["Gasolina", "Etanol", "Flex", "Diesel", "Elétrico", "Híbrido", "GNV"]],
+  seguradora: ["Seguradora / apólice", "t"], rastreador: ["Rastreador", "t"], kmAtual: ["Km atual", "n"],
+  vencLicenciamento: ["Vencimento do licenciamento (CRLV)", "d"], vencSeguro: ["Vencimento do seguro", "d"],
+  proxRevisaoData: ["Próxima revisão (data)", "d"], proxRevisaoKm: ["Próxima revisão (km)", "n"],
+  tracao: ["Tração", "s", ["4x2", "6x2", "6x4", "8x4"]], cmt: ["CMT (t)", "n"],
+  tipoCarreta: ["Tipo de carreta", "s", ["Prancha", "Prancha rebaixada", "Extensível", "Baú", "Graneleira", "Sider", "Tanque", "Outra"]],
+  eixos: ["Eixos", "n"], capacidadeCarga: ["Capacidade de carga (t)", "n"], comprimento: ["Comprimento (m)", "n"],
+  capacidadeTm: ["Capacidade (t·m)", "n"], alcanceLanca: ["Alcance da lança (m)", "n"], numSerie: ["Nº de série", "t"],
+  validadeLaudo: ["Validade do laudo / ART (NR-11/NR-12)", "d"], ultimaInspecao: ["Última inspeção", "d"],
+  horimetro: ["Horímetro (h)", "n"], capacidade: ["Capacidade (t)", "n"], combustivelMaq: ["Combustível da máquina", "s", ["GLP", "Diesel", "Elétrica", "Gasolina"]],
+  proxRevisaoHoras: ["Próxima revisão (h)", "n"], alturaElevacao: ["Altura de elevação (m)", "n"],
+};
+const _VEIC = ["chassi", "renavam", "marca", "modelo", "anoModelo", "cor", "combustivel", "kmAtual", "vencLicenciamento", "seguradora", "vencSeguro", "rastreador", "proxRevisaoData", "proxRevisaoKm"];
+const _MAQ = ["numSerie", "horimetro", "capacidade", "combustivelMaq", "validadeLaudo", "proxRevisaoHoras"], _ICAMBO = ["numSerie", "validadeLaudo", "ultimaInspecao"];
+const CAMPOS_POR_CATEGORIA = {
+  "Veículo leve": _VEIC, "Caminhão": _VEIC, "Outro": _VEIC,
+  "Cavalo mecânico": [..._VEIC, "tracao", "cmt"],
+  "Carreta": ["chassi", "renavam", "marca", "modelo", "anoModelo", "vencLicenciamento", "seguradora", "vencSeguro", "rastreador", "tipoCarreta", "eixos", "capacidadeCarga", "comprimento"],
+  "Caminhão munck": [..._VEIC, "capacidadeTm", "alcanceLanca", ..._ICAMBO], "Guindaste": [..._VEIC, "capacidadeTm", "alcanceLanca", ..._ICAMBO],
+  "Empilhadeira": [..._MAQ, "alturaElevacao"], "Retroescavadeira": _MAQ,
+};
+// chaves visíveis para a categoria (sem diferenciar caixa); categoria fora da lista não tem campos
+const camposDaCategoria = cat => CAMPOS_POR_CATEGORIA[CATEGORIAS_FROTA.find(c => c.toLowerCase() === String(cat || "").trim().toLowerCase())] || [];
+// DADOS (texto JSON da planilha) -> objeto; qualquer coisa inválida vira {}
+const dadosDe = v => { try { const o = JSON.parse(v && v.DADOS); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+// Resumo para o cartão do veículo: até 2 fatos (Km, horímetro...) e alertas de vencimento (data anterior a `hoje`, yyyy-mm-dd)
+function fatosVeiculo(v, hoje) {
+  const d = dadosDe(v), n = k => (d[k] !== undefined && d[k] !== "" && Number.isFinite(Number(d[k])) ? Number(d[k]).toLocaleString("pt-BR") : "");
+  const fatos = [["kmAtual", "Km ", ""], ["horimetro", "Horímetro ", " h"], ["capacidadeTm", "Capacidade ", " t·m"], ["capacidade", "Capacidade ", " t"]]
+    .filter(([k]) => n(k)).map(([k, a, b]) => a + n(k) + b).slice(0, 2);
+  const vencido = k => /^\d{4}-\d{2}-\d{2}$/.test(d[k] || "") && d[k] < hoje;
+  return { fatos, alertas: [...(vencido("vencLicenciamento") ? ["Licenciamento vencido"] : []), ...(vencido("validadeLaudo") ? ["Laudo vencido"] : [])] };
+}
+
 const _centavos = x => Math.round((Number(x) || 0) * 100);
 const _idxMes = m => { const [a, b] = String(m).split("-").map(Number); return a * 12 + b - 1; };
 const _mesDe = i => Math.floor(i / 12) + "-" + String(i % 12 + 1).padStart(2, "0");
@@ -94,10 +132,10 @@ function abasRateio(veiculos, apontamentos, custos, mes) {
   const obras = resumoPorObra(rat), totalGeral = _soma(obras, "total");
   const det = rat.map(l => ({ ...l, v: porId[l.veiculo] })).sort((a, b) => a.obra.localeCompare(b.obra, "pt-BR") || String(a.v["CÓDIGO"]).localeCompare(String(b.v["CÓDIGO"]), "pt-BR", { numeric: true }));
   return [
-    { nome: "Resumo por Obra", cabecalho: ["Obra", "Aluguel imputado", "Custos", "Total", "% do total"], larguras: [28, 18, 16, 16, 12],
+    { nome: "Resumo por Obra", cabecalho: ["Obra / Centro de custo", "Aluguel imputado", "Custos", "Total", "% do total"], larguras: [28, 18, 16, 16, 12],
       linhas: obras.map(o => [o.obra, o.aluguel, o.custos, o.total, totalGeral ? o.total / totalGeral : 0]),
       formatos: { 1: "moeda", 2: "moeda", 3: "moeda", 4: "pct" }, totais: ["TOTAL", _soma(obras, "aluguel"), _soma(obras, "custos"), totalGeral, totalGeral ? 1 : 0] },
-    { nome: "Rateio Detalhado", cabecalho: ["Obra", "Código", "Placa", "Descrição", "Categoria", "Empresa", "Dias", "%", "Aluguel", "Custos", "Total"],
+    { nome: "Rateio Detalhado", cabecalho: ["Obra / Centro de custo", "Código", "Placa", "Descrição", "Categoria", "Empresa", "Dias", "%", "Aluguel", "Custos", "Total"],
       larguras: [28, 12, 11, 32, 20, 20, 8, 9, 15, 15, 15],
       linhas: det.map(l => [l.obra, l.v["CÓDIGO"], l.v.PLACA, l.v["DESCRIÇÃO"], l.v.CATEGORIA, l.v.EMPRESA, l.dias, l.fracao, l.aluguel, l.custos, l.total]),
       formatos: { 6: "num1", 7: "pct", 8: "moeda", 9: "moeda", 10: "moeda" }, totais: ["TOTAL", "", "", "", "", "", "", "", _soma(det, "aluguel"), _soma(det, "custos"), _soma(det, "total")] },
@@ -112,7 +150,17 @@ function abasRateio(veiculos, apontamentos, custos, mes) {
     { nome: "Custos", cabecalho: ["Data", "Código", "Placa", "Tipo", "Descrição", "Valor"], larguras: [12, 12, 11, 22, 40, 15],
       linhas: mesCu.slice().sort((a, b) => a.DATA.localeCompare(b.DATA)).map(c => [c.DATA, cod(c["VEÍCULO"]), pl(c["VEÍCULO"]), c.TIPO, c["DESCRIÇÃO"], Number(c.VALOR) || 0]),
       formatos: { 0: "data", 5: "moeda" }, totais: ["TOTAL", "", "", "", "", _r2(mesCu.reduce((s, c) => s + (Number(c.VALOR) || 0), 0))] },
+    fichaTecnica(veiculos),
   ];
 }
 
-if (typeof module !== "undefined") module.exports = { aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA };
+// Ficha técnica: uma coluna por campo do catálogo que tenha valor em pelo menos um veículo
+function fichaTecnica(veiculos) {
+  const dados = veiculos.map(dadosDe), ks = Object.keys(CAMPOS_FROTA).filter(k => dados.some(d => d[k] !== undefined && d[k] !== ""));
+  const val = (d, k) => (d[k] === undefined || d[k] === "" ? "" : CAMPOS_FROTA[k][1] === "n" && Number.isFinite(Number(d[k])) ? Number(d[k]) : d[k]);
+  return { nome: "Ficha técnica", cabecalho: ["Código", "Placa", "Descrição", "Categoria", ...ks.map(k => CAMPOS_FROTA[k][0])], larguras: [12, 11, 32, 20, ...ks.map(() => 20)],
+    linhas: veiculos.map((v, i) => [v["CÓDIGO"], v.PLACA, v["DESCRIÇÃO"], v.CATEGORIA, ...ks.map(k => val(dados[i], k))]),
+    formatos: Object.fromEntries(ks.flatMap((k, i) => (CAMPOS_FROTA[k][1] === "d" ? [[i + 4, "data"]] : []))) };
+}
+
+if (typeof module !== "undefined") module.exports = { aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, dadosDe, fatosVeiculo };

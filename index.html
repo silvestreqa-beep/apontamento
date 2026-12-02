@@ -226,6 +226,12 @@
   .pergunta .lgobras { max-height: 50vh; overflow: auto; border: 1px solid var(--borda); border-radius: 6px; margin: 8px 0; }
   .lgobra { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--borda); cursor: pointer; }
   .lgobra[hidden] { display: none; }
+  .lgobra.etapa { padding-left: 32px; background: #f7f9fb; }
+  .lgbadge.venc { background: #fde2e2; color: #9b1c1c; }
+  .lgdados { margin: 6px 0; padding-top: 8px; border-top: 1px solid var(--borda); }
+  .lgdados .lgcampos { margin: 6px 0 0; }
+  .lgcampos input, .lgcampos select { min-width: 0; }
+  @media (max-width: 480px) { .lgdados .lgcampos { grid-template-columns: 1fr; } }
   .pergunta .lgobra input { width: auto; min-height: 0; margin: 0; }
   #lgrat td.num, #lgrat th.num, #lgcust td.num, #lgcust th.num { text-align: right; }
   .lgghead td { background: #fff1dc; font-weight: 700; }
@@ -575,6 +581,7 @@
         <label>Vinculado a (cavalo) <select id="lgvvinc"></select></label>
         <label class="chk"><input type="checkbox" id="lgvativo2"> Ativo</label>
         <small class="dica cheio" id="lgvdica">Carreta ou implemento acoplado herda os apontamentos do cavalo e não aparece no apontamento diário.</small>
+        <div class="cheio lgdados" id="lgvdados" hidden></div>
         <label class="cheio">Observações <textarea id="lgvobs" rows="2" maxlength="400"></textarea></label>
       </div>
       <div class="lgderiv" id="lgvderiv"></div>
@@ -1928,23 +1935,24 @@ function lgCartao(v) {
 function lgEscolherObras(atuais) {
   return new Promise(ok => {
     const sel = new Set(atuais);
-    const todas = [...lgDados.obras, ...atuais.filter(a => !lgDados.obras.some(o => o["ABREVIAÇÃO"] === a)).map(a => ({ "ABREVIAÇÃO": a, NOME: "" }))];
+    // valor gravado: "OBRA" ou "OBRA — ETAPA" (centro de custo); a etapa aparece recuada logo abaixo da obra
+    const todas = lgDados.obras.flatMap(o => [{ v: o["ABREVIAÇÃO"], ab: o["ABREVIAÇÃO"], nome: o.NOME }, ...(o.ETAPAS || []).map(e => ({ v: o["ABREVIAÇÃO"] + SEP_ETAPA + e, ab: o["ABREVIAÇÃO"], nome: o.NOME, etapa: e }))]);
+    atuais.filter(a => !todas.some(x => x.v === a)).forEach(a => todas.push({ v: a, ab: a, nome: "" })); // valor antigo ou de obra inativada
     const info = h("small", { className: "dica" }), cont = () => { info.textContent = sel.size + " de 10 obras"; };
     const itens = todas.map(o => {
-      const ab = o["ABREVIAÇÃO"];
-      const cb = h("input", { type: "checkbox", checked: sel.has(ab), onchange: () => {
-        if (cb.checked) { if (sel.size >= 10) { cb.checked = false; return; } sel.add(ab); } else sel.delete(ab);
+      const cb = h("input", { type: "checkbox", checked: sel.has(o.v), onchange: () => {
+        if (cb.checked) { if (sel.size >= 10) { cb.checked = false; return; } sel.add(o.v); } else sel.delete(o.v);
         cont();
       } });
-      const lab = h("label", { className: "lgobra" }, cb, h("span", {}, h("b", {}, ab), o.NOME && o.NOME !== ab ? " — " + o.NOME : ""));
-      lab.dataset.t = (ab + " " + (o.NOME || "")).toLowerCase();
+      const lab = h("label", { className: "lgobra" + (o.etapa ? " etapa" : "") }, cb, h("span", {}, h("b", {}, o.ab), o.etapa ? SEP_ETAPA + o.etapa : o.nome && o.nome !== o.ab ? SEP_ETAPA + o.nome : ""));
+      lab.dataset.t = (o.v + " " + (o.nome || "")).toLowerCase(); // a busca acha pela obra, pelo nome e pela etapa
       return lab;
     });
     const busca = h("input", { type: "search", placeholder: "Buscar obra", autocomplete: "off", oninput: () => { const q = busca.value.trim().toLowerCase(); itens.forEach(x => { x.hidden = !x.dataset.t.includes(q); }); } });
     const sim = h("button", { type: "button" }, "OK"), nao = h("button", { type: "button", className: "sec" }, "Cancelar");
     const d = h("dialog", { className: "pergunta" }, h("b", {}, "Obras do dia"), busca, h("div", { className: "lgobras" }, ...itens), info, h("div", { className: "barra" }, sim, nao));
     const fim = v => { d.close(); d.remove(); ok(v); };
-    sim.onclick = () => fim(todas.map(o => o["ABREVIAÇÃO"]).filter(a => sel.has(a)));
+    sim.onclick = () => fim(todas.map(o => o.v).filter(a => sel.has(a)));
     nao.onclick = () => fim(null);
     d.oncancel = e => { e.preventDefault(); fim(null); };
     cont(); document.body.append(d); d.showModal(); busca.focus();
@@ -1995,22 +2003,36 @@ function lgSaldoTxt(v, mes) {
 }
 function lgCartaoVeic(v, mes) {
   const quitado = lgNum(v["VALOR AQUISIÇÃO"]) > 0 && lgNum(v["ALUGUEL MENSAL"]) > 0 && v["DATA AQUISIÇÃO"] && saldoAmortizar(v, mes) === 0;
-  const pai = v["VINCULADO A"] && lgVeic(v["VINCULADO A"]);
+  const pai = v["VINCULADO A"] && lgVeic(v["VINCULADO A"]), fv = fatosVeiculo(v, hoje);
   return h("div", { className: "lgvcard" + (lgAtivo(v) ? "" : " inativo"), role: "button", tabIndex: 0, onclick: () => lgEditarVeic(v), onkeydown: e => { if (e.key === "Enter") lgEditarVeic(v); } },
     lgFoto(v.FOTO),
     h("div", { className: "lgvinfo" }, h("b", {}, lgNome(v)), h("span", {}, v["DESCRIÇÃO"] || ""), h("small", {}, [v.CATEGORIA, v.EMPRESA].filter(Boolean).join(" · ")),
       ...(pai ? [h("small", {}, "Engatado em " + lgNome(pai))] : []),
+      ...(fv.fatos.length ? [h("small", {}, fv.fatos.join(" · "))] : []),
       h("small", {}, "Aluguel/mês: " + brl(v["ALUGUEL MENSAL"])), h("small", {}, "Saldo a amortizar: " + lgSaldoTxt(v, mes)),
-      h("div", { className: "lgbadges" }, ...(quitado ? [h("span", { className: "lgbadge ok" }, "Quitado")] : []), ...(lgAtivo(v) ? [] : [h("span", { className: "lgbadge" }, "Inativo")]))));
+      h("div", { className: "lgbadges" }, ...fv.alertas.map(a => h("span", { className: "lgbadge venc" }, a)), ...(quitado ? [h("span", { className: "lgbadge ok" }, "Quitado")] : []), ...(lgAtivo(v) ? [] : [h("span", { className: "lgbadge" }, "Inativo")]))));
 }
 
 let lgVId = "", lgFotoAtual = "";
+let lgDadosVeic = {}; // valores dos campos específicos (todas as chaves, mesmo as ocultas pela categoria atual); só as visíveis são enviadas
+function lgDadosForm() {
+  const cat = $("#lgvcat2").value.trim(), ks = camposDaCategoria(cat), box = $("#lgvdados");
+  box.hidden = !ks.length;
+  box.replaceChildren(...(ks.length ? [h("b", {}, "Dados específicos (" + cat + ")"), h("div", { className: "lgcampos" }, ...ks.map(k => {
+    const [rot, t, ops] = CAMPOS_FROTA[k], atual = lgDadosVeic[k] == null ? "" : String(lgDadosVeic[k]);
+    const el = t === "s" ? h("select", {}, h("option", { value: "" }, "—"), ...(atual && !ops.includes(atual) ? [atual] : []).concat(ops).map(o => h("option", { value: o }, o)))
+      : h("input", t === "n" ? { type: "number", min: 0, step: "any", inputMode: "decimal" } : t === "d" ? { type: "date" } : { maxLength: 120, autocomplete: "off" });
+    el.value = atual; el.oninput = () => { lgDadosVeic[k] = el.value; };
+    return h("label", {}, rot, el);
+  }))] : []));
+}
 function lgPrevia() { $("#lgvprev").replaceChildren(lgFoto(lgFotoAtual)); $("#lgvrem").hidden = !lgFotoAtual; }
 function lgLerForm() {
   const g = id => $(id).value.trim();
   return { "CÓDIGO": g("#lgvcod"), PLACA: g("#lgvplaca").toUpperCase(), "DESCRIÇÃO": g("#lgvdesc"), CATEGORIA: g("#lgvcat2"), EMPRESA: g("#lgvemp2"), ANO: g("#lgvano"),
     "PREÇO FIPE": g("#lgvfipe"), "VALOR AQUISIÇÃO": g("#lgvvalor"), "DATA AQUISIÇÃO": g("#lgvdata"), "ALUGUEL MENSAL": g("#lgvalug"),
-    "VINCULADO A": $("#lgvvinc").value, ATIVO: $("#lgvativo2").checked ? "SIM" : "NÃO", "OBSERVAÇÕES": g("#lgvobs") };
+    "VINCULADO A": $("#lgvvinc").value, ATIVO: $("#lgvativo2").checked ? "SIM" : "NÃO", "OBSERVAÇÕES": g("#lgvobs"),
+    DADOS: Object.fromEntries(camposDaCategoria(g("#lgvcat2")).map(k => [k, String(lgDadosVeic[k] == null ? "" : lgDadosVeic[k]).trim()]).filter(([, x]) => x !== "")) };
 }
 function lgDerivados() {
   const v = lgLerForm(), mes = hoje.slice(0, 7), V = lgNum(v["VALOR AQUISIÇÃO"]), R = lgNum(v["ALUGUEL MENSAL"]);
@@ -2021,10 +2043,10 @@ function lgDerivados() {
     h("span", {}, "Quitação prevista: ", h("b", {}, quit ? brMes(quit) : V && R ? "informe a data de aquisição" : "sem limite")));
 }
 ["#lgvvalor", "#lgvalug", "#lgvdata"].forEach(i => { $(i).oninput = lgDerivados; });
-$("#lgvcat2").oninput = () => { $("#lgvdica").style.fontWeight = /carreta/i.test($("#lgvcat2").value) ? "700" : ""; };
+$("#lgvcat2").oninput = () => { $("#lgvdica").style.fontWeight = /carreta/i.test($("#lgvcat2").value) ? "700" : ""; lgDadosForm(); };
 function lgEditarVeic(v) {
   v = v || {};
-  lgVId = v.ID || ""; lgFotoAtual = v.FOTO || "";
+  lgVId = v.ID || ""; lgFotoAtual = v.FOTO || ""; lgDadosVeic = { ...dadosDe(v) };
   $("#lgvtit").textContent = v.ID ? "Editar " + lgNome(v) : "Novo veículo / equipamento";
   const set = (id, x) => { $(id).value = x == null ? "" : x; };
   set("#lgvcod", v["CÓDIGO"]); set("#lgvplaca", v.PLACA); set("#lgvdesc", v["DESCRIÇÃO"]); set("#lgvcat2", v.CATEGORIA); set("#lgvemp2", v.EMPRESA); set("#lgvano", v.ANO);
@@ -2261,8 +2283,13 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-2";
+const VERSAO = "v1.021226-3";
 const NOVIDADES = [
+  ["v1.021226-3", "02/12/2026", [
+    "Logística: campos específicos por tipo de equipamento (chassi, km, horímetro, laudos, vencimentos...) no cadastro, no cartão e na aba \"Ficha técnica\" do Excel.",
+    "Logística: obra + etapa (centro de custo) no apontamento, como no Apontamento Diário; o rateio e o Excel agrupam por \"OBRA — ETAPA\".",
+    "Correção do erro \"Já existe uma página chamada Frota_Custos\" ao abrir a Logística.",
+  ]],
   ["v1.021226-2", "02/12/2026", [
     "Logística: veículos leves do controle diário (26, 27 e 30/11) já cadastrados, com obras e motoristas.",
     "Código do veículo agora é opcional quando há placa.",
