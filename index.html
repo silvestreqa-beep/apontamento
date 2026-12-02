@@ -189,6 +189,37 @@
   /* MÓDULO LOGÍSTICA (frota) */
   .modcard[hidden] { display: none; } /* all: unset do cartão anularia o atributo hidden */
   .modcard.lg .modicone { background: linear-gradient(145deg, #f97316, #f59e0b); }
+  .modcard.ql .modicone { background: linear-gradient(145deg, #14b8a6, #0f766e); }
+  /* MÓDULO QUALIDADE */
+  #qlpdlg, #qlidlg { width: min(900px, 96vw); max-width: 96vw; max-height: 92vh; overflow: auto; }
+  #qlidlg { width: min(640px, 94vw); }
+  #qlpdlg h4 { margin: 14px 0 0; padding-bottom: 2px; border-bottom: 2px solid var(--borda); color: var(--cor); }
+  #qlpdlg .lgcampos { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
+  #qlpdlg .ro input { background: #f0f4f8; font-weight: 700; }
+  #qlpdlg .ro input.bad { background: #fde2e2; color: #9b1c1c; }
+  .qlpill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 700; background: #e8edf2; color: #52606d; white-space: nowrap; }
+  .qlpill.ok { background: #d9f2e1; color: #136c34; }
+  .qlpill.warn { background: #fff1dc; color: #9a4d00; }
+  .qlpill.bad { background: #fde2e2; color: #9b1c1c; }
+  .qlpill.info { background: #dbeafe; color: #1d4ed8; }
+  .qlpills { display: flex; gap: 4px; flex-wrap: wrap; }
+  .qlcard { background: #fff; border: 1px solid var(--borda); border-left: 4px solid var(--borda); border-radius: 12px; padding: 10px; display: grid; gap: 4px; align-content: start; cursor: pointer; min-width: 0; }
+  .qlcard:hover { border-color: var(--cor); }
+  .qlcard.fixo { cursor: default; }
+  .qlcard.fixo:hover { border-color: var(--borda); }
+  .qlcard.ok { border-left-color: #16a34a; } .qlcard.warn { border-left-color: #f59e0b; } .qlcard.bad { border-left-color: #dc2626; }
+  .qlcard small { color: #52606d; overflow-wrap: anywhere; }
+  .qlcard b { overflow-wrap: anywhere; }
+  .qlrow { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+  .qlrow span.bad { color: #9b1c1c; font-weight: 700; }
+  .qlresumo { background: #fde2e2; color: #9b1c1c; font-weight: 700; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; }
+  .qlcarga { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .qlcarga input { flex: 1 1 110px; min-width: 0; }
+  .qlcarga .res { font-weight: 700; min-width: 7em; }
+  .qlcarga .res.bad { color: #9b1c1c; }
+  .qlcarga .res.ok { color: #136c34; }
+  #qlromp h3 { margin: 16px 0 6px; }
+  #qlromp h3 small { font-weight: 500; color: #52606d; }
   #lgxlista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 4px 10px; }
   #lgxlista .lggrupo { grid-column: 1 / -1; }
   .lgxitem { display: flex; align-items: center; gap: 6px; }
@@ -354,6 +385,10 @@
     <button data-aba="lgcust" data-mod="logistica">CUSTOS</button>
     <button data-aba="lgrat" data-mod="logistica">RATEIO</button>
     <button data-aba="lgexp" data-mod="logistica">EXPORTAR</button>
+    <button data-aba="qlpecas" data-mod="qualidade">PEÇAS</button>
+    <button data-aba="qlromp" data-mod="qualidade">ROMPIMENTOS</button>
+    <button data-aba="qlinst" data-mod="qualidade">INSTRUMENTOS</button>
+    <button data-aba="qlexp" data-mod="qualidade">EXPORTAR</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
   </nav>
 </header>
@@ -408,6 +443,13 @@
         <path d="M2.5 6.5h10.5v9.5H2.5z"/><path d="M13 9.5h4.2l3.3 3.3V16H13"/><circle cx="7" cy="17.8" r="1.8"/><circle cx="16.8" cy="17.8" r="1.8"/></svg></span>
       <h3>Logística</h3>
       <p>Frota de veículos e equipamentos, apontamento diário por centro de custo, rateio mensal e exportação para a controladoria.</p>
+      <span class="abrir">Abrir ›</span>
+    </button>
+    <button type="button" class="modcard ql" data-modulo="qualidade">
+      <span class="modicone"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6z"/><path d="M8.8 12l2.4 2.4 4.2-4.6"/></svg></span>
+      <h3>Qualidade</h3>
+      <p>Peças concretadas, rompimentos de corpos de prova, calibração de instrumentos e relatórios de inspeção.</p>
       <span class="abrir">Abrir ›</span>
     </button>
   </div>
@@ -500,7 +542,7 @@
   <form class="barra" id="fnovo">
     <input id="unome" placeholder="Novo usuário" autocomplete="off" autocapitalize="none" required>
     <input id="usenha" type="password" placeholder="Senha inicial" autocomplete="new-password" required>
-    <select id="uperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option></select>
+    <select id="uperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option></select>
     <button>Criar usuário</button>
   </form>
   <div class="rolagem"><table>
@@ -508,7 +550,7 @@
   </table></div>
   <h3>Convidar</h3>
   <div class="barra">
-    <select id="ivperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option></select>
+    <select id="ivperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option></select>
     <button id="ivgerar">Gerar link de convite</button>
   </div>
   <div class="barra" id="ivcaixa" hidden>
@@ -712,6 +754,81 @@
   <div id="lgxlista"></div>
 </section>
 
+<section id="qlpecas" hidden>
+  <div class="barra">
+    <select id="qlpobra" aria-label="Obra"></select>
+    <input type="search" id="qlpbusca" placeholder="Buscar peça, plannix, nota, local" aria-label="Buscar">
+    <select id="qlpstatus" aria-label="Situação"></select>
+    <label>De <input type="date" id="qlpde"></label>
+    <label>Até <input type="date" id="qlpate"></label>
+    <button id="qlpnova">+ Peça</button>
+    <button class="sec" id="qlpimportar" data-admin>Importar JSON</button>
+    <input type="file" id="qlparq" accept=".json,application/json" hidden>
+  </div>
+  <p class="dica" id="qlpcont"></p>
+  <div class="lgfgrade" id="qlplista"></div>
+  <div class="barra"><button class="sec" id="qlpmais" hidden>Mostrar mais</button></div>
+  <dialog id="qlpdlg" class="pergunta">
+    <form id="qlpform">
+      <b id="qlptit">Peça concretada</b>
+      <div id="qlpcampos"></div>
+      <div class="lgerro" id="qlperro" role="alert"></div>
+      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="qlpcancelar">Cancelar</button>
+        <button type="button" class="sec" id="qlpdup">Duplicar</button><button type="button" class="sec" id="qlpexcluir">Excluir</button></div>
+    </form>
+  </dialog>
+</section>
+
+<section id="qlromp" hidden>
+  <p class="dica">Digite a carga de ruptura (kgf) do corpo de prova de 100 mm: a resistência em MPa é calculada na hora. Vermelho: abaixo do fck (7 dias: abaixo de 70% do fck).</p>
+  <div id="qlrsaida"></div>
+</section>
+
+<section id="qlinst" hidden>
+  <div class="barra">
+    <input type="search" id="qlibusca" placeholder="Buscar tag, equipamento, marca, certificado" aria-label="Buscar">
+    <select id="qlisit" aria-label="Situação"><option value="">Todas as situações</option><option>CALIBRADO</option><option>VERIFICADO</option></select>
+    <label class="obraext"><input type="checkbox" id="qliven"> Só vencidos</label>
+    <button id="qlinovo">+ Instrumento</button>
+  </div>
+  <div id="qliresumo"></div>
+  <p class="dica" id="qlicont"></p>
+  <div class="lgfgrade" id="qlilista"></div>
+  <dialog id="qlidlg" class="pergunta">
+    <form id="qliform">
+      <b id="qlititulo">Instrumento</b>
+      <div class="lgcampos">
+        <label class="cheio">Equipamento * <input id="qlieq" list="qlieqs" maxlength="80" autocomplete="off" placeholder="Ex.: TRENA 20m" required></label>
+        <label>Código <input id="qlicod" maxlength="30" autocomplete="off" placeholder="Ex.: TRE"></label>
+        <label>Número <input id="qlinum" maxlength="30" autocomplete="off" placeholder="Ex.: 002"></label>
+        <label class="cheio">TAG <input id="qlitag" maxlength="60" autocomplete="off" placeholder="vazio = código-número"></label>
+        <label>Marca <input id="qlimarca" maxlength="60" autocomplete="off"></label>
+        <label>Situação * <select id="qlisit2"><option>CALIBRADO</option><option>VERIFICADO</option></select></label>
+        <label>Data <input type="date" id="qlidata"></label>
+        <label>Vencimento <input type="date" id="qlivenc"></label>
+        <label>Certificado <input id="qlicert" maxlength="60" autocomplete="off"></label>
+        <label>Responsável <input id="qliresp" maxlength="80" autocomplete="off" placeholder="laboratório ou INTERNA"></label>
+        <label class="chk"><input type="checkbox" id="qliativo"> Ativo</label>
+        <label class="cheio">Observação <textarea id="qliobs" rows="2" maxlength="400"></textarea></label>
+      </div>
+      <div class="lgerro" id="qlierro" role="alert"></div>
+      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="qlicancelar">Cancelar</button><button type="button" class="sec" id="qliexcluir">Excluir</button></div>
+    </form>
+  </dialog>
+  <datalist id="qlieqs"></datalist>
+</section>
+
+<section id="qlexp" hidden>
+  <div class="barra">
+    <label>De <input type="date" id="qlxde"></label>
+    <label>Até <input type="date" id="qlxate"></label>
+    <select id="qlxobra" aria-label="Obra"></select>
+    <button id="qlxexcel">Exportar Excel</button>
+  </div>
+  <p class="dica">Abas: Peças (todas as colunas do controle, filtradas pela data da concretagem e pela obra), Rompimentos (uma linha por idade do corpo de prova) e Instrumentos (todos, com a situação do vencimento).</p>
+  <p class="dica" id="qlxinfo"></p>
+</section>
+
 <section id="senha" hidden>
   <form class="form" id="fsenha">
     <b>Trocar senha</b>
@@ -728,6 +845,7 @@
 <script src="obras.js"></script>
 <script src="concreto.js"></script>
 <script src="frota.js"></script>
+<script src="qualidade.js"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -807,13 +925,13 @@ async function mostrarApp() {
   [...$("#ctab").options].forEach(o => o.hidden = o.disabled = !admin() && o.value !== "Pessoas");
   if (!admin() && $("#ctab").value !== "Pessoas") { $("#ctab").value = "Pessoas"; tab.nome = ""; }
   $("#ola").textContent = "Olá, " + (visitante() ? "visitante" : eu.usuario);
-  // ADMIN vê os 3 módulos; FROTAS só Logística; os demais, Apontamento e Concreto
-  document.querySelectorAll(".modcard").forEach(b => b.hidden = b.dataset.modulo === "logistica" ? !(admin() || frotas()) : frotas());
+  // ADMIN vê os 4 módulos; FROTAS só Logística; QUALIDADE só Qualidade; os demais, Apontamento e Concreto
+  document.querySelectorAll(".modcard").forEach(b => b.hidden = !moduloPermitido(b.dataset.modulo));
   trocarModulo("inicio"); // ao abrir, sempre a tela inicial com os cartões dos módulos
-  if (!cad && !frotas()) { cad = await api("getCadastros"); preencher(); await carregar(); } // FROTAS não tem acesso aos cadastros do apontamento
+  if (!cad && !frotas() && !qualidade()) { cad = await api("getCadastros"); preencher(); await carregar(); } // FROTAS e QUALIDADE não têm acesso aos cadastros do apontamento
 }
 function receber(s) {
-  const outro = eu && eu.usuario !== s.usuario && (cad || lgDados); // outra pessoa entrou na tela da anterior: recomeça limpo
+  const outro = eu && eu.usuario !== s.usuario && (cad || lgDados || qlDados); // outra pessoa entrou na tela da anterior: recomeça limpo
   token = s.token; eu = { usuario: s.usuario, perfil: s.perfil };
   localStorage.setItem("token", token); localStorage.setItem("eu", JSON.stringify(eu));
   ["#lsenha", "#pusenha", "#puconf", "#nusenha", "#nuconf"].forEach(i => $(i).value = "");
@@ -899,6 +1017,7 @@ function mostrar(id) {
   if (id === "usuarios") { listarUsuarios(); verVisitante(); }
   if (id === "concreto") abrirConcreto();
   if (id.startsWith("lg")) lgAbrir(id);
+  if (id.startsWith("ql")) qlAbrir(id);
   if (id === "dashboard" && !dUlt) dashboard();
 }
 async function podeSairEquipes(destino) {
@@ -915,17 +1034,20 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 // ---- módulos: tela inicial (cartões) -> Apontamento Diário ou Concreto; "‹ Início" volta ----
 // As alterações não salvas do apontamento ficam na memória ao trocar de módulo; só Equipes pede confirmação.
 let modAtual = "inicio";
-const abaDoModulo = () => (modAtual === "logistica" ? "lgapont" : modAtual === "concreto" ? "concreto" : "apontamento");
+const abaDoModulo = () => (modAtual === "logistica" ? "lgapont" : modAtual === "qualidade" ? "qlpecas" : modAtual === "concreto" ? "concreto" : "apontamento");
+// quem entra em qual módulo: FROTAS só Logística, QUALIDADE só Qualidade, ADMIN em todos; o servidor também barra
+const moduloPermitido = m => (m === "logistica" ? admin() || frotas() : m === "qualidade" ? admin() || qualidade() : !frotas() && !qualidade());
 function trocarModulo(m) {
-  if (!["inicio", "concreto", "logistica"].includes(m)) m = "apontamento";
-  if (m === "logistica" ? !(admin() || frotas()) : m !== "inicio" && frotas()) m = "inicio"; // o servidor também barra
+  if (!["inicio", "concreto", "logistica", "qualidade"].includes(m)) m = "apontamento";
+  if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
   modAtual = m;
   if (m === "logistica") { lgDados = null; lgXMeses = {}; lgXSel = null; } // entrar pelo cartão sempre busca a frota atualizada (e roda as migrações do servidor)
+  if (m === "qualidade") qlDados = null; // idem: sempre busca peças e instrumentos atualizados
   const ini = m === "inicio";
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
   $("#binicio").hidden = ini; $("nav").hidden = ini;
-  $("#titulo").textContent = ini ? "" : m === "concreto" ? "· Concreto" : m === "logistica" ? "· Logística" : "· Apontamento Diário";
+  $("#titulo").textContent = ini ? "" : m === "concreto" ? "· Concreto" : m === "logistica" ? "· Logística" : m === "qualidade" ? "· Qualidade" : "· Apontamento Diário";
   if (ini) return mostrar("inicio");
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod || "apontamento";
@@ -1926,6 +2048,7 @@ $("#bxlsx").onclick = async () => {
 
 // ---- MÓDULO LOGÍSTICA (frota): regras de cálculo em frota.js; aqui só a tela ----
 const frotas = () => eu && eu.perfil === "FROTAS";
+const qualidade = () => eu && eu.perfil === "QUALIDADE"; // declarada junto de frotas(): moduloPermitido() a usa
 const brl = n => (Number(n) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const brMes = m => m.slice(5) + "/" + m.slice(0, 4);
 let lgDados = null;    // {veiculos, motoristas, motoristasPessoas, obras}
@@ -2381,6 +2504,268 @@ $("#lgxexcel").onclick = () => {
 };
 $("#lgdata").value = hoje; $("#lgcmes").value = $("#lgrmes").value = hoje.slice(0, 7);
 
+// ---- MÓDULO QUALIDADE: regras em qualidade.js; aqui só a tela ----
+let qlDados = null; // {instrumentos, pecas, obras}
+const qlFmt = v => (v === "" || v == null || isNaN(Number(v)) ? "—" : Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 3 }));
+const qlCurto = o => String(o).split(" — ").reverse().join(" · "); // "OBRA — ETAPA" -> "ETAPA · OBRA" (a etapa é o que muda)
+const qlCentros = () => qlDados.obras.flatMap(o => [o["ABREVIAÇÃO"], ...o.ETAPAS.map(e => o["ABREVIAÇÃO"] + " — " + e)]);
+const qlObras = () => [...new Set([...qlCentros(), ...qlDados.pecas.map(p => p.OBRA)])].filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+const qlOpcoes = (sel, primeiro, itens) => { const v = sel.value; sel.replaceChildren(h("option", { value: "" }, primeiro), ...itens.map(x => h("option", { value: x }, x))); if (itens.includes(v)) sel.value = v; };
+async function qlCarregar(forcar) {
+  if (!qlDados || forcar) qlDados = await api("getQualidade");
+  return qlDados;
+}
+async function qlAbrir(id) {
+  await qlCarregar();
+  ({ qlpecas: qlPecas, qlromp: qlRomp, qlinst: qlInst, qlexp: qlExportar })[id]();
+}
+function qlGuardar(lista, r) { const i = lista.findIndex(x => x.ID === r.ID); if (i >= 0) lista[i] = r; else lista.push(r); }
+const QL_COR = { "R7 PENDENTE": "bad", "R28 PENDENTE": "bad", "R7 HOJE": "warn", "R28 HOJE": "warn", "NÃO CONFORME": "bad", "ATENÇÃO 7 DIAS": "warn", CONFORME: "ok", DEVOLVIDA: "info" };
+const QL_STATUS = ["R7 PENDENTE", "R28 PENDENTE", "R7 HOJE", "R28 HOJE", "NÃO CONFORME", "ATENÇÃO 7 DIAS", "CONFORME", "AGUARDANDO ENVIO", "DEVOLVIDA"];
+const qlPill = f => h("span", { className: "qlpill " + (QL_COR[f] || "") }, f);
+// um dia de prazo que vence hoje aparece só como "HOJE" (o PENDENTE seria repetição)
+const qlFlags = p => { const f = statusPeca(p, hoje); return f.filter(x => !(x.endsWith("PENDENTE") && f.includes(x.replace("PENDENTE", "HOJE")))); };
+const qlTecla = fn => e => { if (e.key === "Enter") fn(); };
+const qlBaixar = (bytes, nome) => {
+  const a = h("a", { href: URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })), download: nome });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+
+// -- PEÇAS --
+let qlLimite = 150;
+function qlPecasFiltradas() {
+  const obra = $("#qlpobra").value, q = $("#qlpbusca").value.trim().toLowerCase(), st = $("#qlpstatus").value, de = $("#qlpde").value, ate = $("#qlpate").value;
+  return qlDados.pecas.filter(p => (!obra || p.OBRA === obra) && (!de || p.DATA >= de) && (!ate || p.DATA <= ate)
+    && (!q || [p["NOME DA PEÇA"], p.PLANNIX, p.NOTA, p.LOCAL, p["PARTE CONCRETADA"]].join(" ").toLowerCase().includes(q)) && (!st || statusPeca(p, hoje).includes(st)))
+    .sort((a, b) => String(b.DATA).localeCompare(String(a.DATA)) || Number(b.ORDEM) - Number(a.ORDEM));
+}
+function qlPecas() {
+  qlOpcoes($("#qlpobra"), "Todas as obras", qlObras());
+  if (!$("#qlpstatus").options.length) $("#qlpstatus").replaceChildren(h("option", { value: "" }, "Todas as situações"), ...QL_STATUS.map(x => h("option", { value: x }, x)));
+  const lista = qlPecasFiltradas(), mostra = lista.slice(0, qlLimite);
+  $("#qlplista").replaceChildren(...(mostra.length ? mostra.map(qlCartaoPeca) : [h("p", { className: "dica" }, qlDados.pecas.length ? "Nenhuma peça encontrada." : "Nenhuma peça cadastrada. Use + Peça (ou Importar JSON).")]));
+  $("#qlpcont").textContent = lista.length + " de " + qlDados.pecas.length + " peças";
+  $("#qlpmais").hidden = lista.length <= qlLimite;
+}
+function qlCartaoPeca(p) {
+  const f = qlFlags(p), cls = f.includes("NÃO CONFORME") || f.some(x => x.endsWith("PENDENTE")) ? "bad" : f.some(x => x.endsWith("HOJE") || x === "ATENÇÃO 7 DIAS") ? "warn" : f.includes("CONFORME") ? "ok" : "";
+  const abrir = () => qlEditarPeca(p);
+  return h("div", { className: "qlcard " + cls, role: "button", tabIndex: 0, onclick: abrir, onkeydown: qlTecla(abrir) },
+    h("div", { className: "fn" }, h("b", {}, "#" + qlFmt(p.ORDEM).replace("—", "") + " · " + (p["NOME DA PEÇA"] || "(sem nome)")),
+      h("button", { type: "button", className: "sec salvarlinha", title: "Duplicar para a próxima ordem", onclick: e => { e.stopPropagation(); qlEditarPeca(duplicarPeca(p, qlDados.pecas)); } }, "Duplicar")),
+    h("small", {}, qlCurto(p.OBRA)),
+    h("small", {}, [p.DATA && br(p.DATA), p.LOCAL, p["PARTE CONCRETADA"], p.PLANNIX && "Plannix " + p.PLANNIX, p.NOTA && "NF " + p.NOTA].filter(Boolean).join(" · ")),
+    h("div", { className: "qlrow" }, h("span", {}, "Vol. " + qlFmt(p["VOLUME PEÇA (m³)"]) + " m³"), h("span", {}, "FCK " + qlFmt(p["FCK PROJETO"])),
+      h("span", { className: conforme(p, "R7") === false ? "bad" : "" }, "R7 " + qlFmt(resistDe(p, "R7"))), h("span", { className: conforme(p, "R28") === false ? "bad" : "" }, "R28 " + qlFmt(resistDe(p, "R28")))),
+    h("div", { className: "qlpills" }, ...f.map(qlPill)));
+}
+["#qlpobra", "#qlpstatus", "#qlpde", "#qlpate"].forEach(i => { $(i).onchange = () => { qlLimite = 150; qlPecas(); }; });
+$("#qlpbusca").oninput = () => { qlLimite = 150; qlPecas(); };
+$("#qlpmais").onclick = () => { qlLimite += 150; qlPecas(); };
+
+// Formulário da peça: montado uma vez a partir de GRUPOS_PECAS (mesmas colunas da planilha).
+let qlCampos = null, qlPeca = {}, qlAuto = {};
+const qlSecao = (g, i) => (g ? g.replace("Qualidade - ", "") : i ? "Observações" : "Obra e ordem");
+function qlMontarForm() {
+  if (qlCampos) return;
+  qlCampos = {};
+  GRUPOS_PECAS.forEach(([g, cs], i) => {
+    const grade = h("div", { className: "lgcampos" });
+    cs.filter(([c]) => c !== "ID" && c !== "DADOS").forEach(([c, t]) => {
+      const el = c === "OBRA" ? h("select", { required: true }) : t === "s" ? h("select", {}, h("option", { value: "" }, "—"), h("option", {}, "SIM"), h("option", {}, "NÃO"))
+        : t === "d" ? h("input", { type: "date" }) : t === "h" ? h("input", { type: "time" }) : t === "r" ? h("input", { readOnly: true, tabIndex: -1 })
+        : t === "n" ? h("input", { type: "number", min: 0, step: ["ORDEM", "QTD", "EXC DIAS"].includes(c) ? 1 : "any", inputMode: "decimal" })
+        : h("input", { maxLength: 200, autocomplete: "off" });
+      qlCampos[c] = el;
+      const larga = c === "OBRA" || c === "OBSERVAÇÃO" || /^(NOME DO PROJETO|NOME DA PEÇA|PROJETO |PARTE)/.test(c);
+      grade.append(h("label", { className: (t === "r" ? "ro " : "") + (larga ? "cheio" : "") }, c, el));
+    });
+    $("#qlpcampos").append(h("h4", {}, qlSecao(g, i)), grade);
+  });
+  qlCampos.DATA.oninput = qlCampos["EXC DIAS"].oninput = qlAutoDatas;
+  ["EXC", "R7", "R28"].forEach(k => { qlCampos[k + " CARGA"].oninput = qlRecalc; });
+  qlCampos["FCK PROJETO"].oninput = qlRecalc;
+}
+// Datas de rompimento: seguem a concretagem enquanto o campo estiver vazio ou ainda igual ao último valor automático.
+function qlDatasAuto() {
+  const d = qlCampos.DATA.value, dias = qlCampos["EXC DIAS"].value, r = datasRompimento(d);
+  return { "R7 DATA": r.r7, "R28 DATA": r.r28, "EXC DATA": d && dias !== "" ? somaDias(d, Number(dias) || 0) : "" };
+}
+function qlAutoDatas() {
+  const novo = qlDatasAuto();
+  Object.keys(novo).forEach(c => { if (qlCampos[c].value === "" || qlCampos[c].value === qlAuto[c]) qlCampos[c].value = novo[c]; });
+  qlAuto = novo;
+}
+function qlLer() { return Object.fromEntries(Object.entries(qlCampos).map(([c, el]) => [c, el.value.trim()])); }
+function qlRecalc() { // resistência ao vivo: só mostra, o servidor recalcula ao salvar
+  const v = qlLer();
+  ["EXC", "R7", "R28"].forEach(k => {
+    const el = qlCampos[k + " RESIST"], r = resistencia(v[k + " CARGA"]);
+    el.value = r === "" ? "" : qlFmt(r) + " MPa";
+    el.classList.toggle("bad", conforme(v, k) === false);
+  });
+}
+function qlEditarPeca(p) {
+  qlMontarForm();
+  p = p || {}; qlPeca = p;
+  qlOpcoes(qlCampos.OBRA, "— escolha —", [...new Set([...qlObras(), p.OBRA].filter(Boolean))]);
+  Object.entries(qlCampos).forEach(([c, el]) => { el.value = p[c] == null ? "" : p[c]; });
+  if (!p.ID && !p.OBRA && $("#qlpobra").value) qlCampos.OBRA.value = $("#qlpobra").value;
+  if (!p.ID && !p.DATA) qlCampos.DATA.value = hoje;
+  if (!p.ID) qlAutoDatas(); else qlAuto = qlDatasAuto(); // peça salva: o que já está igual ao automático continua seguindo a data
+  qlRecalc();
+  $("#qlptit").textContent = p.ID ? "Editar peça #" + p.ORDEM : p.ORDEM ? "Nova peça (cópia) #" + p.ORDEM : "Nova peça";
+  $("#qlpdup").hidden = $("#qlpexcluir").hidden = !p.ID;
+  $("#qlperro").textContent = "";
+  $("#qlpdlg").showModal(); qlCampos.OBRA.focus();
+}
+$("#qlpnova").onclick = () => qlEditarPeca(null);
+$("#qlpcancelar").onclick = () => $("#qlpdlg").close();
+$("#qlpdup").onclick = () => { const p = qlPeca; $("#qlpdlg").close(); qlEditarPeca(duplicarPeca(p, qlDados.pecas)); };
+$("#qlpform").onsubmit = async e => {
+  e.preventDefault(); $("#qlperro").textContent = "";
+  const o = { ...qlLer(), ID: qlPeca.ID || "", DADOS: qlPeca.DADOS || "" };
+  ["EXC", "R7", "R28"].forEach(k => delete o[k + " RESIST"]); // calculadas no servidor
+  try {
+    const r = await api("salvarPeca", o);
+    qlGuardar(qlDados.pecas, r);
+    $("#qlpdlg").close(); qlPecas(); aviso("Peça salva.");
+  } catch (x) { lgErro("#qlperro", x); }
+};
+$("#qlpexcluir").onclick = async () => {
+  if (!(await confirmar("Excluir esta peça? Esta ação não pode ser desfeita."))) return;
+  try {
+    await api("excluirPeca", qlPeca.ID);
+    qlDados.pecas = qlDados.pecas.filter(x => x.ID !== qlPeca.ID);
+    $("#qlpdlg").close(); qlPecas(); aviso("Peça excluída.");
+  } catch (x) { lgErro("#qlperro", x); }
+};
+$("#qlpimportar").onclick = () => $("#qlparq").click();
+$("#qlparq").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  let d;
+  try { d = JSON.parse(await f.text()); } catch (x) { return aviso("Certifique-se de selecionar um arquivo .json válido.", true); }
+  const lista = v => (Array.isArray(v) ? v : []);
+  if (!d || typeof d !== "object" || (!lista(d.pecas).length && !lista(d.instrumentos).length)) return aviso("O arquivo não tem peças nem instrumentos.", true);
+  if (!(await confirmar("Importar " + lista(d.pecas).length + " peças e " + lista(d.instrumentos).length + " instrumentos? Os que já existem são ignorados (nada é sobrescrito)."))) return;
+  aviso("Importando...");
+  const r = await api("importarQualidade", { instrumentos: lista(d.instrumentos), pecas: lista(d.pecas) });
+  aviso(`Peças: ${r.pecas.novos} novas, ${r.pecas.ignorados} já existiam. Instrumentos: ${r.instrumentos.novos} novos, ${r.instrumentos.ignorados} já existiam.`);
+  await qlCarregar(true); qlPecas();
+};
+
+// -- ROMPIMENTOS --
+// Agenda dos corpos de prova. "Salvar" regrava a peça inteira com só aquela carga mudada (salvarPeca recalcula a resistência).
+let qlRasc = {}; // cargas digitadas e ainda não salvas ("idPeça|R7" -> texto): sobrevivem ao redesenho da agenda
+function qlRomp() {
+  const a = agendaRompimentos(qlDados.pecas, hoje);
+  const sec = (tit, lista, vazioMsg, cls) => [h("h3", {}, tit, h("small", {}, " · " + lista.length)),
+    h("div", { className: "lgfgrade" }, ...(lista.length ? lista.map(r => qlItemRomp(r, cls)) : [h("p", { className: "dica" }, vazioMsg)]))];
+  $("#qlrsaida").replaceChildren(...sec("Atrasados", a.atrasados, "Nenhum rompimento atrasado.", "bad"), ...sec("Hoje", a.hoje, "Nada para romper hoje.", "warn"),
+    ...sec("Próximos 7 dias", a.proximos, "Nenhum rompimento nos próximos 7 dias.", ""), ...sec("Feitos recentemente (últimos 14 dias)", a.feitos, "Nenhum rompimento feito nos últimos 14 dias.", ""));
+}
+function qlItemRomp(r, cls) {
+  const p = r.peca, key = p.ID + "|" + r.k, carga = h("input", { type: "number", min: 0, step: "any", inputMode: "decimal", placeholder: "kgf", value: key in qlRasc ? qlRasc[key] : r.carga == null ? "" : r.carga });
+  const res = h("span", { className: "res" });
+  const atualiza = () => {
+    const v = carga.value.trim(), rr = resistencia(v), c = rr === "" ? null : conforme({ ...p, [r.k + " CARGA"]: v }, r.k);
+    if (v === "" || v === String(r.carga == null ? "" : r.carga)) delete qlRasc[key]; else qlRasc[key] = v;
+    res.textContent = rr === "" ? "— MPa" : qlFmt(rr) + " MPa";
+    res.className = "res " + (c === false ? "bad" : c ? "ok" : "");
+  };
+  carga.oninput = atualiza; atualiza();
+  const salva = h("button", { type: "button", onclick: async () => {
+    try {
+      const nova = await api("salvarPeca", { ...p, [r.k + " CARGA"]: carga.value.trim() });
+      delete qlRasc[key]; qlGuardar(qlDados.pecas, nova); aviso("Carga salva."); qlRomp();
+    } catch (x) { /* o aviso já foi mostrado */ }
+  } }, "Salvar");
+  const atraso = !r.feito && r.data < hoje ? " · há " + diasEntre(r.data, hoje) + " dia(s)" : "";
+  const c = r.feito && r.conforme != null ? (r.conforme ? "ok" : "bad") : cls;
+  return h("div", { className: "qlcard fixo " + c },
+    h("div", { className: "fn" }, h("b", {}, "#" + qlFmt(p.ORDEM).replace("—", "") + " · " + (p["NOME DA PEÇA"] || "(sem nome)")), h("span", { className: "qlpill info" }, r.idade)),
+    h("small", {}, qlCurto(p.OBRA)),
+    h("small", {}, [r.data && (r.feito ? "Data " : "Previsto ") + br(r.data) + atraso, p.PLANNIX && "Plannix " + p.PLANNIX, "FCK " + qlFmt(p["FCK PROJETO"])].filter(Boolean).join(" · ")),
+    h("div", { className: "qlcarga" }, h("small", {}, "Carga (kgf)"), carga, res, salva));
+}
+
+// -- INSTRUMENTOS --
+let qlIId = "";
+function qlInst() {
+  const q = $("#qlibusca").value.trim().toLowerCase(), sit = $("#qlisit").value, so = $("#qliven").checked, st = i => statusInstrumento(i, hoje);
+  const venc = qlDados.instrumentos.filter(i => st(i) === "VENCIDO");
+  $("#qliresumo").replaceChildren(...(venc.length ? [h("div", { className: "qlresumo", role: "alert" }, venc.length + " instrumento(s) vencido(s)")] : []));
+  const lista = qlDados.instrumentos.filter(i => (!q || [i.TAG, i.EQUIPAMENTO, i["CÓDIGO"], i.MARCA, i.CERTIFICADO, i["RESPONSÁVEL"]].join(" ").toLowerCase().includes(q)) && (!sit || i["SITUAÇÃO"] === sit) && (!so || st(i) === "VENCIDO"));
+  const tipos = [...new Set(lista.map(i => i.EQUIPAMENTO))].sort((a, b) => String(a).localeCompare(String(b), "pt-BR"));
+  $("#qlilista").replaceChildren(...(tipos.length ? tipos.flatMap(t => {
+    const doTipo = lista.filter(i => i.EQUIPAMENTO === t).sort((a, b) => String(a.TAG).localeCompare(String(b.TAG), "pt-BR", { numeric: true }));
+    return [h("div", { className: "lggrupo" }, t, h("small", {}, doTipo.length + (doTipo.length === 1 ? " item" : " itens"))), ...doTipo.map(i => qlCartaoInst(i, st(i)))];
+  }) : [h("p", { className: "dica" }, qlDados.instrumentos.length ? "Nenhum instrumento encontrado." : "Nenhum instrumento cadastrado. Use + Instrumento (ou Importar JSON em PEÇAS).")]));
+  $("#qlicont").textContent = lista.length + " de " + qlDados.instrumentos.length + " instrumentos";
+  $("#qlieqs").replaceChildren(...[...new Set(qlDados.instrumentos.map(i => i.EQUIPAMENTO))].map(x => h("option", { value: x })));
+}
+function qlCartaoInst(i, st) {
+  const cls = st === "VENCIDO" ? "bad" : st.startsWith("VENCE") ? "warn" : st === "EM DIA" ? "ok" : "", abrir = () => qlEditarInst(i);
+  return h("div", { className: "qlcard " + cls, role: "button", tabIndex: 0, onclick: abrir, onkeydown: qlTecla(abrir) },
+    h("div", { className: "fn" }, h("b", {}, i.TAG), h("span", { className: "qlpill " + cls }, st)),
+    h("small", {}, [i.MARCA, i["SITUAÇÃO"]].filter(Boolean).join(" · ")),
+    h("small", {}, "Certificado: " + (i.CERTIFICADO || "—") + " · Responsável: " + (i["RESPONSÁVEL"] || "—")),
+    h("small", {}, "Calibrado em " + (i.DATA ? br(i.DATA) : "—") + " · Vencimento: " + (i.VENCIMENTO ? br(i.VENCIMENTO) : "—")));
+}
+["#qlibusca", "#qlisit", "#qliven"].forEach(i => { $(i).oninput = qlInst; });
+function qlEditarInst(i) {
+  i = i || {}; qlIId = i.ID || "";
+  const set = (id, x) => { $(id).value = x == null ? "" : x; };
+  set("#qlieq", i.EQUIPAMENTO); set("#qlicod", i["CÓDIGO"]); set("#qlinum", i["NÚMERO"]); set("#qlitag", i.TAG); set("#qlimarca", i.MARCA);
+  $("#qlisit2").value = i["SITUAÇÃO"] || "CALIBRADO"; set("#qlidata", i.DATA); set("#qlivenc", i.VENCIMENTO); set("#qlicert", i.CERTIFICADO); set("#qliresp", i["RESPONSÁVEL"]);
+  $("#qliativo").checked = i.ATIVO !== "NÃO"; set("#qliobs", i["OBSERVAÇÃO"]);
+  $("#qlititulo").textContent = i.ID ? "Editar " + i.TAG : "Novo instrumento";
+  $("#qliexcluir").hidden = !i.ID; $("#qlierro").textContent = "";
+  $("#qlidlg").showModal(); $("#qlieq").focus();
+}
+$("#qlinovo").onclick = () => qlEditarInst(null);
+$("#qlicancelar").onclick = () => $("#qlidlg").close();
+$("#qliform").onsubmit = async e => {
+  e.preventDefault(); $("#qlierro").textContent = "";
+  const v = id => $(id).value.trim();
+  try {
+    const r = await api("salvarInstrumento", { ID: qlIId, EQUIPAMENTO: v("#qlieq"), "CÓDIGO": v("#qlicod"), "NÚMERO": v("#qlinum"), TAG: v("#qlitag"), MARCA: v("#qlimarca"), "SITUAÇÃO": $("#qlisit2").value,
+      DATA: $("#qlidata").value, VENCIMENTO: $("#qlivenc").value, CERTIFICADO: v("#qlicert"), "RESPONSÁVEL": v("#qliresp"), ATIVO: $("#qliativo").checked ? "SIM" : "NÃO", "OBSERVAÇÃO": v("#qliobs") });
+    qlGuardar(qlDados.instrumentos, r);
+    $("#qlidlg").close(); qlInst(); aviso("Instrumento salvo.");
+  } catch (x) { lgErro("#qlierro", x); }
+};
+$("#qliexcluir").onclick = async () => {
+  if (!(await confirmar("Excluir este instrumento? Esta ação não pode ser desfeita."))) return;
+  try {
+    await api("excluirInstrumento", qlIId);
+    qlDados.instrumentos = qlDados.instrumentos.filter(x => x.ID !== qlIId);
+    $("#qlidlg").close(); qlInst(); aviso("Instrumento excluído.");
+  } catch (x) { lgErro("#qlierro", x); }
+};
+
+// -- EXPORTAR --
+const qlXAbas = () => abasQualidade(qlDados.pecas, qlDados.instrumentos, $("#qlxde").value, $("#qlxate").value, $("#qlxobra").value, hoje);
+const qlXErro = () => ($("#qlxde").value && $("#qlxate").value && $("#qlxde").value > $("#qlxate").value ? "A data inicial não pode ser maior que a final." : "");
+function qlExportar() {
+  qlOpcoes($("#qlxobra"), "Todas as obras", qlObras());
+  qlXInfo();
+}
+function qlXInfo() {
+  const erro = qlXErro(); $("#qlxexcel").disabled = !!erro;
+  if (erro) { $("#qlxinfo").textContent = erro; return; }
+  const [p, r, i] = qlXAbas();
+  $("#qlxinfo").textContent = `${p.linhas.length - 1} peças · ${r.linhas.length} rompimentos · ${i.linhas.length} instrumentos serão exportados.`;
+}
+["#qlxde", "#qlxate", "#qlxobra"].forEach(i => { $(i).onchange = qlXInfo; });
+$("#qlxexcel").onclick = () => {
+  if (qlXErro()) return aviso(qlXErro(), true);
+  qlBaixar(gerarXlsx(qlXAbas()), `Qualidade_${$("#qlxde").value || "inicio"}_a_${$("#qlxate").value || hoje}.xlsx`);
+  aviso("Excel da Qualidade gerado.");
+};
+
 // ---- USUÁRIOS (só ADMIN) ----
 // Tenta a alteração e redesenha a lista de qualquer jeito, para os seletores voltarem ao valor real se o servidor recusar.
 async function acaoUsuario(usuario, perfil, ativo, senha, ok) {
@@ -2389,7 +2774,7 @@ async function acaoUsuario(usuario, perfil, ativo, senha, ok) {
 async function listarUsuarios() {
   const l = await api("listarUsuarios");
   $("#ucorpo").replaceChildren(...l.map(u => {
-    const p = h("select", {}, h("option", { value: "APONTADOR" }, "APONTADOR"), h("option", { value: "ADMIN" }, "ADMIN"));
+    const p = h("select", {}, ...["APONTADOR", "ADMIN", "FROTAS", "QUALIDADE"].map(x => h("option", { value: x }, x)));
     p.value = u.perfil;
     p.onchange = () => acaoUsuario(u.usuario, p.value, u.ativo, "", "Perfil de " + u.usuario + " alterado.");
     const alterna = h("button", { className: "sec", onclick: () => acaoUsuario(u.usuario, u.perfil, !u.ativo, "", u.usuario + (u.ativo ? " desativado." : " ativado.")) }, u.ativo ? "Desativar" : "Ativar");
@@ -2581,8 +2966,11 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-16";
+const VERSAO = "v1.021226-17";
 const NOVIDADES = [
+  ["v1.021226-17", "02/12/2026", [
+    "Novo módulo Qualidade: peças concretadas, rompimentos de corpos de prova (resistência automática e alertas) e calibração de instrumentos; perfil QUALIDADE.",
+  ]],
   ["v1.021226-16", "02/12/2026", [
     "Logística: nova aba EXPORTAR — Excel por período e por veículos (apontamentos, dias por centro de custo, custos).",
     "A aba VEÍCULOS passou a se chamar CADASTRO.",
