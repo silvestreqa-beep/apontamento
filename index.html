@@ -881,6 +881,7 @@ function trocarModulo(m) {
   if (!["inicio", "concreto", "logistica"].includes(m)) m = "apontamento";
   if (m === "logistica" ? !(admin() || frotas()) : m !== "inicio" && frotas()) m = "inicio"; // o servidor também barra
   modAtual = m;
+  if (m === "logistica") lgDados = null; // entrar pelo cartão sempre busca a frota atualizada (e roda as migrações do servidor)
   const ini = m === "inicio";
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
@@ -2353,8 +2354,11 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-10";
+const VERSAO = "v1.021226-11";
 const NOVIDADES = [
+  ["v1.021226-11", "02/12/2026", [
+    "Correção: ao entrar na Logística pelo cartão, a lista de veículos é sempre atualizada (antes ficava a da primeira abertura).",
+  ]],
   ["v1.021226-10", "02/12/2026", [
     "Logística: campo Local / destino no apontamento diário.",
     "Acompanhamento das carretas (cavalos QXL9A41 e QOI7577) de 24/11 a 01/12 importado.",
