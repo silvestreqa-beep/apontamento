@@ -834,7 +834,7 @@ function preencher() {
   cores = {};
   cad.situacoes.forEach(s => { if (/^#[0-9a-fA-F]{6}$/.test(s.COR)) cores[s["SITUAÇÃO"]] = s.COR; });
   $("#legenda").replaceChildren(...Object.keys(cores).map(n => { const e = h("span", {}, n); pintar(e, n); return e; }));
-  linhas.forEach(r => ["OBRA MANHÃ", "OBRA TARDE", "ATIVIDADE MANHÃ", "ATIVIDADE TARDE"].forEach(c => r._el[c].replaceChildren(...(c.startsWith("CENTRO DE CUSTO") ? modeloObra : modeloAtiv).cloneNode(true).children)));
+  linhas.forEach(r => ["OBRA MANHÃ", "OBRA TARDE", "ATIVIDADE MANHÃ", "ATIVIDADE TARDE"].forEach(c => r._el[c].replaceChildren(...(c.startsWith("OBRA") ? modeloObra : modeloAtiv).cloneNode(true).children)));
   linhas.forEach(sync);
 }
 // Fundo da cor da situação (texto branco se escuro); sem cor, volta ao fundo base.
@@ -1006,7 +1006,7 @@ function criarLinha(r) {
     if (!CAMPOS.includes(c)) return h("td", {}, r[c] || "");
     const e = c === "MANHÃ" || c === "TARDE"
       ? h("select", {}, h("option", { value: "" }, ""), ...cad.situacoes.map(s => h("option", { value: s["SITUAÇÃO"] }, s["SITUAÇÃO"])))
-      : c === "OBSERVAÇÃO" ? h("input", { type: "text" }) : (c.startsWith("CENTRO DE CUSTO") ? modeloObra : modeloAtiv).cloneNode(true);
+      : c === "OBSERVAÇÃO" ? h("input", { type: "text" }) : (c.startsWith("OBRA") ? modeloObra : modeloAtiv).cloneNode(true);
     e.disabled = visitante();
     e.oninput = () => { r[c] = c === "OBSERVAÇÃO" ? juntarObs(r._ext.checked, e.value) : e.value; sync(r); };
     r._el[c] = e;
@@ -2329,8 +2329,11 @@ document.querySelectorAll("[data-zap]").forEach(b => b.onclick = () =>
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-7";
+const VERSAO = "v1.021226-8";
 const NOVIDADES = [
+  ["v1.021226-8", "02/12/2026", [
+    "Correção: no Apontamento, as colunas OBRA MANHÃ e OBRA TARDE voltaram a listar as obras (estavam mostrando atividades desde a v1.021226-4).",
+  ]],
   ["v1.021226-7", "02/12/2026", [
     "Obras de cliente com código (000-EMP-AAAA) e obras internas; nomes completos no programa.",
     "VALE VERDE com as etapas corretas (sem TETRA); ANDRADE GUTIERREZ passou a ser 015-ARN-2026 - MOVAG — GALERIA 2.",
