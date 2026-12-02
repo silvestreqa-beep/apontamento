@@ -207,6 +207,11 @@
   .lgmini { min-height: 34px; padding: 2px 12px; font-size: 14px; justify-self: start; }
   .lgrodape { display: flex; gap: 6px; flex-wrap: wrap; }
   .lgtag { justify-self: start; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; margin-top: 3px; }
+  /* faixa de grupo (Pesados / Equipamentos / Leves) dentro das grades de cartões da Logística */
+  .lggrupo { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin: 10px 0 2px;
+    padding: 8px 14px; border-radius: 10px; background: #123f73; color: #fff; font-weight: 700; font-size: 16px; }
+  .lggrupo:first-child { margin-top: 0; }
+  .lggrupo small { font-weight: 600; opacity: .85; font-size: 13px; }
   .lgtag.salvo { background: #d9f2e1; color: #136c34; }
   .lgtag.sug { background: #fff1dc; color: #9a4d00; }
   .lgtag.alt { background: #dbeafe; color: #1d4ed8; }
@@ -1968,12 +1973,20 @@ $("#lgprox").onclick = () => lgMudarDia(lgSomaDia(lgDia || $("#lgdata").value, 1
 $("#lghoje").onclick = () => lgMudarDia(hoje);
 // vendido aparece nos dias até a data da venda (histórico editável)
 const lgAtivos = (d = lgDia) => lgDados.veiculos.filter(v => !v["VINCULADO A"] && (lgAtivo(v) || (v.ATIVO === "VENDIDO" && !(d > dataVenda(v))))).sort(lgOrdem);
+// Separa os cartões em Pesados / Equipamentos / Leves (mesma regra da aba Resumo), com uma faixa de título por grupo
+const LG_GRUPOS = [["PESADOS", "🚛 Pesados"], ["EQUIPAMENTOS", "🏗️ Equipamentos"], ["LEVES", "🚗 Leves"]];
+function lgPorGrupo(vs, cartao) {
+  return LG_GRUPOS.flatMap(([g, rot]) => {
+    const doGrupo = vs.filter(v => grupoFrota(v.CATEGORIA) === g);
+    return doGrupo.length ? [h("div", { className: "lggrupo" }, rot, h("small", {}, doGrupo.length + (doGrupo.length === 1 ? " veículo" : " veículos"))), ...doGrupo.map(cartao)] : [];
+  });
+}
 function lgDesenhar() {
   const vs = lgAtivos();
   // sugestões de Local / destino: os já usados nos meses carregados e no dia em edição
   $("#lglocais").replaceChildren(...[...new Set([...Object.values(lgMeses).flat().map(a => a.LOCAL), ...Object.values(lgLinhas).map(l => l.local)].map(x => String(x || "").trim()).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, "pt-BR")).map(x => h("option", { value: x })));
-  $("#lglista").replaceChildren(...(vs.length ? vs.map(lgCartao) : [h("p", { className: "dica" }, "Nenhum veículo ativo. Cadastre em VEÍCULOS.")]));
+  $("#lglista").replaceChildren(...(vs.length ? lgPorGrupo(vs, lgCartao) : [h("p", { className: "dica" }, "Nenhum veículo ativo. Cadastre em VEÍCULOS.")]));
   lgResumoDia();
 }
 function lgResumoDia() {
@@ -2071,7 +2084,7 @@ function lgGrade() {
   const q = $("#lgvbusca").value.trim().toLowerCase(), cat = $("#lgvcat").value, emp = $("#lgvemp").value, st = $("#lgvativo").value, mes = hoje.slice(0, 7);
   const vs = lgDados.veiculos.filter(v => (!cat || v.CATEGORIA === cat) && (!emp || v.EMPRESA === emp) && (st === "todos" || st === (v.ATIVO === "NÃO" ? "inativos" : v.ATIVO === "VENDIDO" ? "vendidos" : "ativos"))
     && (!q || [v["CÓDIGO"], v.PLACA, v["DESCRIÇÃO"], v.CATEGORIA, v.EMPRESA].join(" ").toLowerCase().includes(q))).sort(lgOrdem);
-  $("#lgvgrade").replaceChildren(...(vs.length ? vs.map(v => lgCartaoVeic(v, mes)) : [h("p", { className: "dica" }, "Nenhum veículo encontrado.")]));
+  $("#lgvgrade").replaceChildren(...(vs.length ? lgPorGrupo(vs, v => lgCartaoVeic(v, mes)) : [h("p", { className: "dica" }, "Nenhum veículo encontrado.")]));
   $("#lgvcont").textContent = vs.length + " de " + lgDados.veiculos.length + " veículos";
 }
 ["#lgvbusca", "#lgvcat", "#lgvemp", "#lgvativo"].forEach(i => { $(i).oninput = lgGrade; });
@@ -2497,8 +2510,11 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-14";
+const VERSAO = "v1.021226-15";
 const NOVIDADES = [
+  ["v1.021226-15", "02/12/2026", [
+    "Logística: Apontamento Frota e Veículos separados visualmente em Pesados, Equipamentos e Leves.",
+  ]],
   ["v1.021226-14", "02/12/2026", [
     "Cadastros → Pessoas: o ADMIN pode excluir uma pessoa (os apontamentos já lançados continuam no histórico).",
   ]],
