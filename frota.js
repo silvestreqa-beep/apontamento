@@ -539,6 +539,8 @@ function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], us
   };
 }
 
+// Seções 1 a 6 em cartões com barra numerada; cabeçalho nunca sozinho no fim da página.
+const _RDA_CSS = `.sc{border:1px solid #333;margin:0 0 3mm;break-inside:avoid}.sc .sh{margin:0;padding:3px 6px;background:#1f3a5f;color:#fff;border:0;break-after:avoid}.sc .sb{padding:3px 4px}.sc .sb table{margin:0 0 3px}.sc .leg{margin:3px 0 1px}h2{break-after:avoid}`;
 // HTML A4 para imprimir (abrir em janela nova, como a RIFA da Qualidade). Todo texto passa por _rfE.
 function htmlRDA(d) {
   d = d || {};
@@ -547,37 +549,29 @@ function htmlRDA(d) {
   const tab = (cab, larg, linhas, vazio) => `<table><colgroup>${larg.map(w => `<col${w ? ` style="width:${w}%"` : ""}>`).join("")}</colgroup><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr>${
     linhas.length ? linhas.map(l => "<tr>" + l.map((c, i) => `<td${c[1] ? ' class="c"' : ""}>${_rfE(c[0])}</td>`).join("") + "</tr>").join("") : `<tr><td colspan="${cab.length}" class="c">${vazio}</td></tr>`}</table>`;
   const T = (v, c) => [v, c];
+  const S = (n, tit, corpo) => `<div class="sc"><h2 class="sh">${n} · ${tit}</h2><div class="sb">${corpo}</div></div>`;
   const ats = L("atividades").map(a => [T(a.horario, 1), T(a.veiculo), T(a.descricao), T(a.executante), T(a.status, 1)]);
   const ind = L("indisponiveis").map(i => [T(i.veiculo), T(i.motivo), T(_rfD(i.dataParada), 1), T(_rfD(i.previsao), 1), T(i.responsavel)]);
   const sol = L("solicitacoes").map(s => [T(s.material), T(s.veiculo), T(s.numero, 1), T(s.prioridade, 1), T(s.status, 1)]);
   const oco = L("ocorrencias").map(o => [T(o.descricao), T(o.acao)]);
   const pen = L("pendencias").map(p => [T(p.atividade), T(p.responsavel), T(_rfD(p.prazo), 1), T(p.prioridade, 1)]);
   const cab = n => `<div class="top"><div><h1>RELATÓRIO DIÁRIO DE ATIVIDADES – FROTAS</h1><small>Formulário de registro operacional</small></div><small>${n} de 2</small></div>`;
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RDA Frotas ${_rfE(dataBr)}</title><style>${_RF_CSS}</style></head><body>
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RDA Frotas ${_rfE(dataBr)}</title><style>${_RF_CSS}${_RDA_CSS}</style></head><body>
 <div class="bar"><button onclick="print()">Imprimir / Salvar PDF</button><span>A4 retrato · no diálogo de impressão escolha "Salvar como PDF"</span></div>
 <section class="pg">${cab(1)}
   <div class="meta"><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Responsável pelo relatório:</b> ${_rfE(d.responsavel)}</div>
     <div class="full"><b>Colaboradores presentes:</b> ${_rfE(d.colaboradores)}</div></div>
-  <h2>1. ATIVIDADES REALIZADAS</h2>
-  ${tab(["Início / fim", "Veículo / equipamento<br><small>Placa ou ID</small>", "Descrição detalhada da atividade", "Executante", "Status"], [14, 22, 0, 17, 7], ats, "Nenhuma atividade registrada no dia.")}
-  <div class="leg"><span>Status: <b>C</b> = Concluída &nbsp;|&nbsp; <b>A</b> = Em andamento &nbsp;|&nbsp; <b>P</b> = Pendente</span></div>
-  <h2>2. VEÍCULOS E EQUIPAMENTOS INDISPONÍVEIS</h2>
-  ${tab(["Veículo / placa ou ID", "Motivo da indisponibilidade", "Data da parada", "Previsão de liberação", "Responsável"], [22, 0, 14, 15, 17], ind, "Nenhum registro.")}
-  <div class="leg">${chk(!ind.length, "Não houve indisponibilidade a registrar.")}</div>
+  ${S(1, "ATIVIDADES REALIZADAS", tab(["Início / fim", "Veículo / equipamento<br><small>Placa ou ID</small>", "Descrição detalhada da atividade", "Executante", "Status"], [14, 22, 0, 17, 7], ats, "Nenhuma atividade registrada no dia.") + `<div class="leg"><span>Status: <b>C</b> = Concluída &nbsp;|&nbsp; <b>A</b> = Em andamento &nbsp;|&nbsp; <b>P</b> = Pendente</span></div>`)}
+  ${S(2, "VEÍCULOS E EQUIPAMENTOS INDISPONÍVEIS", tab(["Veículo / placa ou ID", "Motivo da indisponibilidade", "Data da parada", "Previsão de liberação", "Responsável"], [22, 0, 14, 15, 17], ind, "Nenhum registro.") + `<div class="leg">${chk(!ind.length, "Não houve indisponibilidade a registrar.")}</div>`)}
 </section>
 <section class="pg">${cab(2)}
   <div class="meta" style="grid-template-columns:1fr 1fr 1fr"><div><b>Empresa:</b> ${_rfE(d.empresa)}</div><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Responsável:</b> ${_rfE(d.responsavel)}</div></div>
-  <h2>3. SOLICITAÇÕES DE COMPRAS E SERVIÇOS</h2>
-  ${tab(["Material / serviço solicitado", "Veículo / equipamento", "Nº solicitação", "Prioridade", "Status"], [0, 22, 14, 12, 14], sol, "Nenhum registro.")}
-  <div class="leg"><span>Prioridade: baixa / média / alta / urgente.</span> ${chk(d.semSolicitacoes, "Sem solicitações no dia.")}</div>
-  <h2>4. OCORRÊNCIAS E DIFICULDADES DO DIA</h2>
-  ${tab(["Descrição da ocorrência / dificuldade", "Ação tomada ou apoio necessário"], [55, 0], oco, "Nenhum registro.")}
-  <h2>5. PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA</h2>
-  ${tab(["Atividade / motivo da pendência", "Responsável", "Prazo", "Prioridade"], [0, 22, 14, 14], pen, "Nenhum registro.")}
-  <h2>6. RESUMO DIÁRIO</h2>
-  <table class="res"><tr><th>Atividades registradas</th><th>Concluídas</th><th>Em andamento</th><th>Pendentes</th><th>Equip. indisponíveis</th><th>Equip. liberados</th></tr>
+  ${S(3, "SOLICITAÇÕES DE COMPRAS E SERVIÇOS", tab(["Material / serviço solicitado", "Veículo / equipamento", "Nº solicitação", "Prioridade", "Status"], [0, 22, 14, 12, 14], sol, "Nenhum registro.") + `<div class="leg"><span>Prioridade: baixa / média / alta / urgente.</span> ${chk(d.semSolicitacoes, "Sem solicitações no dia.")}</div>`)}
+  ${S(4, "OCORRÊNCIAS E DIFICULDADES DO DIA", tab(["Descrição da ocorrência / dificuldade", "Ação tomada ou apoio necessário"], [55, 0], oco, "Nenhum registro."))}
+  ${S(5, "PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA", tab(["Atividade / motivo da pendência", "Responsável", "Prazo", "Prioridade"], [0, 22, 14, 14], pen, "Nenhum registro."))}
+  ${S(6, "RESUMO DIÁRIO", `<table class="res"><tr><th>Atividades registradas</th><th>Concluídas</th><th>Em andamento</th><th>Pendentes</th><th>Equip. indisponíveis</th><th>Equip. liberados</th></tr>
     <tr>${["registradas", "concluidas", "andamento", "pendentes", "indisponiveis", "liberados"].map(k => `<td>${_rfE(r[k] || 0)}</td>`).join("")}</tr></table>
-  <div class="leg"><b>Registros fotográficos:</b> ${chk(f.enviados, "Enviados ao grupo")} ${chk(f.naoSeAplica, "Não se aplica")} ${chk(f.pendentes, "Pendentes")}</div>
+  <div class="leg"><b>Registros fotográficos:</b> ${chk(f.enviados, "Enviados ao grupo")} ${chk(f.naoSeAplica, "Não se aplica")} ${chk(f.pendentes, "Pendentes")}</div>`)}
   <h2>7. VALIDAÇÃO</h2>
   <div class="ass"><div><b>${_rfE(d.responsavel)}</b>${d.responsavel ? "<br>" : ""}Responsável pelo preenchimento</div><div><b>${_rfE(d.supervisao)}</b>${d.supervisao ? "<br>" : ""}Visto da supervisão</div></div>
 </section></body></html>`;

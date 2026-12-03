@@ -425,6 +425,21 @@
   .lgreltab th, .lgreltab td { border: 1px solid var(--borda); padding: 4px; vertical-align: middle; }
   .lgreltab th { background: #f3f6fa; font-size: 12px; text-align: left; }
   #lgrda .rolagem { overflow-x: auto; max-height: none; } #lgrda .lgreltab { min-width: 620px; } #lgrda .lgreltab td { min-width: 90px; }
+  .rdasec { border: 1px solid var(--borda); border-radius: 8px; background: #fff; margin: 16px 0; overflow: hidden; }
+  .rdasec > h3 { margin: 0 !important; padding: 8px 12px; background: #1f3a5f; color: #fff; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .rdasec > h3 .sec { background: #fff; color: #1f3a5f; }
+  .rdasec > .rdacorpo { padding: 10px 12px; }
+  .rdasec .lgreltab { margin: 0 0 6px; } .rdasec .rolagem { border: 0; }
+  @media (max-width: 640px) { /* celular: cada linha da tabela vira um cartão, sem rolagem horizontal */
+    #lgrda .lgreltab { min-width: 0; } #lgrda .lgreltab td { min-width: 0; }
+    #lgrda .lgreltab, #lgrda .lgreltab tbody, #lgrda .lgreltab tr, #lgrda .lgreltab td { display: block; width: 100%; }
+    #lgrda .lgreltab thead { display: none; }
+    #lgrda .lgreltab tr { border: 1px solid var(--borda); border-radius: 6px; margin-bottom: 8px; padding: 4px; }
+    #lgrda .lgreltab td { border: 0; padding: 2px 4px; white-space: normal; overflow-wrap: anywhere; }
+    #lgrda .rolagem { overflow-x: hidden; }
+    #lgrda .lgreltab td[data-r]::before { content: attr(data-r); display: block; font-size: 11px; font-weight: bold; color: #52606d; }
+    #lgrda .lgreltab td:empty { display: none; }
+  }
   .lgreltab input, .lgreltab select { width: 100%; min-width: 0; min-height: 32px; font-size: 14px; margin: 0; }
   @media (max-width: 700px) {
     #inicio { justify-content: flex-start; padding: 20px 4px; min-height: 0; }
@@ -510,19 +525,19 @@
   <nav hidden>
     <button class="on" data-aba="apontamento">APONTAMENTO</button>
     <button data-aba="resumo">RESUMO</button>
-    <button data-aba="dashboard">DASHBOARD</button>
+    <button data-aba="dashboard" data-semvisitante>DASHBOARD</button>
     <button data-aba="cadastros" data-escrita>CADASTROS</button>
     <button data-aba="equipes" data-escrita>EQUIPES</button>
-    <button data-aba="historico">HISTÓRICO</button>
+    <button data-aba="historico" data-semvisitante>HISTÓRICO</button>
     <button data-aba="concreto" data-mod="concreto">CONCRETO</button>
+    <button data-aba="lgrda" data-mod="logistica">RDA</button>
     <button data-aba="lgapont" data-mod="logistica">APONTAMENTO FROTA</button>
     <button data-aba="lgresumo2" data-mod="logistica">RESUMO</button>
-    <button data-aba="lgveic" data-mod="logistica">CADASTRO</button>
-    <button data-aba="lgmot" data-mod="logistica">MOTORISTAS</button>
+    <button data-aba="lgveic" data-mod="logistica" data-escrita>CADASTRO</button>
+    <button data-aba="lgmot" data-mod="logistica" data-escrita>MOTORISTAS</button>
     <button data-aba="lgcust" data-mod="logistica">CUSTOS</button>
     <button data-aba="lgrat" data-mod="logistica">RATEIO</button>
-    <button data-aba="lgrda" data-mod="logistica">RDA</button>
-    <button data-aba="lgexp" data-mod="logistica">EXPORTAR</button>
+    <button data-aba="lgexp" data-mod="logistica" data-escrita>EXPORTAR</button>
     <button data-aba="qlpecas" data-mod="qualidade">PEÇAS</button>
     <button data-aba="qlromp" data-mod="qualidade">ROMPIMENTOS</button>
     <button data-aba="qlrel" data-mod="qualidade">RELATÓRIO</button>
@@ -792,7 +807,7 @@
   <p class="dica" id="lgresumo"></p>
   <div class="lgprog"><i id="lgprog"></i></div>
   <div class="lgfgrade" id="lglista"></div>
-  <div class="lgfixa"><small id="lgsujo"></small><button id="lgsalvar">Salvar dia (0)</button></div>
+  <div class="lgfixa" data-escrita><small id="lgsujo"></small><button id="lgsalvar">Salvar dia (0)</button></div>
 </section>
 
 <section id="lgresumo2" hidden>
@@ -885,17 +900,17 @@
 <section id="lgcust" hidden>
   <div class="barra">
     <input type="month" id="lgcmes" aria-label="Mês">
-    <button id="lgcnovo">+ Custo</button>
-    <button type="button" class="sec" id="lgsnovo">+ Solicitação</button>
+    <button id="lgcnovo" data-escrita>+ Custo</button>
+    <button type="button" class="sec" id="lgsnovo" data-escrita>+ Solicitação</button>
     <b id="lgctotal"></b>
   </div>
   <div class="rolagem"><table>
-    <thead><tr><th>DATA</th><th>VEÍCULO</th><th>TIPO</th><th>DESCRIÇÃO</th><th class="num">VALOR</th><th>AÇÕES</th></tr></thead><tbody id="lgccorpo"></tbody>
+    <thead><tr><th>DATA</th><th>VEÍCULO</th><th>TIPO</th><th>DESCRIÇÃO</th><th class="num" data-escrita>VALOR</th><th data-escrita>AÇÕES</th></tr></thead><tbody id="lgccorpo"></tbody>
   </table></div>
   <h3>Solicitações de compras e serviços</h3>
   <p class="dica">Vão automaticamente para a seção 3 do Relatório Diário da data informada.</p>
   <div class="rolagem"><table>
-    <thead><tr><th>DATA</th><th>VEÍCULO</th><th>MATERIAL / SERVIÇO</th><th>Nº</th><th>PRIORIDADE</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody id="lgscorpo"></tbody>
+    <thead><tr><th>DATA</th><th>VEÍCULO</th><th>MATERIAL / SERVIÇO</th><th>Nº</th><th>PRIORIDADE</th><th>STATUS</th><th data-escrita>AÇÕES</th></tr></thead><tbody id="lgscorpo"></tbody>
   </table></div>
   <dialog id="lgcdlg" class="pergunta">
     <form id="lgcform">
@@ -916,7 +931,7 @@
 <section id="lgrat" hidden>
   <div class="barra">
     <input type="month" id="lgrmes" aria-label="Mês">
-    <button class="sec" id="lgrexcel">Exportar Excel</button>
+    <button class="sec" id="lgrexcel" data-escrita>Exportar Excel</button>
   </div>
   <p class="dica">Cada dia com apontamento vale 1 dia e é dividido por igual entre os centros de custo daquele dia. O aluguel imputado e os custos do mês seguem essa proporção.</p>
   <div class="lgraviso" id="lgraviso"></div>
@@ -949,9 +964,9 @@
     <button type="button" class="sec" id="lgrda_atu" title="Recarregar os apontamentos do dia">Atualizar</button>
   </div>
   <div class="barra">
-    <button type="button" id="lgrda_salvar">Salvar RDA</button>
+    <button type="button" id="lgrda_salvar" data-escrita>Salvar RDA</button>
     <button type="button" class="sec" id="lgrda_imp">Imprimir / PDF</button>
-    <button type="button" class="sec" id="lgrda_copia" title="Copia empresa, responsável e as seções 3 a 5 do dia anterior">Copiar dia anterior</button>
+    <button type="button" class="sec" id="lgrda_copia" data-escrita title="Copia empresa, responsável e as seções 3 a 5 do dia anterior">Copiar dia anterior</button>
   </div>
   <p class="dica" id="lgrda_info"></p>
   <div id="lgrda_corpo"></div>
@@ -1313,9 +1328,9 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 // ---- módulos: tela inicial (cartões) -> Apontamento Diário ou Concreto; "‹ Início" volta ----
 // As alterações não salvas do apontamento ficam na memória ao trocar de módulo; só Equipes pede confirmação.
 let modAtual = "inicio";
-const abaDoModulo = () => (modAtual === "logistica" ? "lgapont" : modAtual === "qualidade" ? "qlpecas" : modAtual === "concreto" ? "concreto" : "apontamento");
-// quem entra em qual módulo: FROTAS só Logística, QUALIDADE só Qualidade, ADMIN em todos; o servidor também barra
-const moduloPermitido = m => (m === "logistica" ? admin() || frotas() : m === "qualidade" ? admin() || qualidade() : !frotas() && !qualidade());
+const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "concreto" ? "concreto" : "apontamento");
+// quem entra em qual módulo: FROTAS só Logística, QUALIDADE só Qualidade, ADMIN em todos, VISITANTE (chefes) só Apontamento Diário e Logística, somente leitura; o servidor também barra
+const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "concreto" ? !frotas() && !qualidade() && !visitante() : !frotas() && !qualidade());
 function trocarModulo(m) {
   if (!["inicio", "concreto", "logistica", "qualidade"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
@@ -1330,7 +1345,7 @@ function trocarModulo(m) {
   if (ini) return mostrar("inicio");
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod || "apontamento";
-    b.hidden = (mod !== "*" && mod !== m) || (b.hasAttribute("data-admin") && !admin()) || (b.hasAttribute("data-escrita") && visitante());
+    b.hidden = (mod !== "*" && mod !== m) || (b.hasAttribute("data-admin") && !admin()) || ((b.hasAttribute("data-escrita") || b.hasAttribute("data-semvisitante")) && visitante());
   });
   mostrar(abaDoModulo());
   if (m === "apontamento" && dataCarregada) avisarSemApont();
@@ -2421,7 +2436,7 @@ function lgDesenhar() {
   // sugestões de Local / destino: os já usados nos meses carregados e no dia em edição
   $("#lglocais").replaceChildren(...[...new Set([...Object.values(lgMeses).flat().map(a => a.LOCAL), ...Object.values(lgLinhas).map(l => l.local)].map(x => String(x || "").trim()).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, "pt-BR")).map(x => h("option", { value: x })));
-  $("#lglista").replaceChildren(...(vs.length ? lgPorGrupo(vs, lgCartao) : [h("p", { className: "dica" }, "Nenhum veículo ativo. Cadastre em CADASTRO.")]));
+  $("#lglista").replaceChildren(...(vs.length ? lgPorGrupo(vs, visitante() ? lgCartaoLeitura : lgCartao) : [h("p", { className: "dica" }, "Nenhum veículo ativo. Cadastre em CADASTRO.")]));
   lgResumoDia();
 }
 function lgResumoDia() {
@@ -2458,6 +2473,20 @@ function lgAtividades(l, i, pintar) {
   return h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Atividade / serviço"), t);
 }
 const lgEstado = l => (!lgTem(l) ? ["vazio", "sem centro de custo"] : l.st === "alterado" ? ["alt", "alterado"] : l.st === "sugerido" ? ["sug", "sugerido · igual a " + br(l.de).slice(0, 5)] : ["salvo", "salvo"]);
+// Visitante (chefes): cartão só de texto, sem campos nem botões.
+function lgCartaoLeitura(v) {
+  v = lgVeic(v.ID) || v;
+  const l = lgLinhas[v.ID] || { ...lgNovo(), st: "" }, [k, t] = lgEstado(l);
+  const centros = l.obras.map((o, i) => (o ? o + (l.ativ && l.ativ[i] ? " — " + l.ativ[i] : "") : "")).filter(Boolean);
+  const linha = (rot, val) => (String(val || "").trim() ? [h("div", {}, h("span", { className: "lgrot" }, rot + ": "), String(val))] : []);
+  const hora = l.inicio || l.fim ? (l.inicio || "") + " – " + (l.fim || "") : "";
+  return h("div", { className: "lgcard " + k },
+    h("div", { className: "lgtop" }, lgSlotFoto(v), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""), h("span", { className: "lgtag " + k }, t))),
+    ...(centros.length ? centros.flatMap((c, i) => linha(i ? "Centro de custo " + (i + 1) : "Centro de custo", c)) : []),
+    ...linha("Motorista", l.motorista), ...linha("Local / destino", l.local), ...linha("Horário", hora), ...linha("Status", { C: "Concluída", A: "Em andamento", P: "Pendente" }[l.status]),
+    ...(l.indisp ? linha("Indisponível", [l.motivo, l.indPrev ? "previsão " + br(l.indPrev) : "", l.indResp ? "resp. " + l.indResp : ""].filter(Boolean).join(" · ") || "sim") : []),
+    ...linha("Ocorrência", l.ocorrencia), ...linha("Ação / apoio", l.acao), ...linha("Observação", l.obs));
+}
 function lgCartao(v) {
   v = lgVeic(v.ID) || v; // foto salva na hora vale mesmo se o cartão for redesenhado
   const l = (lgLinhas[v.ID] ||= { ...lgNovo(), st: "" });
@@ -2531,6 +2560,7 @@ const lgMarca = (e, a, id) => (e.setAttribute(a, id), e);
 const lgCorCad = p => (p.pct < 50 ? "#dc2626" : p.pct < 100 ? "#d97706" : "#16a34a");
 const lgTxtPend = i => "sem " + (i.chave === "ALUGUEL MENSAL" ? "aluguel" : i.chave === "AQUISICAO" ? "aquisição" : i.rotulo.replace(/\s*\(.*\)/, "").toLowerCase()).replace("preço fipe", "FIPE");
 function lgBanners() {
+  if (visitante()) return; // cadastro incompleto é assunto de quem edita
   const r = resumoPendencias(lgDados.veiculos);
   ["#lgban1", "#lgban2"].forEach(id => {
     const el = $(id); clearTimeout(el._t);
@@ -2814,18 +2844,18 @@ async function lgCustos() {
 }
 function lgCustosDesenhar() {
   const cs = [...lgCM.custos].sort((a, b) => a.DATA.localeCompare(b.DATA));
-  $("#lgctotal").textContent = "Total do mês: " + brl(cs.reduce((s, c) => s + lgNum(c.VALOR), 0));
+  $("#lgctotal").textContent = visitante() ? "Lançamentos no mês: " + cs.length : "Total do mês: " + brl(cs.reduce((s, c) => s + lgNum(c.VALOR), 0)); // visitante: sem R$
   $("#lgccorpo").replaceChildren(...(cs.length ? cs.map(c => { const v = lgVeic(c["VEÍCULO"]); return h("tr", {},
-    h("td", {}, br(c.DATA)), h("td", {}, v ? lgNome(v) : c["VEÍCULO"]), h("td", {}, c.TIPO), h("td", {}, c["DESCRIÇÃO"] || "-"), h("td", { className: "num" }, brl(c.VALOR)),
-    h("td", {}, h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgExcluirCusto(c) }, "Excluir"))); })
-    : [h("tr", {}, h("td", { colSpan: 6, className: "kvazio" }, "Nenhum custo neste mês."))]));
+    h("td", {}, br(c.DATA)), h("td", {}, v ? lgNome(v) : c["VEÍCULO"]), h("td", {}, c.TIPO), h("td", {}, c["DESCRIÇÃO"] || "-"),
+    ...(visitante() ? [] : [h("td", { className: "num" }, brl(c.VALOR)), h("td", {}, h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgExcluirCusto(c) }, "Excluir"))])); })
+    : [h("tr", {}, h("td", { colSpan: visitante() ? 4 : 6, className: "kvazio" }, "Nenhum custo neste mês."))]));
   const ss = [...(lgCM.solicitacoes || [])].sort((a, b) => a.DATA.localeCompare(b.DATA));
   $("#lgscorpo").replaceChildren(...(ss.length ? ss.map(s => { const v = lgVeic(s["VEÍCULO"]); return h("tr", {},
     h("td", {}, br(s.DATA)), h("td", {}, v ? lgNome(v) : s["VEÍCULO"] || "Frota geral"), h("td", {}, s.MATERIAL),
     h("td", {}, s.NUMERO || "-"), h("td", {}, s.PRIORIDADE || "média"), h("td", {}, s.STATUS || "Solicitado"),
-    h("td", {}, h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgAbrirSolicitacao(s) }, "Editar"), " ",
-      h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgExcluirSolicitacao(s) }, "Excluir"))); })
-    : [h("tr", {}, h("td", { colSpan: 7, className: "kvazio" }, "Nenhuma solicitação neste mês."))]));
+    ...(visitante() ? [] : [h("td", {}, h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgAbrirSolicitacao(s) }, "Editar"), " ",
+      h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgExcluirSolicitacao(s) }, "Excluir"))])); })
+    : [h("tr", {}, h("td", { colSpan: visitante() ? 6 : 7, className: "kvazio" }, "Nenhuma solicitação neste mês."))]));
 }
 let lgSId = "";
 function lgAbrirSolicitacao(s) {
@@ -2887,6 +2917,7 @@ async function lgRateio() {
   const req = ++lgReqR, m = await api("getFrotaMes", mes);
   if (req !== lgReqR) return;
   lgRD = { mes, ...m };
+  if (visitante()) return lgRateioDias(m, mes);
   const sem = lgDados.veiculos.map(v => ({ v, p: pendenciasVeiculo(v) })).filter(x => x.p && !(Number(x.v["ALUGUEL MENSAL"]) > 0)), dm = _diasDoMes(m.apontamentos, mes), doCav = _doCavaloDe(lgDados.veiculos);
   $("#lgraviso").replaceChildren(...(sem.length ? [h("b", {}, "⚠ " + sem.length + " veículo(s) sem aluguel mensal cadastrado: ficam fora do rateio (R$ 0)"),
     h("ul", {}, ...sem.sort((a, b) => lgOrdem(a.v, b.v)).map(({ v }) => h("li", {}, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : "") + " · " + _ROT_GRUPO[grupoFrota(v.CATEGORIA)] + " · " + _diasComObra(dm, doCav, v) + " dia(s) com apontamento"))),
@@ -2908,6 +2939,21 @@ async function lgRateio() {
         td(brl(ls.reduce((s, l) => s + l.total, 0)), "num")),
         ...ls.map(l => h("tr", {}, td(l.obra), td(l.dias.toFixed(1).replace(".", ","), "num"), td(pct(l.fracao), "num"), td(brl(l.aluguel), "num"), td(brl(l.custos), "num"), td(brl(l.total), "num")))];
     })));
+}
+// Visitante: só quantidades (dias por centro de custo), sem R$; o servidor já tirou aluguel e custos.
+function lgRateioDias(m, mes) {
+  $("#lgraviso").replaceChildren();
+  const rat = rateioMes(lgDados.veiculos, m.apontamentos, [], mes, true), td = (t, cls) => h("td", { className: cls || "" }, t), th = (t, cls) => h("th", { className: cls || "" }, t), dd = n => n.toFixed(1).replace(".", ",");
+  const porObra = {}; rat.forEach(l => { porObra[l.obra] = (porObra[l.obra] || 0) + l.dias; });
+  const obras = Object.entries(porObra).sort((a, b) => a[0].localeCompare(b[0], "pt-BR")), tot = obras.reduce((s, o) => s + o[1], 0);
+  $("#lgrobra").replaceChildren(h("thead", {}, h("tr", {}, th("CENTRO DE CUSTO"), th("DIAS-VEÍCULO", "num"), th("% DO TOTAL", "num"))),
+    h("tbody", {}, ...(obras.length ? obras.map(([o, d]) => h("tr", {}, td(o), td(dd(d), "num"), td(pct(tot ? d / tot : 0), "num"))) : [h("tr", {}, h("td", { colSpan: 3, className: "kvazio" }, "Nenhum apontamento neste mês."))])),
+    h("tfoot", {}, h("tr", {}, td("TOTAL"), td(dd(tot), "num"), td(obras.length ? "100,0%" : "", "num"))));
+  const grupos = new Map(); rat.forEach(l => { if (!grupos.has(l.veiculo)) grupos.set(l.veiculo, []); grupos.get(l.veiculo).push(l); });
+  const ordem = [...grupos.keys()].map(lgVeic).filter(Boolean).sort(lgOrdem);
+  $("#lgrveic").replaceChildren(h("thead", {}, h("tr", {}, th("CENTRO DE CUSTO"), th("DIAS", "num"), th("%", "num"))),
+    h("tbody", {}, ...ordem.flatMap(v => [h("tr", { className: "lgghead" }, h("td", { colSpan: 3 }, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : ""))),
+      ...grupos.get(v.ID).map(l => h("tr", {}, td(l.obra), td(dd(l.dias), "num"), td(pct(l.fracao), "num")))])));
 }
 $("#lgrmes").onchange = lgRateio;
 $("#lgrexcel").onclick = () => {
@@ -3080,9 +3126,9 @@ async function lgRdaCarregar(d) {
   const req = ++lgRdaReq;
   const [rows, manual, ant] = await Promise.all([api("getFrotaDia", d), api("getRDA", d), lgAnteriores(d)]);
   if (req !== lgRdaReq) return;
-  lgRdaD = montarRDA(d, { veiculos: lgDados.veiculos, linhasDia: rows, anteriores: ant, usuario: (eu && eu.usuario) || "", manual });
+  lgRdaD = montarRDA(d, { veiculos: lgDados.veiculos, linhasDia: rows, anteriores: ant, usuario: visitante() ? "" : (eu && eu.usuario) || "", manual });
   lgRdaDia = d; lgRdaSujo = false; lgRdaDesenhar();
-  $("#lgrda_info").textContent = (manual.existe ? "RDA salvo em " + br(d) + ". Partes automáticas recalculadas dos apontamentos." : "Preenchido automaticamente com os apontamentos de " + br(d) + ". Complete as seções 3 a 5 e salve.") + " (" + rows.length + " apontamentos)";
+  $("#lgrda_info").textContent = (manual.existe ? "RDA salvo em " + br(d) + ". Partes automáticas recalculadas dos apontamentos." : "Preenchido automaticamente com os apontamentos de " + br(d) + (visitante() ? "." : ". Complete as seções 3 a 5 e salve.")) + " (" + rows.length + " apontamentos)";
 }
 async function lgRdaMudarDia(d) {
   if (!d) { $("#lgrda_data").value = lgRdaDia || hoje; return; }
@@ -3091,20 +3137,31 @@ async function lgRdaMudarDia(d) {
 }
 function lgRdaDesenhar() {
   const r = lgRdaD; if (!r) return;
+  const ro = visitante(); // chefes: só leitura, texto no lugar dos campos
   const sujo = () => { lgRdaSujo = true; };
-  const inp = (o, k, props = {}) => { const e = h("input", { value: o[k] || "", maxLength: 200, ...props }); e.oninput = () => { o[k] = e.value; sujo(); }; return e; };
-  const sel = (o, k, ops) => { const e = h("select", {}, h("option", { value: "" }, "—"), ...ops.map(x => h("option", { value: x }, x))); e.value = o[k] || ""; e.onchange = () => { o[k] = e.value; sujo(); }; return e; };
-  const chk = (o, k, rot) => h("label", { className: "chk" }, h("input", { type: "checkbox", checked: !!o[k], onchange: e => { o[k] = e.target.checked; sujo(); } }), " " + rot);
-  const lerTab = (tit, cab, linhas, vazio, extra) => h("div", { className: "lgrelsec" }, h("h3", {}, tit),
-    ...(linhas.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cab.map(c => h("th", {}, c)))), h("tbody", {}, ...linhas.map(l => h("tr", {}, ...l.map(c => h("td", {}, c))))))) ] : [h("p", { className: "dica" }, vazio)]), ...(extra ? [extra] : []));
-  const editavel = (tit, sub, cols, lista, novo, extra) => {
-    const box = h("div", { className: "lgrelsec" });
+  const txt = (v, tipo) => h("span", {}, tipo === "date" && v ? br(v) : v || "");
+  const inp = (o, k, props = {}) => { if (ro) return txt(o[k], props.type); const e = h("input", { value: o[k] || "", maxLength: 200, ...props }); e.oninput = () => { o[k] = e.value; sujo(); }; return e; };
+  const sel = (o, k, ops) => { if (ro) return txt(o[k]); const e = h("select", {}, h("option", { value: "" }, "—"), ...ops.map(x => h("option", { value: x }, x))); e.value = o[k] || ""; e.onchange = () => { o[k] = e.value; sujo(); }; return e; };
+  const chk = (o, k, rot) => h("label", { className: "chk" }, h("input", { type: "checkbox", checked: !!o[k], disabled: ro, onchange: e => { o[k] = e.target.checked; sujo(); } }), " " + rot);
+  const td = (c, rot) => { const e = h("td", {}, c); if (rot) e.setAttribute("data-r", rot); return e; };
+  // cartão numerado: barra de título + corpo
+  const sec = (n, tit, corpo, acao) => h("section", { className: "rdasec" }, h("h3", {}, n + " · " + tit, ...(acao ? [acao] : [])), h("div", { className: "rdacorpo" }, ...corpo));
+  const lerTab = (n, tit, cab, linhas, vazio, extra) => sec(n, tit, [
+    ...(linhas.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cab.map(c => h("th", {}, c)))), h("tbody", {}, ...linhas.map(l => h("tr", {}, ...l.map((c, i) => td(c, cab[i]))))))) ] : [h("p", { className: "dica" }, vazio)]), ...(extra ? [extra] : [])]);
+  const editavel = (n, tit, sub, cols, lista, novo, extra) => {
+    const box = h("div");
     const render = () => {
-      const tab = h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)), h("th", {}))),
-        h("tbody", {}, ...lista.map((it, i) => h("tr", {}, ...cols.map(c => h("td", {}, c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo } : {}))),
-          h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover linha", "aria-label": "Remover linha", onclick: () => { lista.splice(i, 1); sujo(); render(); } }, "×"))))));
-      box.replaceChildren(h("h3", {}, tit, h("button", { type: "button", className: "sec", disabled: lista.length >= 50, onclick: () => { lista.push(novo()); sujo(); render(); } }, "+ Adicionar linha")),
-        ...(sub ? [h("p", { className: "dica" }, sub)] : []), ...(lista.length ? [h("div", { className: "rolagem" }, tab)] : [h("p", { className: "dica" }, "Nenhum registro.")]), ...(extra ? [extra] : []));
+      const corpo = [...(sub ? [h("p", { className: "dica" }, sub)] : [])];
+      if (ro) corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)))),
+        h("tbody", {}, ...lista.map(it => h("tr", {}, ...cols.map(c => td(c.tipo === "date" && it[c.k] ? br(it[c.k]) : it[c.k] || "", c.t))))))) ] : [h("p", { className: "dica" }, "Nenhum registro.")]));
+      else {
+        const tab = h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)), h("th", {}))),
+          h("tbody", {}, ...lista.map((it, i) => h("tr", {}, ...cols.map(c => td(c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo } : {}), c.t)),
+            h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover linha", "aria-label": "Remover linha", onclick: () => { lista.splice(i, 1); sujo(); render(); } }, "×"))))));
+        corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, tab)] : [h("p", { className: "dica" }, "Nenhum registro.")]));
+      }
+      if (extra) corpo.push(extra);
+      box.replaceChildren(sec(n, tit, corpo, ro ? null : h("button", { type: "button", className: "sec", disabled: lista.length >= 50, onclick: () => { lista.push(novo()); sujo(); render(); } }, "+ Adicionar linha")));
     };
     render(); return box;
   };
@@ -3112,20 +3169,19 @@ function lgRdaDesenhar() {
   const cab = h("div", { className: "lgrelsec" }, h("h3", {}, "Cabeçalho"), h("div", { className: "lgcampos" },
     h("label", {}, "Empresa", inp(r, "empresa", { maxLength: 60 })), h("label", {}, "Responsável pelo relatório", inp(r, "responsavel", { maxLength: 120 })),
     h("label", { className: "cheio" }, "Colaboradores presentes", inp(r, "colaboradores", { maxLength: 500, placeholder: "Nomes separados por vírgula" }))));
-  const s1 = lerTab("1. Atividades realizadas (do apontamento)", ["Início / fim", "Veículo / equipamento", "Descrição", "Executante", "Status"], r.atividades.map(a => [a.horario, a.veiculo, a.descricao, a.executante, a.status]), "Nenhum apontamento com atividade neste dia.",
-    h("small", { className: "dica" }, "C = Concluída · A = Em andamento · P = Pendente. Para alterar, edite em APONTAMENTO FROTA."));
-  const s2 = lerTab("2. Veículos e equipamentos indisponíveis (do apontamento)", ["Veículo", "Motivo", "Data da parada", "Previsão de liberação", "Responsável"],
+  const s1 = lerTab(1, "ATIVIDADES REALIZADAS", ["Início / fim", "Veículo / equipamento", "Descrição", "Executante", "Status"], r.atividades.map(a => [a.horario, a.veiculo, a.descricao, a.executante, a.status]), "Nenhum apontamento com atividade neste dia.",
+    h("small", { className: "dica" }, "C = Concluída · A = Em andamento · P = Pendente." + (ro ? "" : " Para alterar, edite em APONTAMENTO FROTA.")));
+  const s2 = lerTab(2, "VEÍCULOS E EQUIPAMENTOS INDISPONÍVEIS", ["Veículo", "Motivo", "Data da parada", "Previsão de liberação", "Responsável"],
     r.indisponiveis.map(i => [i.veiculo, i.motivo, i.dataParada ? br(i.dataParada) : "", i.previsao ? br(i.previsao) : "", i.responsavel]), "Não houve indisponibilidade a registrar.");
-  const s3 = editavel("3. Solicitações de compras e serviços", "", [{ t: "Material / serviço", k: "material" }, { t: "Veículo / equipamento", k: "veiculo" }, { t: "Nº solicitação", k: "numero" },
+  const s3 = editavel(3, "SOLICITAÇÕES DE COMPRAS E SERVIÇOS", "", [{ t: "Material / serviço", k: "material" }, { t: "Veículo / equipamento", k: "veiculo" }, { t: "Nº solicitação", k: "numero" },
     { t: "Prioridade", k: "prioridade", ops: RDA_PRIORIDADES }, { t: "Status", k: "status", ops: RDA_STATUS_SOL }], r.solicitacoes, () => ({ material: "", veiculo: "", numero: "", prioridade: "média", status: "Solicitado" }), chk(r, "semSolicitacoes", "Sem solicitações no dia."));
-  const s4 = editavel("4. Ocorrências e dificuldades do dia", "Imprevistos, falta de materiais, atrasos, riscos e apoio necessário da gestão.", [{ t: "Descrição", k: "descricao" }, { t: "Ação tomada ou apoio necessário", k: "acao" }], r.ocorrencias, () => ({ descricao: "", acao: "" }));
-  const s5 = editavel("5. Pendências e programação para o próximo dia", "Manutenções do dia entram como sugestão: ajuste o prazo ou apague.", [{ t: "Atividade / motivo", k: "atividade" }, { t: "Responsável", k: "responsavel" },
+  const s4 = editavel(4, "OCORRÊNCIAS E DIFICULDADES DO DIA", "Imprevistos, falta de materiais, atrasos, riscos e apoio necessário da gestão.", [{ t: "Descrição", k: "descricao" }, { t: "Ação tomada ou apoio necessário", k: "acao" }], r.ocorrencias, () => ({ descricao: "", acao: "" }));
+  const s5 = editavel(5, "PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA", ro ? "" : "Manutenções do dia entram como sugestão: ajuste o prazo ou apague.", [{ t: "Atividade / motivo", k: "atividade" }, { t: "Responsável", k: "responsavel" },
     { t: "Prazo", k: "prazo", tipo: "date" }, { t: "Prioridade", k: "prioridade", ops: RDA_PRIORIDADES }], r.pendencias, () => ({ atividade: "", responsavel: "", prazo: "", prioridade: "média" }));
-  const s6 = h("div", { className: "lgrelsec" }, h("h3", {}, "6. Resumo diário e 7. Validação"),
-    h("div", { className: "cards" }, card(x.registradas, "Atividades"), card(x.concluidas, "Concluídas"), card(x.andamento, "Em andamento"), card(x.pendentes, "Pendentes"), card(x.indisponiveis, "Indisponíveis"), card(x.liberados, "Liberados")),
-    h("div", { className: "lgcampos" }, h("div", { className: "cheio" }, h("b", {}, "Registros fotográficos: "), chk(r.fotos, "enviados", "Enviados ao grupo"), chk(r.fotos, "naoSeAplica", "Não se aplica"), chk(r.fotos, "pendentes", "Pendentes")),
-      h("label", {}, "Visto da supervisão", inp(r, "supervisao", { maxLength: 120 }))));
-  $("#lgrda_corpo").replaceChildren(cab, s1, s2, s3, s4, s5, s6);
+  const s6 = sec(6, "RESUMO DIÁRIO", [h("div", { className: "cards" }, card(x.registradas, "Atividades"), card(x.concluidas, "Concluídas"), card(x.andamento, "Em andamento"), card(x.pendentes, "Pendentes"), card(x.indisponiveis, "Indisponíveis"), card(x.liberados, "Liberados")),
+    h("div", { className: "cheio" }, h("b", {}, "Registros fotográficos: "), chk(r.fotos, "enviados", "Enviados ao grupo"), chk(r.fotos, "naoSeAplica", "Não se aplica"), chk(r.fotos, "pendentes", "Pendentes"))]);
+  const s7 = sec(7, "VALIDAÇÃO", [h("label", {}, "Visto da supervisão ", inp(r, "supervisao", { maxLength: 120 }))]);
+  $("#lgrda_corpo").replaceChildren(cab, s1, s2, s3, s4, s5, s6, s7);
 }
 $("#lgrda_data").onchange = () => lgRdaMudarDia($("#lgrda_data").value);
 $("#lgrda_ant").onclick = () => lgRdaMudarDia(lgSomaDia(lgRdaDia || $("#lgrda_data").value || hoje, -1));
@@ -3973,8 +4029,13 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-8";
+const VERSAO = "v1.031226-9";
 const NOVIDADES = [
+  ["v1.031226-9", "03/12/2026", [
+    "Link de visitante (chefes): Logística em modo somente leitura, com o RDA como aba principal; sem valores em R$ por enquanto.",
+    "RDA: seções 1 a 6 separadas visualmente, na tela e na impressão.",
+    "Chefes veem o motivo das ausências, como lançado.",
+  ]],
   ["v1.031226-8", "03/12/2026", [
     "Logística: cadastro de Solicitações de Compras e Serviços (em CUSTOS e direto no cartão do APONTAMENTO FROTA) e registro de Ocorrências por veículo, integrados ao Relatório Diário.",
   ]],
