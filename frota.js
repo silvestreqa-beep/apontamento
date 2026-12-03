@@ -581,7 +581,7 @@ function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], us
 }
 
 // Seções 1 a 6 em cartões com barra numerada; cabeçalho nunca sozinho no fim da página.
-const _RDA_CSS = `.sc{border:1px solid #333;margin:0 0 3mm;break-inside:avoid}.sc .sh{margin:0;padding:3px 6px;background:#1f3a5f;color:#fff;border:0;break-after:avoid}.sc .sb{padding:3px 4px}.sc .sb table{margin:0 0 3px}.sc .leg{margin:3px 0 1px}h2{break-after:avoid}.sc.fx{break-inside:auto}tbody.oc,tr{break-inside:avoid}.ft{height:auto;padding:2mm 4px}.ft img{display:inline-block;vertical-align:top;width:35mm;height:25mm;object-fit:cover;margin-right:2mm;border:1px solid #999}`;
+const _RDA_CSS = `.sc{border:1.5px solid #1f3a5f;border-radius:4px;overflow:hidden;margin:0 0 5mm;break-inside:avoid;background:#fff}.sc .sh{margin:0;padding:4px 8px;background:#1f3a5f;color:#fff;font-size:10.5px;letter-spacing:.03em;border:0;break-after:avoid}.sc .sb{padding:5px 7px}.sc .sb table{margin:0 0 4px}.sc .leg{margin:4px 0 1px}h2{break-after:avoid}.sc.fx{break-inside:auto}tbody.oc,tr{break-inside:avoid}.ft{height:auto;padding:2mm 4px}.ft img{display:inline-block;vertical-align:top;width:35mm;height:25mm;object-fit:cover;margin-right:2mm;border:1px solid #999}`;
 const _RDA_JPG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,45000}$/; // fotos das ocorrências vêm do nosso servidor; só JPEG válido entra no src
 // HTML A4 para imprimir (abrir em janela nova, como a RIFA da Qualidade). Todo texto passa por _rfE.
 function htmlRDA(d, cor) { // cor: destaque opcional (#rrggbb) das barras do cabeçalho
