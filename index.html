@@ -876,8 +876,13 @@
 
 <section id="lgmot" hidden>
   <div class="barra"><button id="lgmnovo">+ Motorista</button></div>
+  <h3>Profissionais (carretas e caminhões)</h3>
   <div class="rolagem"><table>
-    <thead><tr><th>NOME</th><th>EMPRESA</th><th>OBSERVAÇÃO</th><th>ATIVO</th><th>AÇÕES</th></tr></thead><tbody id="lgmcorpo"></tbody>
+    <thead><tr><th>NOME</th><th>EMPRESA</th><th>OBSERVAÇÃO</th><th>ATIVO</th><th>AÇÕES</th></tr></thead><tbody id="lgmcorpo-p"></tbody>
+  </table></div>
+  <h3>Veículos leves</h3>
+  <div class="rolagem"><table>
+    <thead><tr><th>NOME</th><th>EMPRESA</th><th>OBSERVAÇÃO</th><th>ATIVO</th><th>AÇÕES</th></tr></thead><tbody id="lgmcorpo-l"></tbody>
   </table></div>
   <h3>Do Apontamento Diário</h3>
   <p class="dica">Somente leitura: pessoas ativas com função de motorista ou operador. Elas já aparecem na escolha de motorista do apontamento.</p>
@@ -889,6 +894,7 @@
         <label class="cheio">Nome * <input id="lgmnome" maxlength="120" required autocomplete="off"></label>
         <label class="cheio">Empresa <input id="lgmemp" list="lgemps" maxlength="60" autocomplete="off"></label>
         <label class="cheio">Observação <input id="lgmobs" maxlength="200" autocomplete="off"></label>
+        <label class="cheio">Tipo <select id="lgmtipo"><option value="PROFISSIONAL">Profissional (carretas e caminhões)</option><option value="LEVE">Veículo leve</option></select></label>
         <label class="chk"><input type="checkbox" id="lgmativo"> Ativo</label>
       </div>
       <div class="lgerro" id="lgmerro" role="alert"></div>
@@ -2447,11 +2453,13 @@ function lgResumoDia() {
   $("#lgsalvar").textContent = "Salvar dia (" + n + ")";
   $("#lgsujo").textContent = lgSujo ? "Alterações não salvas" : "";
 }
-function lgSelectMotorista(atual) {
-  const mot = lgDados.motoristas.filter(m => m.ATIVO !== "NÃO").map(m => m.NOME), pes = lgDados.motoristasPessoas.filter(n => !mot.includes(n));
+function lgSelectMotorista(atual, categoria) {
+  const ativos = lgDados.motoristas.filter(m => m.ATIVO !== "NÃO"), mot = ativos.map(m => m.NOME), pes = lgDados.motoristasPessoas.filter(n => !mot.includes(n));
   const grupo = (rotulo, l) => (l.length ? [h("optgroup", { label: rotulo }, ...l.map(n => h("option", { value: n }, n)))] : []);
   const fora = atual && !mot.includes(atual) && !pes.includes(atual) ? [h("option", { value: atual }, atual)] : []; // motorista inativado depois
-  const s = h("select", { "aria-label": "Motorista" }, h("option", { value: "" }, "— motorista —"), ...fora, ...grupo("Motoristas da Logística", mot), ...grupo("Do Apontamento Diário", pes));
+  const rot = { PROFISSIONAL: "Profissionais", LEVE: "Veículos leves" }; // o tipo do veículo vem primeiro; o outro continua escolhível
+  const tipos = ordenarMotoristas(ativos, tipoMotoristaPara(categoria)).flatMap(g => grupo(rot[g.tipo], g.motoristas.map(m => m.NOME)));
+  const s = h("select", { "aria-label": "Motorista" }, h("option", { value: "" }, "— motorista —"), ...fora, ...tipos, ...grupo("Do Apontamento Diário", pes));
   s.value = atual; return s;
 }
 // valor gravado: "OBRA", "OBRA — ETAPA", "PÁTIO / PARADO" ou "MANUTENÇÃO"; cada obra é um grupo com a própria obra e suas etapas
@@ -2502,7 +2510,7 @@ function lgCartao(v) {
     return h("div", {}, h("div", { className: "lgslot" }, s, ...(l.obras.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este centro de custo", "aria-label": "Remover este centro de custo",
       onclick: () => { if (l.obras[i]) edit(rem); else { rem(); redesenhar(); } } }, "✕")] : [])), ...(l.obras[i] ? [lgAtividades(l, i, pintar)] : []));
   });
-  const mot = lgSelectMotorista(l.motorista); mot.onchange = () => edit(() => { l.motorista = mot.value; });
+  const mot = lgSelectMotorista(l.motorista, v.CATEGORIA); mot.onchange = () => edit(() => { l.motorista = mot.value; });
   const loc = h("input", { placeholder: "Local / destino (ex.: VIAJANDO)", maxLength: 80, value: l.local || "", "aria-label": "Local / destino", oninput: () => { l.local = loc.value; l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); } });
   loc.setAttribute("list", "lglocais"); // `list` é só leitura como propriedade
   const mudou = () => { l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); };
@@ -2808,11 +2816,14 @@ $("#lgvrem").onclick = () => { lgFotoAtual = ""; lgPrevia(); };
 // -- MOTORISTAS --
 function lgMotoristas() {
   const ms = [...lgDados.motoristas].sort((a, b) => String(a.NOME).localeCompare(String(b.NOME), "pt-BR"));
-  $("#lgmcorpo").replaceChildren(...(ms.length ? ms.map(m => h("tr", {},
-    h("td", {}, m.NOME), h("td", {}, m.EMPRESA || "-"), h("td", {}, m["OBSERVAÇÃO"] || "-"), h("td", {}, m.ATIVO === "NÃO" ? "NÃO" : "SIM"),
-    h("td", {}, h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgEditarMot(m) }, "Editar"), " ",
-      h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgGravarMot({ ...m, ATIVO: m.ATIVO === "NÃO" ? "SIM" : "NÃO" }).catch(() => {}) }, m.ATIVO === "NÃO" ? "Reativar" : "Inativar"))))
-    : [h("tr", {}, h("td", { colSpan: 5, className: "kvazio" }, "Nenhum motorista cadastrado."))]));
+  [["p", "PROFISSIONAL"], ["l", "LEVE"]].forEach(([k, tipo]) => {
+    const lista = ms.filter(m => tipoMotorista(m) === tipo);
+    $("#lgmcorpo-" + k).replaceChildren(...(lista.length ? lista.map(m => h("tr", {},
+      h("td", {}, m.NOME), h("td", {}, m.EMPRESA || "-"), h("td", {}, m["OBSERVAÇÃO"] || "-"), h("td", {}, m.ATIVO === "NÃO" ? "NÃO" : "SIM"),
+      h("td", {}, h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgEditarMot(m) }, "Editar"), " ",
+        h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgGravarMot({ ...m, ATIVO: m.ATIVO === "NÃO" ? "SIM" : "NÃO" }).catch(() => {}) }, m.ATIVO === "NÃO" ? "Reativar" : "Inativar"))))
+      : [h("tr", {}, h("td", { colSpan: 5, className: "kvazio" }, "Nenhum motorista neste tipo."))]));
+  });
   $("#lgmpes").replaceChildren(...(lgDados.motoristasPessoas.length ? lgDados.motoristasPessoas.map(n => h("li", {}, n)) : [h("li", {}, "Nenhuma pessoa com função de motorista ou operador.")]));
 }
 async function lgGravarMot(m) {
@@ -2824,14 +2835,14 @@ async function lgGravarMot(m) {
 let lgMId = "";
 function lgEditarMot(m) {
   m = m || {}; lgMId = m.ID || "";
-  $("#lgmnome").value = m.NOME || ""; $("#lgmemp").value = m.EMPRESA || ""; $("#lgmobs").value = m["OBSERVAÇÃO"] || ""; $("#lgmativo").checked = m.ATIVO !== "NÃO";
+  $("#lgmnome").value = m.NOME || ""; $("#lgmemp").value = m.EMPRESA || ""; $("#lgmobs").value = m["OBSERVAÇÃO"] || ""; $("#lgmativo").checked = m.ATIVO !== "NÃO"; $("#lgmtipo").value = tipoMotorista(m);
   $("#lgmerro").textContent = ""; $("#lgmdlg").showModal(); $("#lgmnome").focus();
 }
 $("#lgmnovo").onclick = () => lgEditarMot(null);
 $("#lgmcancelar").onclick = () => $("#lgmdlg").close();
 $("#lgmform").onsubmit = async e => {
   e.preventDefault();
-  try { await lgGravarMot({ ID: lgMId, NOME: $("#lgmnome").value.trim(), EMPRESA: $("#lgmemp").value.trim(), "OBSERVAÇÃO": $("#lgmobs").value.trim(), ATIVO: $("#lgmativo").checked ? "SIM" : "NÃO" }); $("#lgmdlg").close(); }
+  try { await lgGravarMot({ ID: lgMId, NOME: $("#lgmnome").value.trim(), EMPRESA: $("#lgmemp").value.trim(), "OBSERVAÇÃO": $("#lgmobs").value.trim(), ATIVO: $("#lgmativo").checked ? "SIM" : "NÃO", TIPO: $("#lgmtipo").value }); $("#lgmdlg").close(); }
   catch (x) { lgErro("#lgmerro", x); }
 };
 
@@ -4029,8 +4040,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-10";
+const VERSAO = "v1.031226-11";
 const NOVIDADES = [
+  ["v1.031226-11", "03/12/2026", ["Logística: motoristas separados em profissionais (carretas e caminhões) e de veículos leves; o cartão do dia mostra primeiro os do tipo do veículo."]],
   ["v1.031226-10", "03/12/2026", ["Visitante (chefes): o Dashboard do Apontamento volta a aparecer."]],
   ["v1.031226-9", "03/12/2026", [
     "Link de visitante (chefes): Logística em modo somente leitura, com o RDA como aba principal; sem valores em R$ por enquanto.",

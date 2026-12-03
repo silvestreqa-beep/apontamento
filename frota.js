@@ -275,6 +275,11 @@ const mesesParaSugestao = dataISO => [...new Set(Array.from({ length: DIAS_SUGES
 const ST_OPER = "EM OPERAÇÃO", ST_PARADO = "PARADO", ST_MANUT = "MANUTENÇÃO";
 const _GRUPO = { "cavalo mecânico": "PESADOS", "carreta": "PESADOS", "caminhão": "PESADOS", "caminhão munck": "PESADOS", "veículo leve": "LEVES" };
 const grupoFrota = cat => _GRUPO[String(cat || "").trim().toLowerCase()] || "EQUIPAMENTOS"; // Carreta só aparece sozinha (sem cavalo) em PESADOS
+// Tipo de motorista: pesados (cavalo, carreta, caminhão, munck) pedem PROFISSIONAL; o resto, LEVE. Tipo vazio ou desconhecido conta como LEVE.
+const tipoMotoristaPara = cat => (grupoFrota(cat) === "PESADOS" ? "PROFISSIONAL" : "LEVE");
+const tipoMotorista = m => (m && m.TIPO === "PROFISSIONAL" ? "PROFISSIONAL" : "LEVE");
+// Dois grupos [{tipo, motoristas}] com o tipo preferido primeiro; a ordem dentro de cada grupo é a da lista recebida.
+const ordenarMotoristas = (lista, tipoPreferido) => ["PROFISSIONAL", "LEVE"].sort((a, b) => (b === tipoPreferido) - (a === tipoPreferido)).map(tipo => ({ tipo, motoristas: lista.filter(m => tipoMotorista(m) === tipo) }));
 const _ORD_ST = { [ST_OPER]: 0, [ST_PARADO]: 1, [ST_MANUT]: 2, [SEM_APONTAMENTO]: 3 };
 const _nomeV = v => [v["CÓDIGO"], v.PLACA].filter(Boolean).join(" · ");
 // linhasDoDia: getFrotaDia(dia). Ativos + vendidos até a data da venda; vinculados vão junto do cavalo ("carreta").
@@ -587,4 +592,4 @@ function criarCarga(mostrar, esconder, atraso = 250, agendar = setTimeout, cance
   };
 }
 
-if (typeof module !== "undefined") module.exports = { pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, resumoFrotaDia, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };
+if (typeof module !== "undefined") module.exports = { pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };
