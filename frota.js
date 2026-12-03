@@ -271,6 +271,22 @@ function sugestaoDoDia(veiculoId, dataISO, apontamentos, veiculos) {
 // meses (yyyy-mm) que cobrem os DIAS_SUGESTAO dias anteriores a dataISO, do mais recente ao mais antigo
 const mesesParaSugestao = dataISO => [...new Set(Array.from({ length: DIAS_SUGESTAO }, (_, i) => new Date((_dia(dataISO) - 1 - i) * 864e5).toISOString().slice(0, 7)))];
 
+// Continuidade: atividade em aberto = STATUS "A", INICIO e sem FIM; fica na linha do dia em que começou e pode ser encerrada até DIAS_ABERTA dias depois.
+// Devolve as de dias ANTERIORES a dataISO (de `apontamentos`, qualquer ordem) com `dias` desde o início: noPrazo (dias <= DIAS_ABERTA) e vencidas (alerta).
+// Veículo vendido antes de dataISO não entra (o dia da venda ainda entra); veículo desconhecido ou carreta vinculada também não.
+const DIAS_ABERTA = 7;
+function atividadesAbertas(dataISO, apontamentos, veiculos) {
+  const S = v => String(v == null ? "" : v).trim(), porId = Object.fromEntries((veiculos || []).map(v => [v.ID, v])), vistos = new Set(), r = { noPrazo: [], vencidas: [] };
+  [...(apontamentos || [])].sort((a, b) => S(a.DATA).localeCompare(S(b.DATA))).forEach(a => {
+    const d = S(a.DATA).slice(0, 10), v = porId[a["VEÍCULO"]], dv = v && dataVenda(v), k = d + "|" + a["VEÍCULO"];
+    if (!v || v["VINCULADO A"] || !(d < dataISO) || S(a.STATUS) !== "A" || !S(a.INICIO) || S(a.FIM) || (dv && dataISO > dv) || vistos.has(k)) return;
+    vistos.add(k);
+    const dias = _dia(dataISO) - _dia(d);
+    (dias > DIAS_ABERTA ? r.vencidas : r.noPrazo).push({ ...a, DATA: d, dias });
+  });
+  return r;
+}
+
 // ---- Resumo da frota no dia (aba RESUMO): onde está cada veículo, em Pesados / Equipamentos / Leves ----
 const ST_OPER = "EM OPERAÇÃO", ST_PARADO = "PARADO", ST_MANUT = "MANUTENÇÃO";
 const _GRUPO = { "cavalo mecânico": "PESADOS", "carreta": "PESADOS", "caminhão": "PESADOS", "caminhão munck": "PESADOS", "veículo leve": "LEVES" };
@@ -281,9 +297,12 @@ const tipoMotorista = m => (m && m.TIPO === "PROFISSIONAL" ? "PROFISSIONAL" : "L
 // Dois grupos [{tipo, motoristas}] com o tipo preferido primeiro; a ordem dentro de cada grupo é a da lista recebida.
 const ordenarMotoristas = (lista, tipoPreferido) => ["PROFISSIONAL", "LEVE"].sort((a, b) => (b === tipoPreferido) - (a === tipoPreferido)).map(tipo => ({ tipo, motoristas: lista.filter(m => tipoMotorista(m) === tipo) }));
 const _ORD_ST = { [ST_OPER]: 0, [ST_PARADO]: 1, [ST_MANUT]: 2, [SEM_APONTAMENTO]: 3 };
+const _ddmm = d => String(d).slice(8, 10) + "/" + String(d).slice(5, 7);
 const _nomeV = v => [v["CÓDIGO"], v.PLACA].filter(Boolean).join(" · ");
 // linhasDoDia: getFrotaDia(dia). Ativos + vendidos até a data da venda; vinculados vão junto do cavalo ("carreta").
-function resumoFrotaDia(veiculos, linhasDoDia, dia) {
+function resumoFrotaDia(veiculos, linhasDoDia, dia, anteriores = []) {
+  const ab = atividadesAbertas(dia, anteriores, veiculos), alertaDe = id => [...ab.noPrazo.filter(a => a["VEÍCULO"] === id).map(a => "Em andamento desde " + _ddmm(a.DATA) + " às " + String(a.INICIO).trim()),
+    ...ab.vencidas.filter(a => a["VEÍCULO"] === id).map(a => "Em andamento (aberta há " + a.dias + " dias)")].join(" · ");
   const grupos = { PESADOS: [], EQUIPAMENTOS: [], LEVES: [] };
   const totais = { total: 0, [ST_OPER]: 0, [ST_PARADO]: 0, [ST_MANUT]: 0, [SEM_APONTAMENTO]: 0 };
   const linha = Object.fromEntries(linhasDoDia.map(l => [l["VEÍCULO"], l]));
@@ -292,7 +311,7 @@ function resumoFrotaDia(veiculos, linhasDoDia, dia) {
     const centros = raw.map((c, i) => (c ? { centro: c, atividade: g[i] } : null)).filter(Boolean), cs = centros.map(c => c.centro.toUpperCase()).join("|");
     const status = !centros.length ? SEM_APONTAMENTO : cs.includes("MANUTENÇÃO") ? ST_MANUT : /PÁTIO|PARADO/.test(cs) ? ST_PARADO : ST_OPER;
     const carreta = veiculos.filter(x => x["VINCULADO A"] === v.ID && x.ATIVO !== "NÃO").map(x => x.PLACA || x["CÓDIGO"]).join(", ");
-    grupos[grupoFrota(v.CATEGORIA)].push({ id: v.ID, foto: v.FOTO || "", nome: _nomeV(v), descricao: v["DESCRIÇÃO"] || "", carreta, motorista: l ? l.MOTORISTA || "" : "", centros, local: l ? l.LOCAL || "" : "", obs: l ? l["OBSERVAÇÃO"] || "" : "", status });
+    grupos[grupoFrota(v.CATEGORIA)].push({ id: v.ID, foto: v.FOTO || "", nome: _nomeV(v), descricao: v["DESCRIÇÃO"] || "", carreta, motorista: l ? l.MOTORISTA || "" : "", centros, local: l ? l.LOCAL || "" : "", obs: l ? l["OBSERVAÇÃO"] || "" : "", alerta: alertaDe(v.ID), vencida: ab.vencidas.some(a => a["VEÍCULO"] === v.ID), status });
     totais.total++; totais[status]++;
   });
   Object.values(grupos).forEach(a => a.sort((x, y) => _ORD_ST[x.status] - _ORD_ST[y.status] || x.nome.localeCompare(y.nome, "pt-BR", { numeric: true })));
@@ -516,12 +535,14 @@ function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], us
   const ordem = (a, b) => nomeV(a["VEÍCULO"]).localeCompare(nomeV(b["VEÍCULO"]), "pt-BR", { numeric: true });
   const linhas = linhasDia.filter(l => l.DATA == null || String(l.DATA).slice(0, 10) === dataISO).sort(ordem), S = v => String(v == null ? "" : v).trim();
   const atividades = [], indisponiveis = [], pendSug = [];
+  const textoAtiv = l => { const obras = S(l.OBRAS).split(";").map(S).filter(Boolean), g = lerAtividadesFrota(l.ATIVIDADES, S(l.OBRAS).split(";").length).filter(Boolean);
+    return g.length ? [g.join("; "), obras.length ? "Centro: " + obras.join("; ") : "", S(l.LOCAL) ? "Local: " + S(l.LOCAL) : "", S(l["OBSERVAÇÃO"]) ? "Obs.: " + S(l["OBSERVAÇÃO"]) : ""].filter(Boolean).join(" — ") : ""; };
   linhas.forEach(l => {
-    const obras = S(l.OBRAS).split(";").map(S).filter(Boolean), g = lerAtividadesFrota(l.ATIVIDADES, S(l.OBRAS).split(";").length).filter(Boolean), veic = nomeV(l["VEÍCULO"]);
-    if (g.length) {
-      const ini = S(l.INICIO), fim = S(l.FIM);
+    const obras = S(l.OBRAS).split(";").map(S).filter(Boolean), veic = nomeV(l["VEÍCULO"]), descricao = textoAtiv(l);
+    if (descricao) {
+      const ini = S(l.INICIO), fim = S(l.FIM), aberta = S(l.STATUS) === "A" && ini && !fim;
       atividades.push({ veiculo: veic, inicio: ini, fim, horario: S(l.FIM_DIA_SEGUINTE) === "SIM" && ini && fim ? ini + " → " + fim + " (+1)" : ini || fim ? (ini || "") + " – " + (fim || "") : "", fimDiaSeguinte: S(l.FIM_DIA_SEGUINTE) === "SIM", executante: S(l.MOTORISTA), status: ["C", "A", "P"].includes(S(l.STATUS)) ? S(l.STATUS) : "",
-        descricao: [g.join("; "), obras.length ? "Centro: " + obras.join("; ") : "", S(l.LOCAL) ? "Local: " + S(l.LOCAL) : "", S(l["OBSERVAÇÃO"]) ? "Obs.: " + S(l["OBSERVAÇÃO"]) : ""].filter(Boolean).join(" — ") });
+        descricao: descricao + (aberta ? " (em andamento)" : "") });
     }
     if (S(l.INDISP_MOTIVO)) {
       const id = l["VEÍCULO"], dias = new Set(anteriores.filter(a => a["VEÍCULO"] === id && S(a.INDISP_MOTIVO)).map(a => String(a.DATA).slice(0, 10)));
@@ -530,6 +551,15 @@ function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], us
       indisponiveis.push({ veiculo: veic, motivo: S(l.INDISP_MOTIVO), dataParada: parada, previsao: S(l.INDISP_PREVISAO), responsavel: S(l.INDISP_RESP) || S(l.MOTORISTA) });
     }
     if (obras.some(o => o.toUpperCase() === ST_MANUT)) pendSug.push({ atividade: "Manutenção: " + veic + ", prazo a definir", responsavel: "", prazo: "", prioridade: "média" });
+  });
+  // continuidade: o que terminou hoje mas começou antes (continuação) e o que segue aberto além do prazo (alerta)
+  anteriores.filter(a => S(a.DATA).slice(0, 10) < dataISO && S(a.STATUS) === "C" && S(a.INICIO) && S(a.FIM) && S(a.DATA_FIM) === dataISO && textoAtiv(a)).sort(ordem).forEach(a => {
+    atividades.push({ veiculo: nomeV(a["VEÍCULO"]), inicio: S(a.INICIO), fim: S(a.FIM), horario: "continuação de " + _ddmm(S(a.DATA)) + ", início " + S(a.INICIO) + " → fim " + S(a.FIM), fimDiaSeguinte: true,
+      executante: S(a.MOTORISTA), status: "C", descricao: textoAtiv(a) });
+  });
+  atividadesAbertas(dataISO, anteriores, veiculos).vencidas.filter(textoAtiv).sort(ordem).forEach(a => {
+    atividades.push({ veiculo: nomeV(a["VEÍCULO"]), inicio: S(a.INICIO), fim: "", horario: "desde " + _ddmm(a.DATA) + ", " + S(a.INICIO) + " –", fimDiaSeguinte: false, executante: S(a.MOTORISTA), status: "A",
+      descricao: textoAtiv(a) + " — Em andamento (aberta há " + a.dias + " dias)" });
   });
   const ativo = id => { const v = porId[id]; return !!v && v.ATIVO !== "NÃO" && v.ATIVO !== "VENDIDO"; };
   const liberados = linhas.filter(l => ativo(l["VEÍCULO"]) && !S(l.INDISP_MOTIVO)).length;
@@ -593,4 +623,4 @@ function criarCarga(mostrar, esconder, atraso = 250, agendar = setTimeout, cance
   };
 }
 
-if (typeof module !== "undefined") module.exports = { pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };
+if (typeof module !== "undefined") module.exports = { pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, atividadesAbertas, DIAS_ABERTA, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };

@@ -425,6 +425,7 @@
   #atvlista .atvi em { font-style: normal; font-size: 12px; color: #0071e3; font-weight: 600; }
   #lgrat h3, #lgmot h3, #lgrel h3 { margin: 16px 0 6px; }
   .lgdet { display: flex; gap: 6px; flex-wrap: wrap; }
+  .lgabert { border-left: 4px solid #d97706; background: #fffbeb; padding: 4px 8px; border-radius: 4px; font-size: 13px; } .lgabert.lgvenc { border-left-color: #b91c1c; background: #fef2f2; color: #b91c1c; }
   .lgdet label { flex: 1 1 110px; margin: 0; font-size: 12px; color: #52606d; }
   .lgdet input, .lgdet select { width: 100%; margin: 2px 0 0; min-height: 32px; font-size: 14px; }
   .lgrelsec { background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
@@ -2381,12 +2382,12 @@ const lgNome = v => [v["CÓDIGO"], v.PLACA].filter(Boolean).join(" · ");
 const lgOrdem = (a, b) => String(a["CÓDIGO"] || a.PLACA).localeCompare(String(b["CÓDIGO"] || b.PLACA), "pt-BR", { numeric: true });
 const lgVeic = id => lgDados.veiculos.find(v => v.ID === id);
 // campos por dia (início/fim, status, indisponibilidade) nunca vêm da sugestão do dia anterior
-const lgNovo = () => ({ obras: [], ativ: [], motorista: "", local: "", obs: "", inicio: "", fim: "", fimDia: false, status: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "" });
+const lgNovo = () => ({ obras: [], ativ: [], motorista: "", local: "", obs: "", inicio: "", fim: "", fimDia: false, status: "", dataFim: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "" });
 const lgTem = l => lgN(l) || !!(l.indisp && String(l.motivo || "").trim()); // vai para a planilha: tem centro ou indisponibilidade
 const lgLinha = r => {
   const det = lerDetalhesFrota(r.DETALHES);
   return { ...lgNovo(), obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), ativ: lerAtividadesFrota(r.ATIVIDADES, String(r.OBRAS || "").split(";").length).filter((_, i) => String(r.OBRAS || "").split(";")[i].trim()),
-    motorista: r.MOTORISTA || "", local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "", inicio: r.INICIO || "", fim: r.FIM || "", fimDia: r.FIM_DIA_SEGUINTE === "SIM", status: r.STATUS || det.status || "",
+    motorista: r.MOTORISTA || "", local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "", inicio: r.INICIO || "", fim: r.FIM || "", fimDia: r.FIM_DIA_SEGUINTE === "SIM", dataFim: r.DATA_FIM || "", status: r.STATUS || det.status || "",
     indisp: !!r.INDISP_MOTIVO, motivo: r.INDISP_MOTIVO || "", indPrev: r.INDISP_PREVISAO || det.previsao || "", indResp: r.INDISP_RESP || "", ocorrencia: det.ocorrencia || "", acao: det.acao || "" };
 };
 // o servidor já valida, mas a foto só vira <img> se for JPEG em data URL
@@ -2413,6 +2414,11 @@ async function lgAbrir(id) {
 // Cada veículo tem um cartão: centro de custo (um ou vários), motorista e observação. Sem apontamento salvo no dia, o cartão vem
 // preenchido com o último dia anterior que tiver dados (sugestão, tag âmbar); só edição do usuário conta como alteração não salva.
 let lgMeses = {}; // cache de getFrotaMes (mês -> apontamentos) usado na sugestão
+// Continuidade: atividades em aberto de dias anteriores (frota.js: atividadesAbertas) e os términos digitados no cartão do dia ("data|veículo" -> {fim, fimDia}).
+let lgAbertas = { noPrazo: [], vencidas: [] }, lgEnc = {};
+const lgChaveAb = a => a.DATA + "|" + a["VEÍCULO"];
+const lgAbertasDe = id => [...lgAbertas.noPrazo, ...lgAbertas.vencidas].filter(a => a["VEÍCULO"] === id);
+const lgTextoAb = a => [lerAtividadesFrota(a.ATIVIDADES, String(a.OBRAS || "").split(";").length).filter(Boolean).join("; "), String(a.OBRAS || "").replace(/;\s*/g, ", "), a.MOTORISTA].filter(Boolean).join(" · ");
 const lgSomaDia = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const lgN = l => l.obras.filter(Boolean).length;
 async function lgApont() {
@@ -2428,6 +2434,7 @@ async function lgCarregarDia(d) {
   const req = ++lgReq;
   const [rows, ant] = await Promise.all([api("getFrotaDia", d), lgAnteriores(d)]);
   if (req !== lgReq) return; // o usuário já trocou de dia
+  lgAbertas = atividadesAbertas(d, ant, lgDados.veiculos); lgEnc = {};
   lgLinhas = {}; rows.forEach(r => { lgLinhas[r["VEÍCULO"]] = { ...lgLinha(r), st: "salvo" }; });
   lgAtivos(d).filter(v => !lgLinhas[v.ID]).forEach(v => {
     const s = sugestaoDoDia(v.ID, d, ant, lgDados.veiculos);
@@ -2468,7 +2475,8 @@ function lgResumoDia() {
   const n = Object.entries(lgLinhas).filter(([id, l]) => lgTem(l) && lgVeic(id)).length; // o que será gravado
   $("#lgresumo").textContent = x + " de " + vs.length + " veículos com centro de custo";
   $("#lgprog").style.width = (vs.length ? Math.round(x / vs.length * 100) : 0) + "%";
-  $("#lgsalvar").textContent = "Salvar dia (" + n + ")";
+  const ne = Object.values(lgEnc).filter(e => e.fim).length;
+  $("#lgsalvar").textContent = "Salvar dia (" + n + ")" + (ne ? " + " + ne + (ne === 1 ? " término" : " términos") : "");
   $("#lgsujo").textContent = lgSujo ? "Alterações não salvas" : "";
 }
 function lgSelectMotorista(atual, categoria) {
@@ -2509,6 +2517,7 @@ function lgCartaoLeitura(v) {
   return h("div", { className: "lgcard " + k },
     h("div", { className: "lgtop" }, lgSlotFoto(v), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""), h("span", { className: "lgtag " + k }, t))),
     ...(centros.length ? centros.flatMap((c, i) => linha(i ? "Centro de custo " + (i + 1) : "Centro de custo", c)) : []),
+    ...lgAbertasDe(v.ID).flatMap(a => linha(a.dias > DIAS_ABERTA ? "Em aberto há " + a.dias + " dias" : "Em andamento desde " + br(a.DATA).slice(0, 5) + " às " + a.INICIO, lgTextoAb(a))),
     ...linha("Motorista", l.motorista), ...linha("Local / destino", l.local), ...linha("Horário", hora), ...linha("Status", { C: "Concluída", A: "Em andamento", P: "Pendente" }[l.status]),
     ...(l.indisp ? linha("Indisponível", [l.motivo, l.indPrev ? "previsão " + br(l.indPrev) : "", l.indResp ? "resp. " + l.indResp : ""].filter(Boolean).join(" · ") || "sim") : []),
     ...linha("Ocorrência", l.ocorrencia), ...linha("Ação / apoio", l.acao), ...linha("Observação", l.obs));
@@ -2536,13 +2545,22 @@ function lgCartao(v) {
   const stSel = h("select", { "aria-label": "Status" }, h("option", { value: "" }, "—"), h("option", { value: "C" }, "C · Concluída"), h("option", { value: "A" }, "A · Em andamento"), h("option", { value: "P" }, "P · Pendente"));
   stSel.value = ["C", "A", "P"].includes(l.status) ? l.status : ""; stSel.onchange = () => { l.status = stSel.value; mudou(); };
   // serviço que passa da meia-noite: a linha fica no dia em que começou; Fim antes do Início marca "+1 dia" sozinho (dá para desmarcar)
-  const fdCb = h("input", { type: "checkbox", checked: !!l.fimDia, "aria-label": "Termina no dia seguinte", onchange: () => { l.fimDia = fdCb.checked; mudou(); fdSync(); } });
+  const fdCb = h("input", { type: "checkbox", checked: !!l.fimDia, "aria-label": "Termina no dia seguinte", onchange: () => { l.fimDia = fdCb.checked; l.dataFim = ""; mudou(); fdSync(); } });
   const fdDica = h("small", { className: "dica", style: "flex: 1 1 100%" });
   const fdSync = () => { fdCb.checked = !!l.fimDia; fdDica.textContent = l.fimDia ? "termina no dia seguinte" : ""; fdDica.hidden = !l.fimDia; };
-  const fdAuto = () => { if (l.inicio && l.fim) l.fimDia = l.fim < l.inicio; fdSync(); };
+  const fdAuto = () => { l.dataFim = ""; if (l.inicio && l.fim) l.fimDia = l.fim < l.inicio; fdSync(); };
   fdSync();
   const detRow = lgN(l) ? h("div", { className: "lgdet" }, campo("inicio", "Início", { type: "time" }, false, fdAuto), campo("fim", "Fim", { type: "time" }, false, fdAuto),
     h("label", { style: "flex: 0 0 auto" }, "+1 dia", fdCb), h("label", { style: "flex: 1 1 130px" }, "Status", stSel), fdDica) : null;
+  // atividade que começou antes e segue aberta: termina aqui (FIM; "+1 dia" = terminou na madrugada seguinte) ou continua aberta. Vencida (> 7 dias) só alerta.
+  const abRows = lgAbertasDe(v.ID).map(a => {
+    const venc = a.dias > DIAS_ABERTA, k = lgChaveAb(a), e = lgEnc[k] || { fim: "", fimDia: false };
+    const topo = h("div", {}, h("b", {}, venc ? "Em aberto há " + a.dias + " dias (desde " + br(a.DATA).slice(0, 5) + " às " + a.INICIO + ")" : "Em andamento desde " + br(a.DATA).slice(0, 5) + " às " + a.INICIO), h("div", {}, lgTextoAb(a)));
+    if (venc) return h("div", { className: "lgabert lgvenc", role: "alert" }, topo, h("small", {}, "Passou de " + DIAS_ABERTA + " dias: não dá mais para encerrar aqui. Registre o término na Observação."));
+    const fe = h("input", { type: "time", value: e.fim, "aria-label": "Fim da atividade iniciada em " + br(a.DATA), oninput: () => { lgEnc[k] = { ...e, ...lgEnc[k], fim: fe.value }; lgSujo = true; lgResumoDia(); } });
+    const fc = h("input", { type: "checkbox", checked: !!e.fimDia, "aria-label": "Terminou na madrugada seguinte", onchange: () => { lgEnc[k] = { ...e, ...lgEnc[k], fimDia: fc.checked }; lgSujo = true; lgResumoDia(); } });
+    return h("div", { className: "lgabert" }, topo, h("div", { className: "lgdet" }, h("label", { style: "flex: 1 1 80px" }, "Fim (encerrar)", fe), h("label", { style: "flex: 0 0 auto" }, "+1 dia", fc)), h("small", {}, "Sem Fim, a atividade continua em aberto."));
+  });
   const indRow = l.indisp ? h("div", { className: "lgdet" }, campo("motivo", "Motivo da indisponibilidade", { maxLength: 200, placeholder: "Ex.: quebra do motor" }, true),
     campo("indPrev", "Previsão de liberação", { type: "date" }), campo("indResp", "Responsável", { maxLength: 120 }),
     ...(String(l.motivo || "").trim() ? [] : [h("small", { className: "dica" }, "Informe o motivo para registrar a indisponibilidade.")])) : null;
@@ -2560,7 +2578,7 @@ function lgCartao(v) {
     h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, "Centro de custo"), ...slots,
       ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " centros")] : []),
       ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); l.ativ.push(""); redesenhar(); } }, "+ dividir com outro centro de custo")] : [])),
-    mot, loc, ...(detRow ? [detRow] : []), ...(indRow ? [indRow] : []), ...(ocRow ? [ocRow] : []),
+    ...abRows, mot, loc, ...(detRow ? [detRow] : []), ...(indRow ? [indRow] : []), ...(ocRow ? [ocRow] : []),
     h("div", { className: "lgrodape" },
       indBtn,
       h("button", { type: "button", className: "sec lgmini", "aria-expanded": String(!!ocAberta), onclick: () => { l.ocAberta = !ocAberta; redesenhar(); } }, "Ocorrência" + (l.ocorrencia || l.acao ? " •" : "")),
@@ -2578,15 +2596,17 @@ $("#lgsalvar").onclick = async () => {
   const descartados = Object.keys(lgLinhas).filter(id => lgTem(lgLinhas[id]) && vendidoAntes(id)).map(id => lgNome(lgVeic(id)));
   const d = lgDia, linhas = Object.entries(lgLinhas).filter(([id, l]) => lgTem(l) && lgVeic(id) && !vendidoAntes(id))
     .map(([id, l]) => ({ "VEÍCULO": id, OBRAS: l.obras.filter(Boolean), ATIVIDADES: l.obras.map((o, i) => (o ? l.ativ[i] || "" : null)).filter(x => x !== null), MOTORISTA: l.motorista, LOCAL: l.local || "", "OBSERVAÇÃO": l.obs,
-      INICIO: l.inicio || "", FIM: l.fim || "", FIM_DIA_SEGUINTE: l.fimDia && l.inicio && l.fim ? "SIM" : "", STATUS: l.status || "", INDISP_MOTIVO: l.indisp ? String(l.motivo || "").trim() : "", INDISP_PREVISAO: l.indisp ? l.indPrev || "" : "", INDISP_RESP: l.indisp ? String(l.indResp || "").trim() : "",
+      INICIO: l.inicio || "", FIM: l.fim || "", FIM_DIA_SEGUINTE: l.fimDia && l.inicio && l.fim ? "SIM" : "", DATA_FIM: l.inicio && l.fim && l.dataFim > lgDia ? l.dataFim : "", STATUS: l.status || "", INDISP_MOTIVO: l.indisp ? String(l.motivo || "").trim() : "", INDISP_PREVISAO: l.indisp ? l.indPrev || "" : "", INDISP_RESP: l.indisp ? String(l.indResp || "").trim() : "",
       DETALHES: { horario: l.inicio && l.fim ? l.inicio + " - " + l.fim : l.inicio || l.fim || "", status: l.status || "", previsao: l.indisp ? l.indPrev || "" : "", ocorrencia: l.ocorrencia || "", acao: l.acao || "" } }));
-  const ruim = linhas.find(x => x.INICIO && x.FIM && x.FIM < x.INICIO && !x.FIM_DIA_SEGUINTE || x.FIM_DIA_SEGUINTE && x.FIM >= x.INICIO);
+  const ruim = linhas.find(x => x.INICIO && x.FIM && x.FIM < x.INICIO && !x.FIM_DIA_SEGUINTE || x.FIM_DIA_SEGUINTE && x.FIM >= x.INICIO && !x.DATA_FIM);
   if (ruim) return aviso(ruim.FIM_DIA_SEGUINTE ? "Horário inconsistente." : "Fim anterior ao início: marque 'termina no dia seguinte'.", true);
+  const encs = Object.entries(lgEnc).filter(([, e]) => e.fim).map(([k, e]) => ({ DATA_ORIGEM: k.split("|")[0], "VEÍCULO": k.split("|")[1], INICIO: (lgAbertas.noPrazo.find(a => lgChaveAb(a) === k) || {}).INICIO || "", FIM: e.fim, DATA_FIM: e.fimDia ? lgSomaDia(d, 1) : d }));
   aviso("Salvando..."); $("#lgsalvar").disabled = true;
   try {
+    if (encs.length) { await api("salvarEncerramentos", encs); lgEnc = {}; lgAbertas = { ...lgAbertas, noPrazo: lgAbertas.noPrazo.filter(a => !encs.some(x => x.DATA_ORIGEM === a.DATA && x["VEÍCULO"] === a["VEÍCULO"])) }; lgDesenhar(); } // gravado: não reenviar se o dia falhar
     const n = await api("salvarFrotaDia", d, linhas);
     lgMeses = {}; lgSujo = false; await lgCarregarDia(d);
-    aviso(n + " veículo(s) apontado(s) em " + br(d) + "." + (descartados.length ? " Removido(s) por ter(em) sido vendido(s) antes deste dia: " + descartados.join(", ") + "." : ""));
+    aviso(n + " veículo(s) apontado(s) em " + br(d) + "." + (encs.length ? " " + encs.length + " atividade(s) em andamento encerrada(s)." : "") + (descartados.length ? " Removido(s) por ter(em) sido vendido(s) antes deste dia: " + descartados.join(", ") + "." : ""));
   } finally { $("#lgsalvar").disabled = false; }
 };
 
@@ -3941,7 +3961,7 @@ function desenharResumoFrota(g, { res, dia, imgs }) {
   const temFoto = LR_GRUPOS.some(([k]) => res.grupos[k].some(i => imgs[i.id]));
   const tx = P + 28 + (temFoto ? 72 : 0), mx = tx + 340, px = P + IW - 18 - 210, mw = px - 16 - mx;
   const dados = i => i.centros.map(c => c.centro + (c.atividade ? " · " + c.atividade : "")).join("   •   ");
-  const medir = i => { const cl = i.centros.length ? quebrar(dados(i), mw, "22px", 2) : [], obs = i.obs ? 34 : 0; return { cl, h: 22 + Math.max(88 + (i.carreta ? 22 : 0), 40 + 34 + cl.length * 28) + obs }; };
+  const medir = i => { const cl = i.centros.length ? quebrar(dados(i), mw, "22px", 2) : [], obs = i.obs || i.alerta ? 34 : 0; return { cl, h: 22 + Math.max(88 + (i.carreta ? 22 : 0), 40 + 34 + cl.length * 28) + obs }; };
   let y = P;
 
   // cabeçalho
@@ -3990,7 +4010,7 @@ function desenharResumoFrota(g, { res, dia, imgs }) {
       cl.forEach((l, j) => t(l, mx, ry + 80 + j * 28, NAVY, "22px", "left", mw));
       caixa(px, ry + 18, 210, 46, cor, 23);
       t(i.status, px + 105, ry + 50, "#fff", "bold 20px", "center", 194);
-      if (i.obs) t("💬 " + i.obs, c0, ry + h - 14, "#7b8794", "20px", "left", w - 56);
+      if (i.obs || i.alerta) t([i.alerta ? "⏳ " + i.alerta : "", i.obs ? "💬 " + i.obs : ""].filter(Boolean).join("   "), c0, ry + h - 14, i.vencida ? "#b91c1c" : i.alerta ? "#b45309" : "#7b8794", "20px", "left", w - 56);
       ry += h + 12;
     });
     y += alt + 20;
@@ -4009,7 +4029,7 @@ async function lgResumoCarregar() {
   const dia = $("#lrdata").value, req = ++lrReq;
   if (!dia) return;
   aviso("Calculando...");
-  const rows = await api("getFrotaDia", dia), res = resumoFrotaDia(lgDados.veiculos, rows, dia), imgs = {};
+  const [rows, ant] = await Promise.all([api("getFrotaDia", dia), lgAnteriores(dia)]), res = resumoFrotaDia(lgDados.veiculos, rows, dia, ant), imgs = {};
   await Promise.all([LOGO.decode().catch(() => {}), ...LR_GRUPOS.flatMap(([k]) => res.grupos[k]).filter(i => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(i.foto)).map(async i => {
     const m = Object.assign(new Image(), { src: i.foto });
     try { await m.decode(); imgs[i.id] = m; } catch (e) { /* foto ilegível: segue sem ela */ }
@@ -4079,8 +4099,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-13";
+const VERSAO = "v1.031226-14";
 const NOVIDADES = [
+  ["v1.031226-14", "03/12/2026", ["Logística: atividade que começa e não termina no dia fica em andamento e aparece no dia seguinte até receber o término (com alerta após 7 dias)."]],
   ["v1.031226-13", "03/12/2026", ["RDA: botão Visualizar mostra o relatório antes de imprimir.", "Cores de cada módulo seguem a cor do seu ícone (Apontamento e Concreto em azul, Logística em laranja, Qualidade em verde)."]],
   ["v1.031226-12", "03/12/2026", ["Logística: serviço que começa num dia e termina no dia seguinte (campo 'termina no dia seguinte'), no apontamento e no RDA."]],
   ["v1.031226-11", "03/12/2026", ["Logística: motoristas separados em profissionais (carretas e caminhões) e de veículos leves; o cartão do dia mostra primeiro os do tipo do veículo."]],
