@@ -2515,7 +2515,7 @@ const lgFoto = src => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src || "
 const lgErro = (alvo, x) => { $(alvo).textContent = $("#msg").textContent || x.message; if (!token) document.querySelectorAll("dialog[open]").forEach(d => d.close()); };
 
 async function lgCarregar(forcar) {
-  if (!lgDados || forcar) { lgDados = await api("getFrota"); lgListas(); }
+  if (!lgDados || forcar) { lgDados = await api("getFrota", $("#lgrda_data").value || hoje); lgListas(); }
   return lgDados;
 }
 function lgListas() { // sugestões de categoria/empresa: as padrão + as já usadas
@@ -3318,10 +3318,18 @@ async function lgRDA() {
 }
 async function lgRdaCarregar(d) {
   const req = ++lgRdaReq;
-  const ant = await lgAnteriores(d);
-  const mes = d.slice(0, 7);
-  const rows = lgMeses[mes] ? lgMeses[mes].filter(r => r.DATA === d) : await api("getFrotaDia", d);
-  const manual = await api("getRDA", d);
+  let rows, manual, ant;
+  if (lgDados && lgDados.rda && lgDados.rda.data === d && Array.isArray(lgDados.apontamentos)) {
+    ant = lgDados.apontamentos;
+    rows = ant.filter(r => r.DATA === d);
+    manual = lgDados.rda;
+    delete lgDados.rda; // próxima troca de dia ou "Atualizar" busca do servidor
+  } else {
+    ant = await lgAnteriores(d);
+    const mes = d.slice(0, 7);
+    rows = lgMeses[mes] ? lgMeses[mes].filter(r => r.DATA === d) : await api("getFrotaDia", d);
+    manual = await api("getRDA", d);
+  }
   if (req !== lgRdaReq) return;
   lgRdaD = montarRDA(d, { veiculos: lgDados.veiculos, linhasDia: rows, anteriores: ant, usuario: visitante() ? "" : (eu && eu.usuario) || "", manual });
   lgRdaD.fotosOcorrencias = manual.fotosOcorrencias || {}; // { idDaOcorrência: [{ id, foto }] }, gravadas na hora (não dependem do Salvar RDA)
@@ -4341,8 +4349,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-19";
+const VERSAO = "v1.031226-20";
 const NOVIDADES = [
+  ["v1.031226-20", "03/12/2026", ["Correção: abertura da Logística (RDA) carregada em 1 única chamada ao servidor."]],
   ["v1.031226-19", "03/12/2026", ["Correção: abertura do RDA (aba inicial da Logística) sem chamadas paralelas que travavam o servidor."]],
   ["v1.031226-18", "03/12/2026", ["Correção: abertura da Logística muito mais rápida, sem chamadas duplicadas ao servidor."]],
   ["v1.031226-17", "03/12/2026", ["Correção: tela inicial abre sem travar no carregamento (os dados do Apontamento Diário só carregam ao abrir o módulo).", "RDA: seções 1 a 6 com separação visual mais clara."]],
