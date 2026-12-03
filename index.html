@@ -871,7 +871,9 @@
   <div class="barra">
     <input type="search" id="qlibusca" placeholder="Buscar tag, equipamento, marca, certificado" aria-label="Buscar">
     <select id="qlisit" aria-label="Situação"><option value="">Todas as situações</option><option>CALIBRADO</option><option>VERIFICADO</option></select>
+    <select id="qliobra" aria-label="Obra/Local"></select>
     <label class="obraext"><input type="checkbox" id="qliven"> Só vencidos</label>
+    <label class="obraext"><input type="checkbox" id="qliina"> Mostrar inativos</label>
     <button id="qlinovo">+ Instrumento</button>
   </div>
   <div id="qliresumo"></div>
@@ -887,10 +889,14 @@
         <label class="cheio">TAG <input id="qlitag" maxlength="60" autocomplete="off" placeholder="vazio = código-número"></label>
         <label>Marca <input id="qlimarca" maxlength="60" autocomplete="off"></label>
         <label>Situação * <select id="qlisit2"><option>CALIBRADO</option><option>VERIFICADO</option></select></label>
-        <label>Data <input type="date" id="qlidata"></label>
-        <label>Vencimento <input type="date" id="qlivenc"></label>
-        <label>Certificado <input id="qlicert" maxlength="60" autocomplete="off"></label>
-        <label>Responsável <input id="qliresp" maxlength="80" autocomplete="off" placeholder="laboratório ou INTERNA"></label>
+        <label class="cheio">Obra/Local <input id="qliobral" list="qliobras" maxlength="80" autocomplete="off" placeholder="Ex.: ANDRADE GUTIERREZ-SAMARCO"></label>
+        <label>Nº certificado <input id="qlicert" maxlength="60" autocomplete="off"></label>
+        <label>Usuário responsável <input id="qliusu" maxlength="80" autocomplete="off" placeholder="quem usa o equipamento"></label>
+        <label>Laboratório <input id="qlilab" maxlength="80" autocomplete="off" placeholder="laboratório ou INTERNA"></label>
+        <label>Frequência (meses) <input type="number" id="qlifreq" min="1" max="120" step="1" inputmode="numeric"></label>
+        <label>Última calibração <input type="date" id="qlidata"></label>
+        <label>Próxima calibração <input type="date" id="qlivenc"></label>
+        <small class="cheio dica" id="qlivdica"></small>
         <label class="chk"><input type="checkbox" id="qliativo"> Ativo</label>
         <label class="cheio">Observação <textarea id="qliobs" rows="2" maxlength="400"></textarea></label>
       </div>
@@ -898,7 +904,7 @@
       <div class="barra"><button>Salvar</button><button type="button" class="sec" id="qlicancelar">Cancelar</button><button type="button" class="sec" id="qliexcluir">Excluir</button></div>
     </form>
   </dialog>
-  <datalist id="qlieqs"></datalist>
+  <datalist id="qlieqs"></datalist><datalist id="qliobras"></datalist>
 </section>
 
 <section id="qlexp" hidden>
@@ -908,7 +914,7 @@
     <select id="qlxobra" aria-label="Obra"></select>
     <button id="qlxexcel">Exportar Excel</button>
   </div>
-  <p class="dica">Abas: Peças (todas as colunas do controle, filtradas pela data da concretagem e pela obra), Rompimentos (uma linha por idade do corpo de prova) e Instrumentos (todos, com a situação do vencimento).</p>
+  <p class="dica">Abas: Peças (todas as colunas do controle, filtradas pela data da concretagem e pela obra), Rompimentos (uma linha por idade do corpo de prova) e Instrumentos (todos, ativos e inativos, com o controle de calibração e os dias para vencer).</p>
   <p class="dica" id="qlxinfo"></p>
 </section>
 
@@ -3028,27 +3034,44 @@ function qlItemRomp(r, cls) {
 
 // -- INSTRUMENTOS: abre com a lista completa, do mais urgente ao menos --
 let qlIId = "";
+const qlCorDias = (i, n) => (i.ATIVO === "NÃO" ? "" : n <= 0 ? "bad" : n <= DIAS_AVISO_INSTRUMENTO ? "warn" : "ok"); // dias para vencer: vermelho <= 0, âmbar <= 30
 const qlColsInst = [
-  { t: "TAG", c: "t1", f: i => i.TAG }, { t: "EQUIPAMENTO", c: "t3", f: i => i.EQUIPAMENTO }, { t: "MARCA", f: i => i.MARCA }, { t: "SITUAÇÃO", f: i => i["SITUAÇÃO"] },
-  { t: "CERTIFICADO", f: i => i.CERTIFICADO }, { t: "RESPONSÁVEL", f: i => i["RESPONSÁVEL"] }, { t: "DATA", f: i => i.DATA && br(i.DATA) }, { t: "VENCIMENTO", f: i => i.VENCIMENTO && br(i.VENCIMENTO) },
-  { t: "ALERTA", c: "t2", f: i => { const s = statusInstrumento(i, hoje); return h("span", { className: "qlpill " + qlSevInst(s) }, s); } },
+  { t: "TAG", c: "t1", f: i => i.TAG }, { t: "EQUIPAMENTO", c: "t3", f: i => i.EQUIPAMENTO }, { t: "OBRA/LOCAL", f: i => i["OBRA/LOCAL"] }, { t: "CÓDIGO", f: i => i["CÓDIGO"] },
+  { t: "Nº CERTIFICADO", f: i => i.CERTIFICADO }, { t: "USUÁRIO RESPONSÁVEL", f: i => i["USUÁRIO RESPONSÁVEL"] }, { t: "LABORATÓRIO", f: i => i["LABORATÓRIO"] },
+  { t: "FREQUÊNCIA (MESES)", f: i => i["FREQUÊNCIA (MESES)"] }, { t: "ÚLTIMA CALIBRAÇÃO", f: i => i.DATA && br(i.DATA) }, { t: "PRÓXIMA CALIBRAÇÃO", f: i => i.VENCIMENTO && br(i.VENCIMENTO) },
+  { t: "DIAS PARA VENCER", f: i => { const n = diasParaVencer(i, hoje); return n === "" ? "" : h("span", { className: "qlpill " + qlCorDias(i, n) }, String(n)); } },
+  { t: "STATUS", c: "t2", f: i => { const s = statusInstrumento(i, hoje); return h("span", { className: "qlpill " + qlSevInst(s) }, s); } },
 ];
 const qlSevInst = st => (st === "VENCIDO" ? "bad" : st.startsWith("VENCE") ? "warn" : st === "EM DIA" ? "ok" : "");
 function qlInst() {
-  const q = $("#qlibusca").value.trim().toLowerCase(), sit = $("#qlisit").value, so = $("#qliven").checked, st = i => statusInstrumento(i, hoje);
-  const todos = ordenarInstrumentos(qlDados.instrumentos, hoje), nv = todos.filter(i => st(i) === "VENCIDO").length, n30 = todos.filter(i => st(i).startsWith("VENCE")).length;
-  $("#qliresumo").replaceChildren(...(todos.length ? [h("div", { className: "qlresumo " + (nv ? "" : n30 ? "warn" : "ok"), role: nv ? "alert" : "status" }, nv + " vencido(s) · " + n30 + " vencem em " + DIAS_AVISO_INSTRUMENTO + " dias")] : []));
-  const lista = todos.filter(i => (!q || [i.TAG, i.EQUIPAMENTO, i["CÓDIGO"], i.MARCA, i.CERTIFICADO, i["RESPONSÁVEL"]].join(" ").toLowerCase().includes(q)) && (!sit || i["SITUAÇÃO"] === sit) && (!so || st(i) === "VENCIDO"));
+  const q = $("#qlibusca").value.trim().toLowerCase(), sit = $("#qlisit").value, so = $("#qliven").checked, ina = $("#qliina").checked, ob = $("#qliobra").value, st = i => statusInstrumento(i, hoje);
+  const todos = ordenarInstrumentos(qlDados.instrumentos, hoje), ativos = todos.filter(i => i.ATIVO !== "NÃO"), base = ina ? todos : ativos;
+  const nv = ativos.filter(i => st(i) === "VENCIDO").length, n30 = ativos.filter(i => st(i).startsWith("VENCE")).length; // o aviso conta só instrumentos ativos
+  $("#qliresumo").replaceChildren(...(ativos.length ? [h("div", { className: "qlresumo " + (nv ? "" : n30 ? "warn" : "ok"), role: nv ? "alert" : "status" }, nv + " vencido(s) · " + n30 + " vencem em " + DIAS_AVISO_INSTRUMENTO + " dias")] : []));
+  const lista = base.filter(i => (!q || [i.TAG, i.EQUIPAMENTO, i["CÓDIGO"], i.MARCA, i.CERTIFICADO, i["USUÁRIO RESPONSÁVEL"], i["LABORATÓRIO"], i["OBRA/LOCAL"]].join(" ").toLowerCase().includes(q))
+    && (!sit || i["SITUAÇÃO"] === sit) && (!so || st(i) === "VENCIDO") && (!ob || i["OBRA/LOCAL"] === ob));
   $("#qlilista").replaceChildren(lista.length ? qlTabela(qlColsInst, lista, { abrir: qlEditarInst, cls: i => qlSevInst(st(i)) }) : h("p", { className: "dica" }, qlDados.instrumentos.length ? "Nenhum instrumento encontrado." : "Nenhum instrumento cadastrado. Use + Instrumento (ou Importar JSON em PEÇAS)."));
-  $("#qlicont").textContent = lista.length + " de " + qlDados.instrumentos.length + " instrumentos";
+  $("#qlicont").textContent = lista.length + " de " + base.length + " instrumentos" + (ina ? "" : " ativos (" + (todos.length - ativos.length) + " inativos ocultos)");
   $("#qlieqs").replaceChildren(...[...new Set(qlDados.instrumentos.map(i => i.EQUIPAMENTO))].map(x => h("option", { value: x })));
+  const obras = [...new Set(qlDados.instrumentos.map(i => i["OBRA/LOCAL"]).filter(Boolean))].sort((x, y) => x.localeCompare(y, "pt-BR"));
+  $("#qliobras").replaceChildren(...obras.map(x => h("option", { value: x })));
+  const sel = $("#qliobra"); sel.replaceChildren(h("option", { value: "" }, "Todas as obras/locais"), ...obras.map(x => h("option", { value: x }, x))); sel.value = obras.includes(ob) ? ob : "";
 }
-["#qlibusca", "#qlisit", "#qliven"].forEach(i => { $(i).oninput = qlInst; });
+["#qlibusca", "#qlisit", "#qliven", "#qliina", "#qliobra"].forEach(i => { $(i).oninput = qlInst; });
+let qlIReg = {}, qlVencManual = false; // registro aberto (mantém o RESPONSÁVEL legado) e se a próxima calibração foi editada à mão
+const qlCalcVenc = () => {
+  const c = proximaCalibracao($("#qlidata").value, $("#qlifreq").value.trim());
+  if (!qlVencManual) $("#qlivenc").value = c;
+  $("#qlivdica").textContent = qlVencManual ? "Próxima calibração editada à mão (não recalcula)." : "Próxima calibração = última calibração + frequência; pode ser alterada.";
+};
+["#qlidata", "#qlifreq"].forEach(i => { $(i).oninput = qlCalcVenc; });
+$("#qlivenc").oninput = () => { qlVencManual = true; qlCalcVenc(); };
 function qlEditarInst(i) {
-  i = i || {}; qlIId = i.ID || "";
+  i = i || {}; qlIId = i.ID || ""; qlIReg = i;
   const set = (id, x) => { $(id).value = x == null ? "" : x; };
   set("#qlieq", i.EQUIPAMENTO); set("#qlicod", i["CÓDIGO"]); set("#qlinum", i["NÚMERO"]); set("#qlitag", i.TAG); set("#qlimarca", i.MARCA);
-  $("#qlisit2").value = i["SITUAÇÃO"] || "CALIBRADO"; set("#qlidata", i.DATA); set("#qlivenc", i.VENCIMENTO); set("#qlicert", i.CERTIFICADO); set("#qliresp", i["RESPONSÁVEL"]);
+  $("#qlisit2").value = i["SITUAÇÃO"] || "CALIBRADO"; set("#qlidata", i.DATA); set("#qlivenc", i.VENCIMENTO); set("#qlicert", i.CERTIFICADO); set("#qliobral", i["OBRA/LOCAL"]); set("#qliusu", i["USUÁRIO RESPONSÁVEL"]); set("#qlilab", i["LABORATÓRIO"]); set("#qlifreq", i["FREQUÊNCIA (MESES)"]);
+  qlVencManual = !!i.VENCIMENTO && i.VENCIMENTO !== proximaCalibracao(i.DATA, i["FREQUÊNCIA (MESES)"]); qlCalcVenc(); // vencimento diferente do calculado = foi editado à mão
   $("#qliativo").checked = i.ATIVO !== "NÃO"; set("#qliobs", i["OBSERVAÇÃO"]);
   $("#qlititulo").textContent = i.ID ? "Editar " + i.TAG : "Novo instrumento";
   $("#qliexcluir").hidden = !i.ID; $("#qlierro").textContent = "";
@@ -3061,7 +3084,7 @@ $("#qliform").onsubmit = async e => {
   const v = id => $(id).value.trim();
   try {
     const r = await api("salvarInstrumento", { ID: qlIId, EQUIPAMENTO: v("#qlieq"), "CÓDIGO": v("#qlicod"), "NÚMERO": v("#qlinum"), TAG: v("#qlitag"), MARCA: v("#qlimarca"), "SITUAÇÃO": $("#qlisit2").value,
-      DATA: $("#qlidata").value, VENCIMENTO: $("#qlivenc").value, CERTIFICADO: v("#qlicert"), "RESPONSÁVEL": v("#qliresp"), ATIVO: $("#qliativo").checked ? "SIM" : "NÃO", "OBSERVAÇÃO": v("#qliobs") });
+      DATA: $("#qlidata").value, VENCIMENTO: $("#qlivenc").value, CERTIFICADO: v("#qlicert"), "RESPONSÁVEL": qlIReg["RESPONSÁVEL"] || "", "OBRA/LOCAL": v("#qliobral"), "USUÁRIO RESPONSÁVEL": v("#qliusu"), "LABORATÓRIO": v("#qlilab"), "FREQUÊNCIA (MESES)": v("#qlifreq"), ATIVO: $("#qliativo").checked ? "SIM" : "NÃO", "OBSERVAÇÃO": v("#qliobs") });
     qlGuardar(qlDados.instrumentos, r);
     $("#qlidlg").close(); qlInst(); aviso("Instrumento salvo.");
   } catch (x) { lgErro("#qlierro", x); }
@@ -3295,8 +3318,11 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226";
+const VERSAO = "v1.031226-2";
 const NOVIDADES = [
+  ["v1.031226-2", "03/12/2026", [
+    "Qualidade: nova lista de equipamentos calibráveis (Andrade Gutierrez-Samarco) com laboratório, usuário responsável, frequência e próxima calibração automática; a lista antiga foi inativada.",
+  ]],
   ["v1.031226", "03/12/2026", [
     "Logística: a atividade de cada local do veículo agora é texto livre (não usa mais a lista de atividades do Apontamento Diário).",
   ]],

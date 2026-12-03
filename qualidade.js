@@ -21,8 +21,9 @@ const GRUPOS_PECAS = [
   ["", [["OBSERVAÇÃO", "t"], ["DADOS", "j"], ["ROMPIMENTOS", "j"]]],
 ];
 const COLUNAS_PECAS = GRUPOS_PECAS.flatMap(([g, cs]) => cs.map(([c, t]) => [c, t, g]));
-const COLUNAS_INSTRUMENTOS = ["ID", "TAG", "EQUIPAMENTO", "CÓDIGO", "MARCA", "NÚMERO", "SITUAÇÃO", "DATA", "VENCIMENTO", "CERTIFICADO", "RESPONSÁVEL", "ATIVO", "OBSERVAÇÃO"]
-  .map(c => [c, c === "DATA" || c === "VENCIMENTO" ? "d" : "t"]);
+const COLUNAS_INSTRUMENTOS = ["ID", "TAG", "EQUIPAMENTO", "CÓDIGO", "MARCA", "NÚMERO", "SITUAÇÃO", "DATA", "VENCIMENTO", "CERTIFICADO", "RESPONSÁVEL", "ATIVO", "OBSERVAÇÃO",
+  "OBRA/LOCAL", "USUÁRIO RESPONSÁVEL", "LABORATÓRIO", "FREQUÊNCIA (MESES)"]
+  .map(c => [c, c === "DATA" || c === "VENCIMENTO" ? "d" : c === "FREQUÊNCIA (MESES)" ? "n" : "t"]); // DATA = última calibração, VENCIMENTO = próxima; RESPONSÁVEL = legado (era o laboratório)
 // colunas do Excel "Peças": as do controle do usuário (sem ID técnico, DADOS nem ROMPIMENTOS JSON)
 const COLUNAS_EXCEL_PECAS = COLUNAS_PECAS.filter(([c]) => !["ID", "DADOS", "ROMPIMENTOS"].includes(c));
 
@@ -36,6 +37,15 @@ function resistencia(cargaKgf, diametroMm = 100) {
 }
 const somaDias = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const diasEntre = (de, ate) => Math.round((Date.parse(ate + "T00:00:00Z") - Date.parse(de + "T00:00:00Z")) / 864e5);
+// Soma n meses a uma data yyyy-mm-dd; dia que não existe no mês de destino vira o último dia (31/01 + 1 mês = 28/02 ou 29/02). Mesma regra de qualSomaMeses em Code.gs.
+function somaMeses(iso, n) {
+  const [a, m, d] = iso.split("-").map(Number), t = a * 12 + (m - 1) + n, ano = Math.floor(t / 12), mes = t % 12;
+  return new Date(Date.UTC(ano, mes, Math.min(d, new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate()))).toISOString().slice(0, 10);
+}
+// Próxima calibração calculada (última + frequência em meses); "" se faltar um dos dois ou a frequência não for 1..120.
+const proximaCalibracao = (ultima, freq) => (ultima && Number.isInteger(Number(freq)) && freq !== "" && Number(freq) >= 1 && Number(freq) <= 120 ? somaMeses(ultima, Number(freq)) : "");
+// Dias até o vencimento (negativo = vencido); "" sem vencimento. Não é gravado: depende de "hoje".
+const diasParaVencer = (i, hoje) => (i && i.VENCIMENTO ? diasEntre(hoje, i.VENCIMENTO) : "");
 // Prazos padrão de rompimento: 7 e 28 dias depois da concretagem.
 const datasRompimento = data => (data ? { r7: somaDias(data, 7), r28: somaDias(data, 28) } : { r7: "", r28: "" });
 
@@ -184,12 +194,14 @@ function abasQualidade(pecas, instrumentos, de, ate, obra, hoje) {
       r.carga == null ? "" : r.carga, r.resist == null ? "" : r.resist, r.fck == null ? "" : r.fck, r.conforme == null ? "" : r.conforme ? "SIM" : "NÃO"]),
     formatos: { 7: "data" }, larguras: [34, 8, 10, 28, 12, 18, 12, 12, 12, 14, 14, 11] };
 
-  const ic = COLUNAS_INSTRUMENTOS.filter(([c]) => c !== "ID").map(([c]) => c), fm = {};
-  ic.forEach((c, i) => { if (c === "DATA" || c === "VENCIMENTO") fm[i] = "data"; });
-  const instAba = { nome: "Instrumentos", cabecalho: [...ic.slice(0, -1), "STATUS", "OBSERVAÇÃO"],
-    linhas: [...instrumentos].sort((a, b) => String(a.EQUIPAMENTO).localeCompare(String(b.EQUIPAMENTO), "pt-BR") || String(a.TAG).localeCompare(String(b.TAG), "pt-BR", { numeric: true }))
-      .map(i => [...ic.slice(0, -1).map(c => (vazio(i[c]) ? "" : i[c])), statusInstrumento(i, hoje), i["OBSERVAÇÃO"] || ""]),
-    formatos: fm, larguras: [14, 22, 10, 14, 10, 12, 12, 12, 14, 18, 8, 16, 30] };
+  // colunas do controle do usuário (OBRA/LOCAL ... DIAS PARA VENCER) e depois as de apoio; ativos primeiro
+  const instCols = [["OBRA/LOCAL", "OBRA/LOCAL"], ["EQUIP. DISPOSITIVO", "EQUIPAMENTO"], ["CÓDIGO", "CÓDIGO"], ["Nº CERTIFICADO", "CERTIFICADO"], ["USUÁRIO RESPONSÁVEL", "USUÁRIO RESPONSÁVEL"],
+    ["LABORATÓRIO", "LABORATÓRIO"], ["FREQUÊNCIA (MESES)", "FREQUÊNCIA (MESES)"], ["ÚLTIMA CALIBRAÇÃO", "DATA"], ["PRÓXIMA CALIBRAÇÃO", "VENCIMENTO"]];
+  const instAba = { nome: "Instrumentos", cabecalho: [...instCols.map(c => c[0]), "DIAS PARA VENCER", "TAG", "MARCA", "NÚMERO", "SITUAÇÃO", "STATUS", "ATIVO", "OBSERVAÇÃO"],
+    linhas: [...instrumentos].sort((a, b) => (a.ATIVO === "NÃO") - (b.ATIVO === "NÃO") || String(a.EQUIPAMENTO).localeCompare(String(b.EQUIPAMENTO), "pt-BR") || String(a.TAG).localeCompare(String(b.TAG), "pt-BR", { numeric: true }))
+      .map(i => [...instCols.map(([, c]) => (vazio(i[c]) ? "" : c === "FREQUÊNCIA (MESES)" ? Number(i[c]) : i[c])), diasParaVencer(i, hoje), i.TAG, vazio(i.MARCA) ? "" : i.MARCA, vazio(i["NÚMERO"]) ? "" : i["NÚMERO"],
+        i["SITUAÇÃO"] || "", statusInstrumento(i, hoje), i.ATIVO === "NÃO" ? "NÃO" : "SIM", i["OBSERVAÇÃO"] || ""]),
+    formatos: { 7: "data", 8: "data" }, larguras: [28, 24, 12, 16, 20, 16, 12, 14, 14, 12, 12, 12, 10, 12, 16, 8, 36] };
   return [pecasAba, rompAba, instAba];
 }
 
@@ -385,7 +397,7 @@ function htmlRelatorio(peca, instrumentos, hoje, logo = "icon-192.png") {
 ${lista.map(p => rfPagina(p, instrumentos, hoje, logo)).join("\n")}</body></html>`;
 }
 
-if (typeof module !== "undefined") module.exports = { resistencia, somaDias, diasEntre, datasRompimento, statusPeca, statusInstrumento, rompimentos, agendaRompimentos, duplicarPeca, ordenarInstrumentos, resumoObras, abasQualidade, conforme, resistDe,
+if (typeof module !== "undefined") module.exports = { resistencia, somaDias, diasEntre, datasRompimento, statusPeca, statusInstrumento, rompimentos, agendaRompimentos, duplicarPeca, ordenarInstrumentos, resumoObras, somaMeses, proximaCalibracao, diasParaVencer, abasQualidade, conforme, resistDe,
   ROMPIMENTOS_PADRAO, parseRompimentos, rotuloRompimento, rompimentosDe,
   COLUNAS_PECAS, COLUNAS_INSTRUMENTOS, COLUNAS_EXCEL_PECAS, GRUPOS_PECAS, SITUACOES_INSTRUMENTO,
   CHECK_ITENS, CHECK_TITULOS, CHECK_VALORES, CLIMAS, NATUREZA_PADRAO, ACO_MAX, EMBUTIDOS_MAX, RIFA_COPIA, dadosPeca, rifaDe, proximoNumeroRifa, numeroRifaDuplicado, linhasCp, ultimoRifaDaObra, rifaPadrao, instrumentoVencido, htmlRelatorio };
