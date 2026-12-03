@@ -575,7 +575,8 @@ function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], us
 }
 
 // Seções 1 a 6 em cartões com barra numerada; cabeçalho nunca sozinho no fim da página.
-const _RDA_CSS = `.sc{border:1px solid #333;margin:0 0 3mm;break-inside:avoid}.sc .sh{margin:0;padding:3px 6px;background:#1f3a5f;color:#fff;border:0;break-after:avoid}.sc .sb{padding:3px 4px}.sc .sb table{margin:0 0 3px}.sc .leg{margin:3px 0 1px}h2{break-after:avoid}`;
+const _RDA_CSS = `.sc{border:1px solid #333;margin:0 0 3mm;break-inside:avoid}.sc .sh{margin:0;padding:3px 6px;background:#1f3a5f;color:#fff;border:0;break-after:avoid}.sc .sb{padding:3px 4px}.sc .sb table{margin:0 0 3px}.sc .leg{margin:3px 0 1px}h2{break-after:avoid}.sc.fx{break-inside:auto}tbody.oc,tr{break-inside:avoid}.ft{height:auto;padding:2mm 4px}.ft img{display:inline-block;vertical-align:top;width:35mm;height:25mm;object-fit:cover;margin-right:2mm;border:1px solid #999}`;
+const _RDA_JPG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,45000}$/; // fotos das ocorrências vêm do nosso servidor; só JPEG válido entra no src
 // HTML A4 para imprimir (abrir em janela nova, como a RIFA da Qualidade). Todo texto passa por _rfE.
 function htmlRDA(d, cor) { // cor: destaque opcional (#rrggbb) das barras do cabeçalho
   const css = /^#[0-9a-f]{6}$/i.test(cor) ? `.sc .sh{background:${cor}}.top{border-color:${cor}}.top h1,h2{color:${cor}}h2{border-left-color:${cor}}` : "";
@@ -585,11 +586,14 @@ function htmlRDA(d, cor) { // cor: destaque opcional (#rrggbb) das barras do cab
   const tab = (cab, larg, linhas, vazio) => `<table><colgroup>${larg.map(w => `<col${w ? ` style="width:${w}%"` : ""}>`).join("")}</colgroup><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr>${
     linhas.length ? linhas.map(l => "<tr>" + l.map((c, i) => `<td${c[1] ? ' class="c"' : ""}>${_rfE(c[0])}</td>`).join("") + "</tr>").join("") : `<tr><td colspan="${cab.length}" class="c">${vazio}</td></tr>`}</table>`;
   const T = (v, c) => [v, c];
-  const S = (n, tit, corpo) => `<div class="sc"><h2 class="sh">${n} · ${tit}</h2><div class="sb">${corpo}</div></div>`;
+  const S = (n, tit, corpo, cls = "") => `<div class="sc${cls}"><h2 class="sh">${n} · ${tit}</h2><div class="sb">${corpo}</div></div>`;
   const ats = L("atividades").map(a => [T(a.horario, 1), T(a.veiculo), T(a.descricao), T(a.executante), T(a.status, 1)]);
   const ind = L("indisponiveis").map(i => [T(i.veiculo), T(i.motivo), T(_rfD(i.dataParada), 1), T(_rfD(i.previsao), 1), T(i.responsavel)]);
   const sol = L("solicitacoes").map(s => [T(s.material), T(s.veiculo), T(s.numero, 1), T(s.prioridade, 1), T(s.status, 1)]);
-  const oco = L("ocorrencias").map(o => [T(o.descricao), T(o.acao)]);
+  const fotosDe = o => { const a = (d.fotosOcorrencias || {})[o.id]; return Array.isArray(a) ? a.map(x => x && x.foto).filter(x => typeof x === "string" && _RDA_JPG.test(x)).slice(0, 3) : []; };
+  const ocFotos = L("ocorrencias").map(fotosDe);
+  const ocTab = `<table><colgroup><col style="width:55%"><col></colgroup><thead><tr><th>Descrição da ocorrência / dificuldade</th><th>Ação tomada ou apoio necessário</th></tr></thead>${ // uma tbody por ocorrência: texto + fotos não se separam entre páginas
+    ocFotos.length ? L("ocorrencias").map((o, i) => `<tbody class="oc"><tr><td>${_rfE(o.descricao)}</td><td>${_rfE(o.acao)}</td></tr>${ocFotos[i].length ? `<tr><td colspan="2" class="ft">${ocFotos[i].map(f => `<img src="${_rfE(f)}" alt="">`).join("")}</td></tr>` : ""}</tbody>`).join("") : '<tr><td colspan="2" class="c">Nenhum registro.</td></tr>'}</table>`;
   const pen = L("pendencias").map(p => [T(p.atividade), T(p.responsavel), T(_rfD(p.prazo), 1), T(p.prioridade, 1)]);
   const cab = n => `<div class="top"><div><h1>RELATÓRIO DIÁRIO DE ATIVIDADES – FROTAS</h1><small>Formulário de registro operacional</small></div><small>${n} de 2</small></div>`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RDA Frotas ${_rfE(dataBr)}</title><style>${_RF_CSS}${_RDA_CSS}${css}</style></head><body>
@@ -603,7 +607,7 @@ function htmlRDA(d, cor) { // cor: destaque opcional (#rrggbb) das barras do cab
 <section class="pg">${cab(2)}
   <div class="meta" style="grid-template-columns:1fr 1fr 1fr"><div><b>Empresa:</b> ${_rfE(d.empresa)}</div><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Responsável:</b> ${_rfE(d.responsavel)}</div></div>
   ${S(3, "SOLICITAÇÕES DE COMPRAS E SERVIÇOS", tab(["Material / serviço solicitado", "Veículo / equipamento", "Nº solicitação", "Prioridade", "Status"], [0, 22, 14, 12, 14], sol, "Nenhum registro.") + `<div class="leg"><span>Prioridade: baixa / média / alta / urgente.</span> ${chk(d.semSolicitacoes, "Sem solicitações no dia.")}</div>`)}
-  ${S(4, "OCORRÊNCIAS E DIFICULDADES DO DIA", tab(["Descrição da ocorrência / dificuldade", "Ação tomada ou apoio necessário"], [55, 0], oco, "Nenhum registro."))}
+  ${S(4, "OCORRÊNCIAS E DIFICULDADES DO DIA", ocTab, ocFotos.some(x => x.length) ? " fx" : "")}
   ${S(5, "PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA", tab(["Atividade / motivo da pendência", "Responsável", "Prazo", "Prioridade"], [0, 22, 14, 14], pen, "Nenhum registro."))}
   ${S(6, "RESUMO DIÁRIO", `<table class="res"><tr><th>Atividades registradas</th><th>Concluídas</th><th>Em andamento</th><th>Pendentes</th><th>Equip. indisponíveis</th><th>Equip. liberados</th></tr>
     <tr>${["registradas", "concluidas", "andamento", "pendentes", "indisponiveis", "liberados"].map(k => `<td>${_rfE(r[k] || 0)}</td>`).join("")}</tr></table>

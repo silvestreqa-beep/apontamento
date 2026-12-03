@@ -439,8 +439,19 @@
   .rdasec > h3 .sec { background: #fff; color: #1f3a5f; }
   .rdasec > .rdacorpo { padding: 10px 12px; }
   .rdasec .lgreltab { margin: 0 0 6px; } .rdasec .rolagem { border: 0; }
+  /* fotos da ocorrência (seção 4 do RDA) */
+  .ocfotos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: #52606d; }
+  .ocfoto { position: relative; display: inline-flex; flex-direction: column; align-items: center; }
+  .ocfoto img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--borda); cursor: zoom-in; }
+  .ocfoto small { font-size: 10px; color: #52606d; }
+  .ocfoto button { position: absolute; top: -6px; right: -6px; min-height: 22px; width: 22px; padding: 0; border-radius: 50%; line-height: 1; }
+  .ocfotos button.sec { min-height: 32px; font-size: 13px; padding: 2px 10px; }
+  #fotodlg { padding: 8px; border: 0; border-radius: 10px; max-width: 96vw; max-height: 96dvh; background: #111; text-align: center; }
+  #fotodlg img { display: block; max-width: 92vw; max-height: 84dvh; margin: 0 auto 8px; }
+  #fotodlg::backdrop { background: #000b; }
   @media (max-width: 640px) { /* celular: cada linha da tabela vira um cartão, sem rolagem horizontal */
     #lgrda .lgreltab { min-width: 0; } #lgrda .lgreltab td { min-width: 0; }
+    #lgrda .lgreltab tr.ocfrow { margin-top: -8px; border-top: 0; border-radius: 0 0 6px 6px; }
     #lgrda .lgreltab, #lgrda .lgreltab tbody, #lgrda .lgreltab tr, #lgrda .lgreltab td { display: block; width: 100%; }
     #lgrda .lgreltab thead { display: none; }
     #lgrda .lgreltab tr { border: 1px solid var(--borda); border-radius: 6px; margin-bottom: 8px; padding: 4px; }
@@ -807,6 +818,9 @@
   <input type="file" id="lggarq" accept="image/*" capture="environment" hidden>
   <input type="file" id="lggarq2" accept="image/*" hidden>
 </dialog>
+<input type="file" id="ocarq" accept="image/*" capture="environment" hidden>
+<input type="file" id="ocarq2" accept="image/*" hidden>
+<dialog id="fotodlg" aria-label="Foto da ocorrência"><img id="fotoimg" alt="Foto da ocorrência"><button type="button" class="sec" id="fotofechar">Fechar</button></dialog>
 <input type="file" id="lgcamarq" accept="image/*" capture="environment" hidden>
 <input type="file" id="lgcamgal" accept="image/*" hidden>
 <section id="lgapont" hidden>
@@ -2836,16 +2850,18 @@ $("#lgvexcluir").onclick = async () => {
   } catch (x) { lgErro("#lgverro", x); } // ex.: "marque como Vendido ou Inativo em vez de excluir"
 };
 // Foto: reduz no navegador (máx. 360 px no lado maior, JPEG) para caber numa célula da planilha (<= 45000 caracteres)
-function lgReduzirFoto(arq) {
+// o = { lado (px, padrão 360), q0 (qualidade inicial, padrão 0.7), msg }: as fotos de ocorrência do RDA usam 800 px
+function lgReduzirFoto(arq, o = {}) {
+  const lado = o.lado || 360, q0 = o.q0 || 0.7;
   return new Promise((ok, falha) => {
     const img = new Image(), url = URL.createObjectURL(arq);
     img.onload = () => {
       URL.revokeObjectURL(url);
-      const e = Math.min(1, 360 / Math.max(img.width, img.height));
+      const e = Math.min(1, lado / Math.max(img.width, img.height));
       const c = h("canvas", { width: Math.max(1, Math.round(img.width * e)), height: Math.max(1, Math.round(img.height * e)) });
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      for (let q = 0.7; q > 0.25; q -= 0.1) { const d = c.toDataURL("image/jpeg", q); if (d.length <= 45000) return ok(d); }
-      falha(new Error("Foto grande demais mesmo reduzida. Escolha outra."));
+      for (let q = q0; q > 0.25; q -= 0.1) { const d = c.toDataURL("image/jpeg", q); if (d.length <= 45000) return ok(d); }
+      falha(new Error(o.msg || "Foto grande demais mesmo reduzida. Escolha outra."));
     };
     img.onerror = () => { URL.revokeObjectURL(url); falha(new Error("Não foi possível ler essa imagem.")); };
     img.src = url;
@@ -3185,9 +3201,53 @@ async function lgRdaCarregar(d) {
   const [rows, manual, ant] = await Promise.all([api("getFrotaDia", d), api("getRDA", d), lgAnteriores(d)]);
   if (req !== lgRdaReq) return;
   lgRdaD = montarRDA(d, { veiculos: lgDados.veiculos, linhasDia: rows, anteriores: ant, usuario: visitante() ? "" : (eu && eu.usuario) || "", manual });
+  lgRdaD.fotosOcorrencias = manual.fotosOcorrencias || {}; // { idDaOcorrência: [{ id, foto }] }, gravadas na hora (não dependem do Salvar RDA)
+  lgRdaD.salvas = new Set(lgRdaD.ocorrencias.map(o => o.id).filter(Boolean)); // só ocorrência já salva no servidor aceita foto
+  lgRdaD.ocorrencias.forEach(o => { o.id = o.id || lgOcId(); }); // ocorrências antigas ainda sem id
   lgRdaDia = d; lgRdaSujo = false; lgRdaDesenhar();
   $("#lgrda_info").textContent = (manual.existe ? "RDA salvo em " + br(d) + ". Partes automáticas recalculadas dos apontamentos." : "Preenchido automaticamente com os apontamentos de " + br(d) + (visitante() ? "." : ". Complete as seções 3 a 5 e salve.")) + " (" + rows.length + " apontamentos)";
 }
+// -- fotos das ocorrências (até 3 cada; gravadas na hora em Frota_Fotos, sem mexer no que está digitado no RDA) --
+const lgOcId = () => "oc_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const lgKB = f => Math.round(f.length / 1024); // tamanho do data URL (o que ocupa a célula; limite 45000 caracteres = 44 KB)
+let lgOcAlvo = null;
+function lgFotoVer(foto) { $("#fotoimg").src = foto; $("#fotodlg").showModal(); }
+$("#fotodlg").onclick = () => $("#fotodlg").close();
+function lgOcFotos(r, it, ro) {
+  const box = h("div", { className: "ocfotos" });
+  const pedir = (sel, btn) => {
+    if (!r.salvas.has(it.id)) return aviso("Salve o RDA antes de anexar fotos.", true);
+    lgOcAlvo = { r, it, btn, desenha }; $(sel).click();
+  };
+  const excluir = async f => {
+    if (!(await confirmar("Remover esta foto?"))) return;
+    try { await api("excluirFotoOcorrencia", f.id); r.fotosOcorrencias[it.id] = r.fotosOcorrencias[it.id].filter(x => x.id !== f.id); desenha(); aviso("Foto removida."); } catch (x) { /* api() já avisou */ }
+  };
+  const desenha = () => {
+    const fs = r.fotosOcorrencias[it.id] || [];
+    if (ro && !fs.length) return box.replaceChildren();
+    box.replaceChildren(h("b", {}, "Fotos (" + fs.length + "/3)"),
+      ...fs.map(f => h("span", { className: "ocfoto" }, h("img", { src: f.foto, alt: "Foto da ocorrência (toque para ampliar)", onclick: () => lgFotoVer(f.foto) }), h("small", {}, "foto " + lgKB(f.foto) + " KB"),
+        ...(ro ? [] : [h("button", { type: "button", className: "sec", title: "Remover foto", "aria-label": "Remover foto", onclick: () => excluir(f) }, "×")]))),
+      ...(ro || fs.length >= 3 ? [] : [h("button", { type: "button", className: "sec", onclick: e => pedir("#ocarq", e.currentTarget) }, "+ Foto"), h("button", { type: "button", className: "sec", onclick: e => pedir("#ocarq2", e.currentTarget) }, "Galeria")]));
+  };
+  desenha(); return box;
+}
+["#ocarq", "#ocarq2"].forEach(i => { $(i).onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  const a = lgOcAlvo; lgOcAlvo = null;
+  if (!f || !a) return;
+  const { r, it, btn, desenha } = a;
+  try {
+    const foto = await lgReduzirFoto(f, { lado: 800, q0: 0.8, msg: "Foto grande demais mesmo reduzida. Tente outra." });
+    aviso("Salvando foto...");
+    const id = await api("salvarFotoOcorrencia", r.data, it.id, foto);
+    (r.fotosOcorrencias[it.id] = r.fotosOcorrencias[it.id] || []).push({ id, foto });
+    if (lgRdaD === r) desenha(); // se o dia mudou no meio do envio, só grava
+    aviso("Foto salva (foto " + lgKB(foto) + " KB)."); confirmarSalvo(btn);
+  } catch (x) { aviso(x.message || "Não foi possível salvar a foto.", true); }
+}; });
+$("#fotofechar").onclick = e => { e.stopPropagation(); $("#fotodlg").close(); };
 async function lgRdaMudarDia(d) {
   if (!d) { $("#lgrda_data").value = lgRdaDia || hoje; return; }
   if (lgRdaSujo && !(await confirmar("Há alterações não salvas neste RDA. Descartar?"))) { $("#lgrda_data").value = lgRdaDia; return; }
@@ -3206,16 +3266,17 @@ function lgRdaDesenhar() {
   const sec = (n, tit, corpo, acao) => h("section", { className: "rdasec" }, h("h3", {}, n + " · " + tit, ...(acao ? [acao] : [])), h("div", { className: "rdacorpo" }, ...corpo));
   const lerTab = (n, tit, cab, linhas, vazio, extra) => sec(n, tit, [
     ...(linhas.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cab.map(c => h("th", {}, c)))), h("tbody", {}, ...linhas.map(l => h("tr", {}, ...l.map((c, i) => td(c, cab[i]))))))) ] : [h("p", { className: "dica" }, vazio)]), ...(extra ? [extra] : [])]);
-  const editavel = (n, tit, sub, cols, lista, novo, extra) => {
+  const linhaFotos = (it, nc) => h("tr", { className: "ocfrow" }, h("td", { colSpan: nc }, lgOcFotos(r, it, ro)));
+  const editavel = (n, tit, sub, cols, lista, novo, extra, comFotos) => {
     const box = h("div");
     const render = () => {
       const corpo = [...(sub ? [h("p", { className: "dica" }, sub)] : [])];
       if (ro) corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)))),
-        h("tbody", {}, ...lista.map(it => h("tr", {}, ...cols.map(c => td(c.tipo === "date" && it[c.k] ? br(it[c.k]) : it[c.k] || "", c.t))))))) ] : [h("p", { className: "dica" }, "Nenhum registro.")]));
+        h("tbody", {}, ...lista.flatMap(it => [h("tr", {}, ...cols.map(c => td(c.tipo === "date" && it[c.k] ? br(it[c.k]) : it[c.k] || "", c.t))), ...(comFotos ? [linhaFotos(it, cols.length)] : [])])))) ] : [h("p", { className: "dica" }, "Nenhum registro.")]));
       else {
         const tab = h("table", { className: "lgreltab" }, h("thead", {}, h("tr", {}, ...cols.map(c => h("th", {}, c.t)), h("th", {}))),
-          h("tbody", {}, ...lista.map((it, i) => h("tr", {}, ...cols.map(c => td(c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo } : {}), c.t)),
-            h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover linha", "aria-label": "Remover linha", onclick: () => { lista.splice(i, 1); sujo(); render(); } }, "×"))))));
+          h("tbody", {}, ...lista.flatMap((it, i) => [h("tr", {}, ...cols.map(c => td(c.ops ? sel(it, c.k, c.ops) : inp(it, c.k, c.tipo ? { type: c.tipo } : {}), c.t)),
+            h("td", { style: "width:34px;text-align:center" }, h("button", { type: "button", className: "sec", title: "Remover linha", "aria-label": "Remover linha", onclick: () => { lista.splice(i, 1); sujo(); render(); } }, "×"))), ...(comFotos ? [linhaFotos(it, cols.length + 1)] : [])])));
         corpo.push(...(lista.length ? [h("div", { className: "rolagem" }, tab)] : [h("p", { className: "dica" }, "Nenhum registro.")]));
       }
       if (extra) corpo.push(extra);
@@ -3233,7 +3294,7 @@ function lgRdaDesenhar() {
     r.indisponiveis.map(i => [i.veiculo, i.motivo, i.dataParada ? br(i.dataParada) : "", i.previsao ? br(i.previsao) : "", i.responsavel]), "Não houve indisponibilidade a registrar.");
   const s3 = editavel(3, "SOLICITAÇÕES DE COMPRAS E SERVIÇOS", "", [{ t: "Material / serviço", k: "material" }, { t: "Veículo / equipamento", k: "veiculo" }, { t: "Nº solicitação", k: "numero" },
     { t: "Prioridade", k: "prioridade", ops: RDA_PRIORIDADES }, { t: "Status", k: "status", ops: RDA_STATUS_SOL }], r.solicitacoes, () => ({ material: "", veiculo: "", numero: "", prioridade: "média", status: "Solicitado" }), chk(r, "semSolicitacoes", "Sem solicitações no dia."));
-  const s4 = editavel(4, "OCORRÊNCIAS E DIFICULDADES DO DIA", "Imprevistos, falta de materiais, atrasos, riscos e apoio necessário da gestão.", [{ t: "Descrição", k: "descricao" }, { t: "Ação tomada ou apoio necessário", k: "acao" }], r.ocorrencias, () => ({ descricao: "", acao: "" }));
+  const s4 = editavel(4, "OCORRÊNCIAS E DIFICULDADES DO DIA", "Imprevistos, falta de materiais, atrasos, riscos e apoio necessário da gestão.", [{ t: "Descrição", k: "descricao" }, { t: "Ação tomada ou apoio necessário", k: "acao" }], r.ocorrencias, () => ({ id: lgOcId(), descricao: "", acao: "" }), null, true);
   const s5 = editavel(5, "PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA", ro ? "" : "Manutenções do dia entram como sugestão: ajuste o prazo ou apague.", [{ t: "Atividade / motivo", k: "atividade" }, { t: "Responsável", k: "responsavel" },
     { t: "Prazo", k: "prazo", tipo: "date" }, { t: "Prioridade", k: "prioridade", ops: RDA_PRIORIDADES }], r.pendencias, () => ({ atividade: "", responsavel: "", prazo: "", prioridade: "média" }));
   const s6 = sec(6, "RESUMO DIÁRIO", [h("div", { className: "cards" }, card(x.registradas, "Atividades"), card(x.concluidas, "Concluídas"), card(x.andamento, "Em andamento"), card(x.pendentes, "Pendentes"), card(x.indisponiveis, "Indisponíveis"), card(x.liberados, "Liberados")),
@@ -3251,7 +3312,7 @@ $("#lgrda_salvar").onclick = async () => {
   aviso("Salvando...");
   try {
     const m = await api("salvarRDA", r.data, { empresa: r.empresa, responsavel: r.responsavel, colaboradores: r.colaboradores, semSolicitacoes: r.semSolicitacoes, solicitacoes: r.solicitacoes, ocorrencias: r.ocorrencias, pendencias: r.pendencias, fotos: r.fotos, supervisao: r.supervisao });
-    Object.assign(r, { solicitacoes: m.solicitacoes, ocorrencias: m.ocorrencias, pendencias: m.pendencias }); // linhas vazias foram descartadas pelo servidor
+    Object.assign(r, { solicitacoes: m.solicitacoes, ocorrencias: m.ocorrencias, pendencias: m.pendencias, fotosOcorrencias: m.fotosOcorrencias || {}, salvas: new Set(m.ocorrencias.map(o => o.id)) }); // linhas vazias foram descartadas pelo servidor, junto com as fotos das ocorrências que saíram
     lgRdaSujo = false; lgRdaDesenhar(); aviso("RDA de " + br(r.data) + " salvo.");
   } catch (e) { /* api() já avisou */ }
 };
@@ -3261,7 +3322,7 @@ $("#lgrda_copia").onclick = async () => {
     const a = await api("getRDA", lgSomaDia(r.data, -1));
     if (!a.existe) return aviso("Não há RDA salvo no dia anterior.", true);
     if ((r.solicitacoes.length || r.ocorrencias.length) && !(await confirmar("Substituir empresa, responsável e as seções 3 a 5 pelas do dia anterior?"))) return;
-    Object.assign(r, { empresa: a.empresa || r.empresa, responsavel: a.responsavel || r.responsavel, semSolicitacoes: a.semSolicitacoes, solicitacoes: a.solicitacoes, ocorrencias: a.ocorrencias, pendencias: a.pendencias });
+    Object.assign(r, { empresa: a.empresa || r.empresa, responsavel: a.responsavel || r.responsavel, semSolicitacoes: a.semSolicitacoes, solicitacoes: a.solicitacoes, ocorrencias: a.ocorrencias.map(o => ({ ...o, id: lgOcId() })), pendencias: a.pendencias }); // sem as fotos do outro dia
     lgRdaSujo = true; lgRdaDesenhar(); aviso("Copiado do dia anterior: empresa, responsável e seções 3 a 5. Revise e salve.");
   } catch (e) { /* api() já avisou */ }
 };
@@ -4099,8 +4160,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-14";
+const VERSAO = "v1.031226-15";
 const NOVIDADES = [
+  ["v1.031226-15", "03/12/2026", ["RDA: cada ocorrência aceita até 3 fotos, compactadas automaticamente, que aparecem também na impressão."]],
   ["v1.031226-14", "03/12/2026", ["Logística: atividade que começa e não termina no dia fica em andamento e aparece no dia seguinte até receber o término (com alerta após 7 dias)."]],
   ["v1.031226-13", "03/12/2026", ["RDA: botão Visualizar mostra o relatório antes de imprimir.", "Cores de cada módulo seguem a cor do seu ícone (Apontamento e Concreto em azul, Logística em laranja, Qualidade em verde)."]],
   ["v1.031226-12", "03/12/2026", ["Logística: serviço que começa num dia e termina no dia seguinte (campo 'termina no dia seguinte'), no apontamento e no RDA."]],
