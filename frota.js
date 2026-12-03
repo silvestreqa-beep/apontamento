@@ -347,10 +347,10 @@ function lerDetalhesFrota(raw) {
 const _identVeic = v => (!v ? "" : [v.PLACA || v["CÓDIGO"], v["DESCRIÇÃO"]].filter(Boolean).join(" · "));
 const _temManut = obras => String(obras || "").split(";").some(x => x.trim().toUpperCase() === ST_MANUT);
 
-function gerarRelatorioFrotaDia(dataISO, { veiculos = [], apontamentosDia = [], apontamentosHist = [], custosDia = [], usuario = "", empresa = "ARN" } = {}) {
+function gerarRelatorioFrotaDia(dataISO, { veiculos = [], apontamentosDia = [], apontamentosHist = [], custosDia = [], solicitacoesDia = [], usuario = "", empresa = "ARN" } = {}) {
   const porId = Object.fromEntries(veiculos.map(v => [String(v.ID), v]));
   const colaboradores = [...new Set(apontamentosDia.map(a => String(a.MOTORISTA || "").trim()).filter(Boolean))].join(", ");
-  const atividades = [], indisponiveis = [];
+  const atividades = [], indisponiveis = [], ocorrencias = [];
   const histPorV = {};
   apontamentosHist.forEach(a => { const k = String(a["VEÍCULO"]); (histPorV[k] ||= []).push(a); });
   Object.values(histPorV).forEach(l => l.sort((a, b) => String(a.DATA).localeCompare(String(b.DATA))));
@@ -360,6 +360,9 @@ function gerarRelatorioFrotaDia(dataISO, { veiculos = [], apontamentosDia = [], 
     const id = String(a["VEÍCULO"]), v = porId[id], nomeV = _identVeic(v) || id;
     const obs = String(a["OBSERVAÇÃO"] || "").trim(), loc = String(a.LOCAL || "").trim(), mot = String(a.MOTORISTA || "").trim();
     const det = lerDetalhesFrota(a.DETALHES), ats = lerAtividadesFrota(a.ATIVIDADES);
+    if (det.ocorrencia || det.acao) {
+      ocorrencias.push({ descricao: (nomeV ? nomeV + ": " : "") + (det.ocorrencia || "Ocorrência"), acao: det.acao || "" });
+    }
     const obras = String(a.OBRAS || "").split(";").map(x => x.trim()).filter(Boolean);
     const manut = obras.some(o => o.toUpperCase() === ST_MANUT);
     const prevRows = (histPorV[id] || []).filter(x => String(x.DATA) < dataISO);
@@ -381,19 +384,22 @@ function gerarRelatorioFrotaDia(dataISO, { veiculos = [], apontamentosDia = [], 
     });
   });
 
-  const solicitacoes = custosDia.filter(c => /manuten|pneu/i.test(String(c.TIPO || ""))).map(c => ({
-    material: String(c["DESCRIÇÃO"] || c.TIPO || "").trim(), veiculo: _identVeic(porId[String(c["VEÍCULO"])]) || "", numero: "", prioridade: "média", status: "Solicitado",
-  }));
+  const solicitacoes = solicitacoesDia.length
+    ? solicitacoesDia.map(s => ({ material: String(s.MATERIAL || "").trim(), veiculo: _identVeic(porId[String(s["VEÍCULO"])]) || "Frota geral", numero: String(s.NUMERO || "").trim(), prioridade: s.PRIORIDADE || "média", status: s.STATUS || "Solicitado" }))
+    : custosDia.filter(c => /manuten|pneu/i.test(String(c.TIPO || ""))).map(c => ({
+        material: String(c["DESCRIÇÃO"] || c.TIPO || "").trim(), veiculo: _identVeic(porId[String(c["VEÍCULO"])]) || "", numero: "", prioridade: "média", status: "Solicitado",
+      }));
   const pendencias = [
     ...atividades.filter(a => a.status === "A" || a.status === "P").map(a => ({ atividade: a.veiculo + ": " + a.descricao, responsavel: a.executante, prazo: "", prioridade: a.status === "P" ? "alta" : "média" })),
     ...indisponiveis.map(i => ({ atividade: "Liberação " + i.veiculo + (i.motivo ? " (" + i.motivo + ")" : ""), responsavel: i.responsavel, prazo: i.previsao || "", prioridade: "alta" })),
+    ...solicitacoes.filter(s => (s.prioridade === "alta" || s.prioridade === "urgente") && !/conclu|entreg/i.test(s.status || "")).map(s => ({ atividade: "Solicitação " + s.material + (s.veiculo ? " (" + s.veiculo + ")" : ""), responsavel: usuario || "", prazo: "", prioridade: s.prioridade })),
   ];
   const temFoto = apontamentosDia.some(a => _tem((porId[String(a["VEÍCULO"])] || {}).FOTO));
   return {
     data: dataISO, empresa: empresa || "ARN", responsavel: usuario || "", colaboradores,
     atividades, indisponiveis, semIndisponibilidade: indisponiveis.length === 0,
     solicitacoes, semSolicitacoes: solicitacoes.length === 0,
-    ocorrencias: [], pendencias, liberados,
+    ocorrencias, pendencias, liberados,
     fotosStatus: temFoto ? "Enviados ao grupo" : "Não se aplica", visto: "",
   };
 }

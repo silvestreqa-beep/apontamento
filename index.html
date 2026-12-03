@@ -752,6 +752,22 @@
   <div class="barra"><button type="button" class="sec" id="atvfechar">Fechar</button></div>
 </dialog>
 
+<dialog id="lgsdlg" class="pergunta">
+  <form id="lgsform">
+    <b id="lgstit">Solicitação de compra / serviço</b>
+    <div class="lgcampos">
+      <label>Data * <input type="date" id="lgsdata" required></label>
+      <label>Nº solicitação <input id="lgsnum" maxlength="40" autocomplete="off" placeholder="Opcional"></label>
+      <label class="cheio">Veículo / equipamento <select id="lgsveic"></select></label>
+      <label class="cheio">Material / serviço solicitado * <input id="lgsmat" maxlength="200" required autocomplete="off"></label>
+      <label>Prioridade <select id="lgsprio"><option value="baixa">Baixa</option><option value="média">Média</option><option value="alta">Alta</option><option value="urgente">Urgente</option></select></label>
+      <label>Status <select id="lgsstat"><option>Solicitado</option><option>Em cotação</option><option>Aprovado</option><option>Comprado</option><option>Concluído</option></select></label>
+    </div>
+    <div class="lgerro" id="lgserro" role="alert"></div>
+    <div class="barra"><button>Salvar</button><button type="button" class="sec" id="lgscancelar">Cancelar</button></div>
+  </form>
+</dialog>
+
 <dialog id="lggdlg" class="pergunta">
   <form id="lggform">
     <b id="lggtit">Completar cadastro</b> <small class="dica" id="lggpos"></small>
@@ -870,10 +886,16 @@
   <div class="barra">
     <input type="month" id="lgcmes" aria-label="Mês">
     <button id="lgcnovo">+ Custo</button>
+    <button type="button" class="sec" id="lgsnovo">+ Solicitação</button>
     <b id="lgctotal"></b>
   </div>
   <div class="rolagem"><table>
     <thead><tr><th>DATA</th><th>VEÍCULO</th><th>TIPO</th><th>DESCRIÇÃO</th><th class="num">VALOR</th><th>AÇÕES</th></tr></thead><tbody id="lgccorpo"></tbody>
+  </table></div>
+  <h3>Solicitações de compras e serviços</h3>
+  <p class="dica">Vão automaticamente para a seção 3 do Relatório Diário da data informada.</p>
+  <div class="rolagem"><table>
+    <thead><tr><th>DATA</th><th>VEÍCULO</th><th>MATERIAL / SERVIÇO</th><th>Nº</th><th>PRIORIDADE</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody id="lgscorpo"></tbody>
   </table></div>
   <dialog id="lgcdlg" class="pergunta">
     <form id="lgcform">
@@ -2320,11 +2342,14 @@ const lgNome = v => [v["CÓDIGO"], v.PLACA].filter(Boolean).join(" · ");
 const lgOrdem = (a, b) => String(a["CÓDIGO"] || a.PLACA).localeCompare(String(b["CÓDIGO"] || b.PLACA), "pt-BR", { numeric: true });
 const lgVeic = id => lgDados.veiculos.find(v => v.ID === id);
 // campos por dia (início/fim, status, indisponibilidade) nunca vêm da sugestão do dia anterior
-const lgNovo = () => ({ obras: [], ativ: [], motorista: "", local: "", obs: "", inicio: "", fim: "", status: "", indisp: false, motivo: "", indPrev: "", indResp: "" });
+const lgNovo = () => ({ obras: [], ativ: [], motorista: "", local: "", obs: "", inicio: "", fim: "", status: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "" });
 const lgTem = l => lgN(l) || !!(l.indisp && String(l.motivo || "").trim()); // vai para a planilha: tem centro ou indisponibilidade
-const lgLinha = r => ({ ...lgNovo(), obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), ativ: lerAtividadesFrota(r.ATIVIDADES, String(r.OBRAS || "").split(";").length).filter((_, i) => String(r.OBRAS || "").split(";")[i].trim()),
-  motorista: r.MOTORISTA || "", local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "", inicio: r.INICIO || "", fim: r.FIM || "", status: r.STATUS || "",
-  indisp: !!r.INDISP_MOTIVO, motivo: r.INDISP_MOTIVO || "", indPrev: r.INDISP_PREVISAO || "", indResp: r.INDISP_RESP || "" });
+const lgLinha = r => {
+  const det = lerDetalhesFrota(r.DETALHES);
+  return { ...lgNovo(), obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), ativ: lerAtividadesFrota(r.ATIVIDADES, String(r.OBRAS || "").split(";").length).filter((_, i) => String(r.OBRAS || "").split(";")[i].trim()),
+    motorista: r.MOTORISTA || "", local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "", inicio: r.INICIO || "", fim: r.FIM || "", status: r.STATUS || det.status || "",
+    indisp: !!r.INDISP_MOTIVO, motivo: r.INDISP_MOTIVO || "", indPrev: r.INDISP_PREVISAO || det.previsao || "", indResp: r.INDISP_RESP || "", ocorrencia: det.ocorrencia || "", acao: det.acao || "" };
+};
 // o servidor já valida, mas a foto só vira <img> se for JPEG em data URL
 const lgFoto = src => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src || "") ? h("img", { className: "lgfoto", src, alt: "" }) : h("div", { className: "lgfoto vazio" }, "sem foto"));
 // erro dentro do diálogo modal (o #msg da página fica atrás dele)
@@ -2461,6 +2486,10 @@ function lgCartao(v) {
     ...(String(l.motivo || "").trim() ? [] : [h("small", { className: "dica" }, "Informe o motivo para registrar a indisponibilidade.")])) : null;
   const indBtn = h("button", { type: "button", className: "sec lgmini" + (l.indisp ? " lgindon" : ""), "aria-pressed": String(!!l.indisp),
     onclick: () => edit(() => { l.indisp = !l.indisp; if (!l.indisp) { l.motivo = ""; l.indPrev = ""; l.indResp = ""; } }) }, "Indisponível");
+  const ocAberta = l.ocAberta || l.ocorrencia || l.acao;
+  const ocRow = ocAberta ? h("div", { className: "lgdet" },
+    campo("ocorrencia", "Ocorrência / dificuldade", { maxLength: 300, placeholder: "Ex.: atraso, falta de peça..." }, true),
+    campo("acao", "Ação tomada / apoio necessário", { maxLength: 300, placeholder: "Opcional" }, true)) : null;
   const obsAberta = l.obsAberta || l.obs;
   const obs = h("input", { placeholder: "Observação (opcional)", maxLength: 300, value: l.obs, "aria-label": "Observação", oninput: () => { l.obs = obs.value; l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); } });
   const c = h("div", {},
@@ -2469,11 +2498,13 @@ function lgCartao(v) {
     h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, "Centro de custo"), ...slots,
       ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " centros")] : []),
       ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); l.ativ.push(""); redesenhar(); } }, "+ dividir com outro centro de custo")] : [])),
-    mot, loc, ...(detRow ? [detRow] : []), ...(indRow ? [indRow] : []),
+    mot, loc, ...(detRow ? [detRow] : []), ...(indRow ? [indRow] : []), ...(ocRow ? [ocRow] : []),
     h("div", { className: "lgrodape" },
       indBtn,
+      h("button", { type: "button", className: "sec lgmini", "aria-expanded": String(!!ocAberta), onclick: () => { l.ocAberta = !ocAberta; redesenhar(); } }, "Ocorrência" + (l.ocorrencia || l.acao ? " •" : "")),
+      h("button", { type: "button", className: "sec lgmini", onclick: () => lgAbrirSolicitacao({ DATA: lgDia || hoje, "VEÍCULO": v.ID }) }, "+ Solicitação"),
       h("button", { type: "button", className: "sec lgmini", "aria-expanded": String(!!obsAberta), onclick: () => { l.obsAberta = !obsAberta; redesenhar(); } }, "Observação" + (l.obs ? " •" : "")),
-      ...(lgTem(l) || l.obs ? [h("button", { type: "button", className: "sec lgmini", onclick: () => edit(() => { Object.assign(l, lgNovo(), { obras: [""], obsAberta: false }); }) }, "Não usado hoje")] : [])),
+      ...(lgTem(l) || l.obs ? [h("button", { type: "button", className: "sec lgmini", onclick: () => edit(() => { Object.assign(l, lgNovo(), { obras: [""], obsAberta: false, ocAberta: false }); }) }, "Não usado hoje")] : [])),
     ...(obsAberta ? [obs] : []));
   pintar(); return c;
 }
@@ -2485,7 +2516,8 @@ $("#lgsalvar").onclick = async () => {
   const descartados = Object.keys(lgLinhas).filter(id => lgTem(lgLinhas[id]) && vendidoAntes(id)).map(id => lgNome(lgVeic(id)));
   const d = lgDia, linhas = Object.entries(lgLinhas).filter(([id, l]) => lgTem(l) && lgVeic(id) && !vendidoAntes(id))
     .map(([id, l]) => ({ "VEÍCULO": id, OBRAS: l.obras.filter(Boolean), ATIVIDADES: l.obras.map((o, i) => (o ? l.ativ[i] || "" : null)).filter(x => x !== null), MOTORISTA: l.motorista, LOCAL: l.local || "", "OBSERVAÇÃO": l.obs,
-      INICIO: l.inicio || "", FIM: l.fim || "", STATUS: l.status || "", INDISP_MOTIVO: l.indisp ? String(l.motivo || "").trim() : "", INDISP_PREVISAO: l.indisp ? l.indPrev || "" : "", INDISP_RESP: l.indisp ? String(l.indResp || "").trim() : "" }));
+      INICIO: l.inicio || "", FIM: l.fim || "", STATUS: l.status || "", INDISP_MOTIVO: l.indisp ? String(l.motivo || "").trim() : "", INDISP_PREVISAO: l.indisp ? l.indPrev || "" : "", INDISP_RESP: l.indisp ? String(l.indResp || "").trim() : "",
+      DETALHES: { horario: l.inicio && l.fim ? l.inicio + " - " + l.fim : l.inicio || l.fim || "", status: l.status || "", previsao: l.indisp ? l.indPrev || "" : "", ocorrencia: l.ocorrencia || "", acao: l.acao || "" } }));
   aviso("Salvando..."); $("#lgsalvar").disabled = true;
   try {
     const n = await api("salvarFrotaDia", d, linhas);
@@ -2787,6 +2819,44 @@ function lgCustosDesenhar() {
     h("td", {}, br(c.DATA)), h("td", {}, v ? lgNome(v) : c["VEÍCULO"]), h("td", {}, c.TIPO), h("td", {}, c["DESCRIÇÃO"] || "-"), h("td", { className: "num" }, brl(c.VALOR)),
     h("td", {}, h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgExcluirCusto(c) }, "Excluir"))); })
     : [h("tr", {}, h("td", { colSpan: 6, className: "kvazio" }, "Nenhum custo neste mês."))]));
+  const ss = [...(lgCM.solicitacoes || [])].sort((a, b) => a.DATA.localeCompare(b.DATA));
+  $("#lgscorpo").replaceChildren(...(ss.length ? ss.map(s => { const v = lgVeic(s["VEÍCULO"]); return h("tr", {},
+    h("td", {}, br(s.DATA)), h("td", {}, v ? lgNome(v) : s["VEÍCULO"] || "Frota geral"), h("td", {}, s.MATERIAL),
+    h("td", {}, s.NUMERO || "-"), h("td", {}, s.PRIORIDADE || "média"), h("td", {}, s.STATUS || "Solicitado"),
+    h("td", {}, h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgAbrirSolicitacao(s) }, "Editar"), " ",
+      h("button", { type: "button", className: "sec salvarlinha", onclick: () => lgExcluirSolicitacao(s) }, "Excluir"))); })
+    : [h("tr", {}, h("td", { colSpan: 7, className: "kvazio" }, "Nenhuma solicitação neste mês."))]));
+}
+let lgSId = "";
+function lgAbrirSolicitacao(s) {
+  s = s || {}; lgSId = s.ID || "";
+  $("#lgsveic").replaceChildren(h("option", { value: "" }, "Frota geral (sem veículo específico)"), ...[...lgDados.veiculos].sort((a, b) => lgAtivo(b) - lgAtivo(a) || lgOrdem(a, b))
+    .map(v => h("option", { value: v.ID }, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : ""))));
+  $("#lgstit").textContent = lgSId ? "Editar solicitação" : "Nova solicitação de compra / serviço";
+  $("#lgsdata").value = s.DATA || (lgCM && lgCM.mes !== hoje.slice(0, 7) ? lgCM.mes + "-01" : hoje);
+  $("#lgsveic").value = s["VEÍCULO"] || "";
+  $("#lgsmat").value = s.MATERIAL || "";
+  $("#lgsnum").value = s.NUMERO || "";
+  $("#lgsprio").value = s.PRIORIDADE || "média";
+  $("#lgsstat").value = s.STATUS || "Solicitado";
+  $("#lgserro").textContent = "";
+  $("#lgsdlg").showModal(); $("#lgsmat").focus();
+}
+$("#lgsnovo").onclick = () => lgAbrirSolicitacao(null);
+$("#lgscancelar").onclick = () => $("#lgsdlg").close();
+$("#lgsform").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const r = await api("salvarFrotaSolicitacao", { ID: lgSId, DATA: $("#lgsdata").value, "VEÍCULO": $("#lgsveic").value, MATERIAL: $("#lgsmat").value.trim(), NUMERO: $("#lgsnum").value.trim(), PRIORIDADE: $("#lgsprio").value, STATUS: $("#lgsstat").value });
+    $("#lgsdlg").close();
+    if (!$("#lgcust").hidden) { $("#lgcmes").value = r.DATA.slice(0, 7); await lgCustos(); }
+    aviso("Solicitação salva.");
+  } catch (x) { lgErro("#lgserro", x); }
+};
+async function lgExcluirSolicitacao(s) {
+  if (!(await confirmar("Excluir a solicitação \"" + s.MATERIAL + "\" (" + br(s.DATA) + ")?"))) return;
+  await api("excluirFrotaSolicitacao", s.ID);
+  lgCM.solicitacoes = (lgCM.solicitacoes || []).filter(x => x.ID !== s.ID); lgCustosDesenhar(); aviso("Solicitação excluída.");
 }
 $("#lgcmes").onchange = lgCustos;
 $("#lgcnovo").onclick = () => {
@@ -2856,6 +2926,7 @@ function lgrlAutoGerar(d, raw) {
     apontamentosDia: raw.apontamentosDia || [],
     apontamentosHist: raw.apontamentosHist || [],
     custosDia: raw.custosDia || [],
+    solicitacoesDia: raw.solicitacoesDia || [],
     usuario: (eu && eu.usuario) || "",
     empresa: "ARN",
   });
@@ -3902,8 +3973,11 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-7";
+const VERSAO = "v1.031226-8";
 const NOVIDADES = [
+  ["v1.031226-8", "03/12/2026", [
+    "Logística: cadastro de Solicitações de Compras e Serviços (em CUSTOS e direto no cartão do APONTAMENTO FROTA) e registro de Ocorrências por veículo, integrados ao Relatório Diário.",
+  ]],
   ["v1.031226-7", "03/12/2026", [
     "Logística: novo RDA – Relatório Diário de Atividades (Frotas) com preenchimento automático a partir do apontamento, impressão em A4.",
     "Apontamento Frota: início/fim, status C/A/P e indisponibilidade por veículo.",
