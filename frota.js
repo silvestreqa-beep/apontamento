@@ -339,4 +339,156 @@ function abasExportacao(veiculos, apontamentos, custos, de, ate, idsSelecionados
   ];
 }
 
-if (typeof module !== "undefined") module.exports = { pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, resumoFrotaDia, ST_OPER, ST_PARADO, ST_MANUT };
+function lerDetalhesFrota(raw) {
+  if (!raw) return {};
+  if (typeof raw === "object" && !Array.isArray(raw)) return raw;
+  try { const o = JSON.parse(raw); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; }
+}
+const _identVeic = v => (!v ? "" : [v.PLACA || v["CÓDIGO"], v["DESCRIÇÃO"]].filter(Boolean).join(" · "));
+const _temManut = obras => String(obras || "").split(";").some(x => x.trim().toUpperCase() === ST_MANUT);
+
+function gerarRelatorioFrotaDia(dataISO, { veiculos = [], apontamentosDia = [], apontamentosHist = [], custosDia = [], usuario = "", empresa = "ARN" } = {}) {
+  const porId = Object.fromEntries(veiculos.map(v => [String(v.ID), v]));
+  const colaboradores = [...new Set(apontamentosDia.map(a => String(a.MOTORISTA || "").trim()).filter(Boolean))].join(", ");
+  const atividades = [], indisponiveis = [];
+  const histPorV = {};
+  apontamentosHist.forEach(a => { const k = String(a["VEÍCULO"]); (histPorV[k] ||= []).push(a); });
+  Object.values(histPorV).forEach(l => l.sort((a, b) => String(a.DATA).localeCompare(String(b.DATA))));
+
+  let liberados = 0;
+  apontamentosDia.forEach(a => {
+    const id = String(a["VEÍCULO"]), v = porId[id], nomeV = _identVeic(v) || id;
+    const obs = String(a["OBSERVAÇÃO"] || "").trim(), loc = String(a.LOCAL || "").trim(), mot = String(a.MOTORISTA || "").trim();
+    const det = lerDetalhesFrota(a.DETALHES), ats = lerAtividadesFrota(a.ATIVIDADES);
+    const obras = String(a.OBRAS || "").split(";").map(x => x.trim()).filter(Boolean);
+    const manut = obras.some(o => o.toUpperCase() === ST_MANUT);
+    const prevRows = (histPorV[id] || []).filter(x => String(x.DATA) < dataISO);
+    const ant = prevRows[prevRows.length - 1];
+    if (!manut && ant && _temManut(ant.OBRAS)) liberados++;
+
+    obras.forEach((ob, idx) => {
+      const up = ob.toUpperCase(), atv = String(ats[idx] || "").trim();
+      if (up === ST_MANUT) {
+        let dataParada = dataISO;
+        for (let i = prevRows.length - 1; i >= 0 && _temManut(prevRows[i].OBRAS); i--) dataParada = prevRows[i].DATA;
+        const cManut = custosDia.filter(c => String(c["VEÍCULO"]) === id && /manuten/i.test(String(c.TIPO || ""))).map(c => c["DESCRIÇÃO"]).filter(Boolean).join("; ");
+        indisponiveis.push({ veiculo: nomeV, motivo: [atv, obs, cManut].filter(Boolean).join(" — ") || "Manutenção", dataParada, previsao: det.previsao || "", responsavel: mot || usuario });
+        return;
+      }
+      if (up === PATIO && !atv && !obs) return;
+      const desc = [ob, loc, atv, obs].filter(Boolean).join(" — ");
+      atividades.push({ horario: det.horario || "", veiculo: nomeV, descricao: desc, executante: mot, status: ["C", "A", "P"].includes(det.status) ? det.status : "C" });
+    });
+  });
+
+  const solicitacoes = custosDia.filter(c => /manuten|pneu/i.test(String(c.TIPO || ""))).map(c => ({
+    material: String(c["DESCRIÇÃO"] || c.TIPO || "").trim(), veiculo: _identVeic(porId[String(c["VEÍCULO"])]) || "", numero: "", prioridade: "média", status: "Solicitado",
+  }));
+  const pendencias = [
+    ...atividades.filter(a => a.status === "A" || a.status === "P").map(a => ({ atividade: a.veiculo + ": " + a.descricao, responsavel: a.executante, prazo: "", prioridade: a.status === "P" ? "alta" : "média" })),
+    ...indisponiveis.map(i => ({ atividade: "Liberação " + i.veiculo + (i.motivo ? " (" + i.motivo + ")" : ""), responsavel: i.responsavel, prazo: i.previsao || "", prioridade: "alta" })),
+  ];
+  const temFoto = apontamentosDia.some(a => _tem((porId[String(a["VEÍCULO"])] || {}).FOTO));
+  return {
+    data: dataISO, empresa: empresa || "ARN", responsavel: usuario || "", colaboradores,
+    atividades, indisponiveis, semIndisponibilidade: indisponiveis.length === 0,
+    solicitacoes, semSolicitacoes: solicitacoes.length === 0,
+    ocorrencias: [], pendencias, liberados,
+    fotosStatus: temFoto ? "Enviados ao grupo" : "Não se aplica", visto: "",
+  };
+}
+
+function resumoRelatorioFrota(rel) {
+  const ats = Array.isArray(rel && rel.atividades) ? rel.atividades : [];
+  const ind = Array.isArray(rel && rel.indisponiveis) ? rel.indisponiveis : [];
+  return {
+    total: ats.length,
+    concluidas: ats.filter(a => a.status === "C").length,
+    andamento: ats.filter(a => a.status === "A").length,
+    pendentes: ats.filter(a => a.status === "P").length,
+    indisponiveis: ind.length,
+    liberados: Number(rel && rel.liberados) || 0,
+  };
+}
+
+const _rfE = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const _rfD = iso => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso.split("-").reverse().join("/") : iso || "");
+function htmlRelatorioFrota(rel) {
+  const r = rel || {}, res = resumoRelatorioFrota(r);
+  const pad = (arr, min, fn) => Array.from({ length: Math.max(min, (arr || []).length) }, (_, i) => fn((arr && arr[i]) || {}));
+  const chk = (on, rot) => `<span class="chk"><span class="box">${on ? "✓" : ""}</span> ${rot}</span>`;
+  const dataBr = _rfD(r.data);
+  const ats = pad(r.atividades, 8, a => `<tr><td class="c">${_rfE(a.horario)}</td><td>${_rfE(a.veiculo)}</td><td>${_rfE(a.descricao)}</td><td>${_rfE(a.executante)}</td><td class="c"><b>${_rfE(a.status)}</b></td></tr>`).join("");
+  const ind = pad(r.indisponiveis, 3, i => `<tr><td>${_rfE(i.veiculo)}</td><td>${_rfE(i.motivo)}</td><td class="c">${_rfE(_rfD(i.dataParada))}</td><td class="c">${_rfE(_rfD(i.previsao))}</td><td>${_rfE(i.responsavel)}</td></tr>`).join("");
+  const sol = pad(r.solicitacoes, 3, s => `<tr><td>${_rfE(s.material)}</td><td>${_rfE(s.veiculo)}</td><td class="c">${_rfE(s.numero)}</td><td class="c">${_rfE(s.prioridade)}</td><td class="c">${_rfE(s.status)}</td></tr>`).join("");
+  const oco = pad(r.ocorrencias, 3, o => `<tr><td>${_rfE(o.descricao)}</td><td>${_rfE(o.acao)}</td></tr>`).join("");
+  const pen = pad(r.pendencias, 4, p => `<tr><td>${_rfE(p.atividade)}</td><td>${_rfE(p.responsavel)}</td><td class="c">${_rfE(_rfD(p.prazo))}</td><td class="c">${_rfE(p.prioridade)}</td></tr>`).join("");
+  const css = `@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}
+body{margin:0;font:10px/1.3 Arial,Helvetica,sans-serif;color:#111;background:#d9dde2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;background:#1f2933;color:#fff;padding:8px 12px;display:flex;gap:10px;align-items:center;font-size:13px}.bar button{font:inherit;padding:6px 14px;cursor:pointer}
+.pg{width:210mm;margin:10px auto;padding:10mm;background:#fff;box-shadow:0 1px 6px #0004}.pg+.pg{break-before:page}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1f3a5f;padding-bottom:4px;margin-bottom:8px}
+.top h1{margin:0;font-size:14px;color:#1f3a5f}.top small{color:#555;font-size:9px}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-bottom:8px;font-size:10px}.meta .full{grid-column:1/-1}.meta div{border-bottom:1px solid #bbb;padding:2px 0}
+h2{margin:10px 0 3px;font-size:11px;color:#1f3a5f;text-transform:uppercase;border-left:3px solid #1f3a5f;padding-left:6px}
+.sub{margin:0 0 4px;font-size:9px;color:#444}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:4px}th,td{border:1px solid #333;padding:3px 5px;vertical-align:middle;overflow-wrap:anywhere}
+th{background:#e8eef5;font-size:9px;text-align:left}td{height:6.5mm;font-size:9.5px}.c{text-align:center}
+.leg{font-size:9px;color:#333;margin:3px 0 6px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.chk{display:inline-flex;align-items:center;gap:4px}.box{width:11px;height:11px;border:1px solid #000;display:inline-flex;align-items:center;justify-content:center;font-size:9px;line-height:1}
+.res td{text-align:center;font-size:13px;font-weight:bold;height:9mm}.res th{text-align:center}
+.ass{margin-top:16mm;display:grid;grid-template-columns:1fr 1fr;gap:18mm;text-align:center;font-size:10px}.ass div{border-top:1px solid #000;padding-top:3px}
+@media print{body{background:#fff}.bar{display:none}.pg{margin:0;padding:0;width:auto;box-shadow:none}}`;
+
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório Diário Frotas ${_rfE(dataBr)}</title><style>${css}</style></head><body>
+<div class="bar"><button onclick="print()">Imprimir / Salvar PDF</button><span>A4 retrato (2 páginas) · no diálogo de impressão escolha "Salvar como PDF"</span></div>
+<section class="pg">
+  <div class="top"><div><h1>RELATÓRIO DIÁRIO DE ATIVIDADES – FROTAS</h1><small>Formulário de registro operacional</small></div><small>1 de 2</small></div>
+  <div class="meta">
+    <div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Responsável pelo relatório:</b> ${_rfE(r.responsavel)}</div>
+    <div class="full"><b>Colaboradores presentes:</b> ${_rfE(r.colaboradores)}</div>
+  </div>
+  <h2>1. ATIVIDADES REALIZADAS</h2>
+  <p class="sub">Registrar o serviço executado, o equipamento, o responsável e a situação de cada atividade.</p>
+  <table><colgroup><col style="width:14%"><col style="width:22%"><col><col style="width:17%"><col style="width:7%"></colgroup>
+    <tr><th>Início / fim</th><th>Veículo / equipamento<br><small>Placa ou ID</small></th><th>Descrição detalhada da atividade</th><th>Executante</th><th class="c">Status</th></tr>${ats}
+  </table>
+  <div class="leg"><span>Status: <b>C</b> = Concluída &nbsp;|&nbsp; <b>A</b> = Em andamento &nbsp;|&nbsp; <b>P</b> = Pendente</span></div>
+  <h2>2. VEÍCULOS E EQUIPAMENTOS INDISPONÍVEIS</h2>
+  <table><colgroup><col style="width:22%"><col><col style="width:14%"><col style="width:15%"><col style="width:17%"></colgroup>
+    <tr><th>Veículo / placa ou ID</th><th>Motivo da indisponibilidade</th><th class="c">Data da parada</th><th class="c">Previsão de liberação</th><th>Responsável</th></tr>${ind}
+  </table>
+  <div class="leg">${chk(r.semIndisponibilidade, "Não houve indisponibilidade a registrar.")}</div>
+</section>
+<section class="pg">
+  <div class="top"><div><h1>RELATÓRIO DIÁRIO DE ATIVIDADES – FROTAS</h1><small>Formulário de registro operacional</small></div><small>2 de 2</small></div>
+  <div class="meta" style="grid-template-columns:1fr 1fr 1fr">
+    <div><b>Empresa:</b> ${_rfE(r.empresa)}</div><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Responsável:</b> ${_rfE(r.responsavel)}</div>
+  </div>
+  <h2>3. SOLICITAÇÕES DE COMPRAS E SERVIÇOS</h2>
+  <table><colgroup><col><col style="width:22%"><col style="width:14%"><col style="width:12%"><col style="width:14%"></colgroup>
+    <tr><th>Material / serviço solicitado</th><th>Veículo / equipamento</th><th class="c">Nº solicitação</th><th class="c">Prioridade</th><th class="c">Status</th></tr>${sol}
+  </table>
+  <div class="leg"><span>Prioridade: baixa / média / alta / urgente.</span> ${chk(r.semSolicitacoes, "Sem solicitações no dia.")}</div>
+  <h2>4. OCORRÊNCIAS E DIFICULDADES DO DIA</h2>
+  <p class="sub">Registrar imprevistos, falta de materiais, atrasos, riscos e necessidade de apoio da gestão.</p>
+  <table><colgroup><col style="width:55%"><col></colgroup><tr><th>Descrição da ocorrência / dificuldade</th><th>Ação tomada ou apoio necessário</th></tr>${oco}</table>
+  <h2>5. PENDÊNCIAS E PROGRAMAÇÃO PARA O PRÓXIMO DIA</h2>
+  <table><colgroup><col><col style="width:22%"><col style="width:14%"><col style="width:14%"></colgroup>
+    <tr><th>Atividade / motivo da pendência</th><th>Responsável</th><th class="c">Prazo</th><th class="c">Prioridade</th></tr>${pen}
+  </table>
+  <h2>6. RESUMO DIÁRIO</h2>
+  <table class="res">
+    <tr><th>Atividades registradas</th><th>Concluídas</th><th>Em andamento</th><th>Pendentes</th><th>Equip. indisponíveis</th><th>Equip. liberados</th></tr>
+    <tr><td>${res.total}</td><td>${res.concluidas}</td><td>${res.andamento}</td><td>${res.pendentes}</td><td>${res.indisponiveis}</td><td>${res.liberados}</td></tr>
+  </table>
+  <div class="leg"><b>Registros fotográficos:</b> ${chk(r.fotosStatus === "Enviados ao grupo", "Enviados ao grupo")} ${chk(r.fotosStatus === "Não se aplica", "Não se aplica")} ${chk(r.fotosStatus === "Pendentes", "Pendentes")}</div>
+  <h2>7. VALIDAÇÃO</h2>
+  <div class="ass">
+    <div><b>${_rfE(r.responsavel || "")}</b>${r.responsavel ? "<br>" : ""}Responsável pelo preenchimento</div>
+    <div><b>${_rfE(r.visto || "")}</b>${r.visto ? "<br>" : ""}Visto da supervisão</div>
+  </div>
+</section></body></html>`;
+}
+
+if (typeof module !== "undefined") module.exports = { pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, resumoFrotaDia, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota };
