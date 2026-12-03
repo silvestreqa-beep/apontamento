@@ -24,8 +24,15 @@
   nav { display: flex; gap: 6px; overflow-x: auto; }
   nav button { background: transparent; color: #fff; border: 1px solid #fff8; }
   nav button.on { background: #fff; color: var(--cor); }
-  #msg { padding: 8px 12px; font-weight: 600; }
+  #msg:empty { display: none; }
+  #msg { padding: 8px 14px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
   #msg.erro { background: #fde8e8; color: #9b1c1c; }
+  #msg.carregando { position: sticky; top: 0; z-index: 25; background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 50%, #dbeafe 100%); background-size: 200% 100%;
+    color: var(--cor); border-bottom: 2px solid var(--cor); box-shadow: 0 2px 10px #0002; animation: msgBrilho 1.4s ease-in-out infinite; }
+  #msg.carregando::before { content: ""; flex: none; width: 18px; height: 18px; border: 3px solid #b8d0ea; border-top-color: var(--cor); border-radius: 50%;
+    animation: msgGira .75s linear infinite; }
+  @keyframes msgGira { to { transform: rotate(360deg); } }
+  @keyframes msgBrilho { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
   section, main { padding: 8px 12px; }
   .form { display: grid; gap: 8px; max-width: 360px; margin: 16px auto; }
   .form label { display: grid; gap: 2px; }
@@ -378,6 +385,33 @@
   @media (max-width: 480px) { .lgdados .lgcampos { grid-template-columns: 1fr; } }
   #lgrat td.num, #lgrat th.num, #lgcust td.num, #lgcust th.num { text-align: right; }
   .lgghead td { background: #fff1dc; font-weight: 700; }
+  /* PAINEL "O QUE A EQUIPE FEZ" (só ADMIN, na tela inicial) */
+  .modcard { position: relative; }
+  .modcard .selo { position: absolute; top: 16px; right: 16px; background: #ff3b30; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; box-shadow: 0 2px 6px #ff3b3055; }
+  .atv { width: 100%; max-width: 760px; box-sizing: border-box; margin: 0 0 28px; background: #fff; border-radius: 24px; padding: 22px 26px; color: #1d1d1f;
+    box-shadow: 0 1px 2px #0000000d, 0 8px 28px #0000001a; }
+  .atv[hidden] { display: none; }
+  .atv.mini { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; width: auto; max-width: 100%; padding: 8px 18px; border-radius: 999px;
+    font-size: 14px; color: #6e6e73; box-shadow: 0 1px 2px #0000000d, 0 4px 14px #0000000f; }
+  .atv h3 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
+  .atv .sub { margin: 2px 0 12px; font-size: 14px; color: #6e6e73; }
+  .atv button.lnk { background: none; border: 0; min-height: 0; padding: 4px 0; color: #0071e3; font-weight: 600; font-size: 14px; }
+  .atv button.ok { border-radius: 999px; padding: 6px 22px; font-weight: 600; }
+  .atvl { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid #0000000f; }
+  .atvl .ic { flex: none; width: 32px; font-size: 22px; line-height: 26px; text-align: center; }
+  .atvl .tx { min-width: 0; flex: 1; }
+  .atvl small { margin-left: 6px; font-size: 13px; font-weight: 500; color: #6e6e73; }
+  .atvl .tx div { font-size: 14px; line-height: 1.45; color: #3a3a3c; overflow-wrap: anywhere; }
+  .atvl .tx div span { color: #0071e3; font-weight: 600; }
+  .atvrod { display: flex; gap: 12px; justify-content: flex-end; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .atvrod .mais { margin-right: auto; font-size: 13px; color: #6e6e73; }
+  #atvdlg { max-width: min(620px, 94vw); width: 620px; max-height: 88vh; }
+  #atvdlg .barra select, #atvdlg .barra input { flex: 1 1 120px; min-width: 0; }
+  #atvlista { overflow-y: auto; max-height: 56vh; }
+  #atvlista h4 { margin: 14px 0 4px; font-size: 13px; color: #6e6e73; text-transform: uppercase; letter-spacing: .04em; }
+  #atvlista .atvi { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid #0000000f; font-size: 14px; line-height: 1.4; }
+  #atvlista .atvi time { flex: none; width: 42px; color: #6e6e73; }
+  #atvlista .atvi em { font-style: normal; font-size: 12px; color: #0071e3; font-weight: 600; }
   #lgrat h3, #lgmot h3 { margin: 16px 0 6px; }
   @media (max-width: 700px) {
     #inicio { justify-content: flex-start; padding: 20px 4px; min-height: 0; }
@@ -386,6 +420,9 @@
     .modcard { min-height: 0; padding: 20px; gap: 10px; border-radius: 20px; }
     .modicone { width: 80px; height: 80px; border-radius: 18px; }
     .modcard h3 { font-size: 21px; margin: 0; }
+    .atv { padding: 16px 14px; border-radius: 20px; margin-bottom: 18px; }
+    .atv h3 { font-size: 20px; }
+    .atvl { gap: 8px; }
     nav button { padding: 4px 8px; font-size: 13px; }
     .lgfgrade { grid-template-columns: 1fr; }
     .lgvcard .lgfoto { width: 72px; height: 72px; }
@@ -511,6 +548,7 @@
 <section id="inicio" hidden>
   <p class="ola" id="ola"></p>
   <h2>Escolha o módulo</h2>
+  <div id="atv" class="atv" hidden></div>
   <div class="modulos">
     <button type="button" class="modcard ap" data-modulo="apontamento">
       <span class="modicone"><img src="modulo-apontamento.png" alt=""></span>
@@ -687,6 +725,17 @@
     </form>
   </dialog>
 </section>
+
+<dialog id="atvdlg" class="pergunta">
+  <b>O que a equipe fez</b>
+  <div class="barra" style="margin-top:10px">
+    <select id="atvpes" aria-label="Pessoa"></select>
+    <select id="atvmod" aria-label="Módulo"><option value="">Todos os módulos</option><option>Apontamento</option><option>Concreto</option><option>Logística</option><option>Qualidade</option><option>Cadastros</option><option>Usuários</option></select>
+    <input type="date" id="atvde" aria-label="De"><input type="date" id="atvate" aria-label="Até">
+  </div>
+  <div id="atvlista"></div>
+  <div class="barra"><button type="button" class="sec" id="atvfechar">Fechar</button></div>
+</dialog>
 
 <dialog id="lggdlg" class="pergunta">
   <form id="lggform">
@@ -978,6 +1027,7 @@
 <script src="concreto.js"></script>
 <script src="frota.js"></script>
 <script src="qualidade.js"></script>
+<script src="atividade.js"></script>
 <script>
 // Dados da planilha entram no DOM só por textContent/.value (h() usa append de texto, nunca innerHTML).
 const $ = s => document.querySelector(s);
@@ -985,7 +1035,11 @@ const h = (tag, props, ...kids) => { const e = Object.assign(document.createElem
 const hoje = new Date().toLocaleDateString("sv-SE");
 const br = iso => iso.split("-").reverse().join("/");
 const pct = x => (x * 100).toFixed(1).replace(".", ",") + "%";
-const aviso = (t, erro) => { $("#msg").textContent = t || ""; $("#msg").className = erro ? "erro" : ""; };
+const aviso = (t, erro) => {
+  const m = $("#msg");
+  m.textContent = t || "";
+  m.className = erro ? "erro" : t && /(\.\.\.|…)$/.test(t.trim()) ? "carregando" : "";
+};
 // Confirmação/pergunta desenhada na própria página: confirm()/prompt() nativos são bloqueados
 // ou cancelados sozinhos em alguns navegadores embutidos, e a ação sumia sem aviso.
 function perguntar(msg, comSenha, comTexto) {
@@ -1035,13 +1089,19 @@ function confirmarSalvo(btn) {
 }
 
 async function api(acao, ...args) {
-  let j;
+  let j, autoMsg = false;
+  const tm = acao !== "getResumoAtividades" ? setTimeout(() => {
+    if (!$("#msg").textContent) { autoMsg = true; aviso("Carregando..."); }
+  }, 200) : null;
   try {
     const r = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ acao, token, args }) });
     j = await r.json();
   } catch (e) {
     aviso("Sem conexão com a internet. Tente de novo.", true);
     throw e;
+  } finally {
+    clearTimeout(tm);
+    if (autoMsg && $("#msg").textContent === "Carregando...") aviso("");
   }
   if (j.ok) {
     if (/^(salvar|importar|criar|trocar|excluir)/.test(acao) && ultimoBtn && /salvar|importar|enviar|trocar senha/i.test(ultimoBtn.textContent)) confirmarSalvo(ultimoBtn);
@@ -1074,6 +1134,7 @@ async function mostrarApp() {
   // ADMIN vê os 4 módulos; FROTAS só Logística; QUALIDADE só Qualidade; os demais, Apontamento e Concreto
   document.querySelectorAll(".modcard").forEach(b => b.hidden = !moduloPermitido(b.dataset.modulo));
   trocarModulo("inicio"); // ao abrir, sempre a tela inicial com os cartões dos módulos
+  if (admin()) atvCarregar(); // sem await: os cartões já estão na tela, o painel entra quando os dados chegam
   if (!cad && !frotas() && !qualidade()) { cad = await api("getCadastros"); preencher(); await carregar(); } // FROTAS e QUALIDADE não têm acesso aos cadastros do apontamento
 }
 function receber(s) {
@@ -3496,10 +3557,51 @@ $("#lrimg").onclick = () => {
   catch (x) { aviso("Ocorreu um erro ao exportar a imagem. Tente novamente.", true); }
 };
 
+// ---- painel "O que a equipe fez" (ADMIN, tela inicial) ----
+const fmtDH = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7) + " " + iso.slice(11, 16);
+const ATV_MODULO = { apontamento: "Apontamento", concreto: "Concreto", logistica: "Logística", qualidade: "Qualidade" };
+const atvVerTudoBtn = () => h("button", { type: "button", className: "lnk", onclick: atvVerTudo }, "Ver tudo");
+function atvDesenhar(r) {
+  const box = $("#atv"), pessoas = resumirAtividades(r.itens), s = selosAtiv(r.porModulo);
+  document.querySelectorAll(".modcard .selo").forEach(e => e.remove());
+  document.querySelectorAll(".modcard").forEach(c => { const n = s[ATV_MODULO[c.dataset.modulo]]; if (n) c.append(h("span", { className: "selo" }, n + (n === 1 ? " novidade" : " novidades"))); });
+  box.hidden = false; box.className = pessoas.length ? "atv" : "atv mini";
+  if (!pessoas.length) return box.replaceChildren(h("span", {}, "Nada novo desde " + fmtDH(r.desde)), atvVerTudoBtn());
+  const entendi = h("button", { type: "button", className: "ok" }, "Entendi");
+  entendi.onclick = async () => { entendi.disabled = true; try { atvDesenhar({ desde: (await api("marcarAtividadesVistas")).desde, itens: [], porModulo: {} }); } catch (e) { entendi.disabled = false; } };
+  box.replaceChildren(h("h3", {}, "O que a equipe fez"), h("p", { className: "sub" }, "Desde " + fmtDH(r.desde)),
+    ...pessoas.slice(0, 6).map(p => h("div", { className: "atvl" }, h("span", { className: "ic" }, perfilAtiv(p.perfil)[0]),
+      h("div", { className: "tx" }, h("b", {}, p.usuario), h("small", {}, perfilAtiv(p.perfil)[1]), ...p.modulos.map(m => h("div", {}, h("span", {}, m.modulo + ": "), m.texto))))),
+    h("div", { className: "atvrod" }, ...(pessoas.length > 6 ? [h("span", { className: "mais" }, "+" + (pessoas.length - 6) + " pessoas em Ver tudo")] : []), atvVerTudoBtn(), entendi));
+}
+async function atvCarregar() {
+  try { atvDesenhar(await api("getResumoAtividades")); }
+  catch (e) { $("#atv").hidden = true; if (token) aviso(""); } // falhou: some sem alarde
+}
+async function atvLista(povoar) {
+  let itens;
+  try { itens = await api("getAtividades", { de: $("#atvde").value, ate: $("#atvate").value, usuario: $("#atvpes").value, modulo: $("#atvmod").value }); } catch (e) { return; }
+  if (povoar) $("#atvpes").replaceChildren(h("option", { value: "" }, "Todas as pessoas"), ...[...new Set(itens.map(i => i.usuario))].sort().map(u => h("option", { value: u }, u)));
+  $("#atvlista").replaceChildren(...(itens.length ? agruparPorDia(itens).flatMap(g => [h("h4", {}, br(g.dia)),
+    ...g.itens.map(i => h("div", { className: "atvi" }, h("time", {}, i.data.slice(11, 16)), h("span", {}, perfilAtiv(i.perfil)[0]),
+      h("div", {}, h("b", {}, i.usuario), " ", h("em", {}, i.modulo), h("div", {}, i.resumo))))]) : [h("p", {}, "Nada no período.")]));
+}
+function atvVerTudo() {
+  $("#atvde").value = new Date(Date.now() - 30 * 864e5).toLocaleDateString("sv-SE"); $("#atvate").value = ""; $("#atvmod").value = "";
+  $("#atvpes").replaceChildren(h("option", { value: "" }, "Todas as pessoas")); $("#atvlista").replaceChildren();
+  $("#atvdlg").showModal(); atvLista(true);
+}
+["#atvpes", "#atvmod", "#atvde", "#atvate"].forEach(i => $(i).onchange = () => atvLista(false));
+$("#atvfechar").onclick = () => $("#atvdlg").close();
+
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-4";
+const VERSAO = "v1.031226-5";
 const NOVIDADES = [
+  ["v1.031226-5", "03/12/2026", [
+    "Tela inicial do ADMIN: painel \"O que a equipe fez\" com o resumo do que os outros usuários lançaram desde a última visita, e selos de novidades nos módulos.",
+    "Aviso \"Carregando...\" com barra animada e spinner visível no topo da tela.",
+  ]],
   ["v1.031226-4", "03/12/2026", [
     "Logística: barra de cadastro completo em cada veículo, com a lista do que falta, e o modo guiado \"Completar agora\".",
     "Apontamento Frota: botão 📷 para tirar a foto do veículo na hora.",
