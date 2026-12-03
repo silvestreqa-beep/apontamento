@@ -32,6 +32,12 @@
   button, input, select { font: inherit; min-height: 40px; border: 1px solid var(--borda); border-radius: 6px; padding: 4px 10px; background: #fff; }
   button { cursor: pointer; background: var(--cor); color: #fff; border-color: var(--cor); }
   button.sec { background: #fff; color: var(--cor); }
+  /* confirmação de "salvo": texto original fica invisível (mantém a largura) e o ::after mostra "✓ Salvo" */
+  button.salvo-ok { position: relative; color: transparent !important; background: #1f8a4c !important; border-color: #1f8a4c !important; animation: salvoPop 1.2s ease; }
+  button.salvo-ok::after { content: "✓ Salvo"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; }
+  @keyframes salvoPop { 0% { transform: scale(1); } 20% { transform: scale(1.12); } 40% { transform: scale(.97); } 60%, 100% { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { button.salvo-ok { animation: none; } }
+  #cbusca { flex: 1 1 160px; min-width: 0; max-width: 260px; }
   .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
   .rolagem { overflow: auto; max-height: 68vh; background: #fff; border: 1px solid var(--borda); }
   table { border-collapse: separate; border-spacing: 0; width: 100%; }
@@ -562,6 +568,7 @@
   <div class="barra">
     <select id="ctab"><option>Pessoas</option><option>Obras</option><option>Funções</option><option>Situações</option><option>Listas</option><option>Atividades</option></select>
     <button class="sec" id="cadd">+ Adicionar linha</button>
+    <input type="search" id="cbusca" placeholder="🔍 Pesquisar em todas as colunas" aria-label="Pesquisar nos cadastros" autocomplete="off">
     <button id="csalvar">Salvar</button>
   </div>
   <p class="dica" id="cdica"></p>
@@ -980,6 +987,17 @@ let eu = JSON.parse(localStorage.getItem("eu") || "null"); // {usuario, perfil}
 const admin = () => eu && eu.perfil === "ADMIN";
 const visitante = () => eu && eu.perfil === "VISITANTE";
 
+// Confirmação visual de "salvo": api() chama depois de um salvar/importar bem-sucedido, no último botão clicado.
+let ultimoBtn = null;
+document.addEventListener("click", e => { ultimoBtn = e.target.closest && e.target.closest("button"); }, true);
+function confirmarSalvo(btn) {
+  setTimeout(() => { // espera o handler fechar o diálogo / redesenhar a tela; se o botão sumiu, mostra um aviso no rodapé
+    if (!btn.isConnected || btn.closest("dialog:not([open])")) return flutuar("✓ Salvo", "", "", null, 1800);
+    clearTimeout(btn._salvo); btn.classList.remove("salvo-ok"); void btn.offsetWidth; btn.classList.add("salvo-ok");
+    btn._salvo = setTimeout(() => btn.classList.remove("salvo-ok"), 1200);
+  }, 250);
+}
+
 async function api(acao, ...args) {
   let j;
   try {
@@ -989,7 +1007,10 @@ async function api(acao, ...args) {
     aviso("Sem conexão com a internet. Tente de novo.", true);
     throw e;
   }
-  if (j.ok) return j.dados;
+  if (j.ok) {
+    if (/^(salvar|importar|criar|trocar|excluir)/.test(acao) && ultimoBtn && /salvar|importar|enviar|trocar senha/i.test(ultimoBtn.textContent)) confirmarSalvo(ultimoBtn);
+    return j.dados;
+  }
   if (j.erro === "SESSAO_EXPIRADA") {
     token = ""; // eu fica em memória só para detectar troca de usuário no próximo login
     localStorage.removeItem("token"); localStorage.removeItem("eu");
@@ -1326,13 +1347,13 @@ async function carregar() {
   aviso("Carregando...");
   const dia = await api("getDia", data);
   const porNome = Object.fromEntries(dia.map(l => [l.NOME, l]));
-  // desligado some só depois do dia do desligamento (nesse dia o apontamento DESLIGADO já a traz)
-  const ativos = cad.pessoas.filter(p => p.ATIVO !== "NÃO" || (p["DESLIGADO EM"] && data < p["DESLIGADO EM"]));
+  // quem não está ativo só aparece (e conta) nos dias em que tem apontamento lançado (regra do usuário, 03/12/2026)
+  const ativos = cad.pessoas.filter(p => p.ATIVO !== "NÃO");
   const nomes = new Set(ativos.map(p => p.NOME));
   linhas = ativos.map(p => porNome[p.NOME] || {
     EQUIPE: p.EQUIPE, NOME: p.NOME, "FUNÇÃO": p["FUNÇÃO"], "CLASSIFICAÇÃO": p["CLASSIFICAÇÃO"],
     EMPRESA: p.EMPRESA, TC: p.TC, "OBSERVAÇÃO": p["OBSERVAÇÃO PADRÃO"],
-  }).concat(dia.filter(l => !nomes.has(l.NOME))); // inativos que já têm apontamento no dia
+  }).concat(dia.filter(l => !nomes.has(l.NOME) && (l["MANHÃ"] || l.TARDE))); // inativos só com apontamento preenchido no dia
   linhas.forEach(r => r._orig = snap(r));
   dataCarregada = data;
   $("#grade").classList.toggle("fds", fimDeSemana(data));
@@ -1847,6 +1868,7 @@ async function abrirTabela() {
   const nome = $("#ctab").value;
   if (tab.sujo && !(await confirmar("Há alterações não salvas. Descartar?"))) { $("#ctab").value = tab.nome; return; }
   const t = await api("getTabela", nome);
+  if (nome !== tab.nome) $("#cbusca").value = ""; // a pesquisa não vale para outra tabela
   // reabrir a mesma tabela (ex.: depois de salvar) mantém os filtros
   tab = { nome, cab: t.cabecalho, linhas: t.linhas, sujo: false, filtros: nome === tab.nome ? tab.filtros : {}, ord: nome === tab.nome ? tab.ord : null };
   // repetições da chave que já vieram da planilha (ex.: duas "APIA") não podem travar o Salvar; só as novas
@@ -1900,17 +1922,20 @@ function opcoesFiltroCad(sel, c) {
   sel.replaceChildren(...acoesOrd(), h("option", { value: "" }, "Todos"), ...lista.map(v => h("option", { value: v }, v === VAZIO ? "(vazio)" : v)));
   sel.value = atual;
 }
+const semAcento = t => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 function filtrarTabela() {
   const ativos = Object.entries(tab.filtros).filter(([, v]) => v);
+  const q = semAcento($("#cbusca").value.trim());
   let n = 0;
   tab.linhas.forEach(l => {
-    const ok = l._novo || ativos.every(([c, v]) => (v === VAZIO ? "" : v) === valorCad(l, c)); // linha nova sempre visível
+    const ok = l._novo || ativos.every(([c, v]) => (v === VAZIO ? "" : v) === valorCad(l, c)) && (!q || tab.cab.some(c => semAcento(valorCad(l, c)).includes(q))); // linha nova sempre visível
     l._tr.hidden = !ok;
     if (ok) n++;
   });
   $("#ccont").textContent = n + " de " + tab.linhas.length + " linha(s)" + (ativos.length ? " · " + ativos.length + " filtro(s)" : "");
 }
-$("#climpar").onclick = () => { tab.filtros = {}; tab.ord = null; desenharTabela(); };
+$("#climpar").onclick = () => { tab.filtros = {}; tab.ord = null; $("#cbusca").value = ""; desenharTabela(); };
+$("#cbusca").oninput = filtrarTabela;
 function ordenarCad() {
   ordenar($("#ccorpo"), tab.linhas, valorCad, tab.ord);
   tab.cab.forEach((c, i) => $("#ccab").children[i].textContent = c + seta(tab.ord, c));
@@ -3318,8 +3343,13 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-2";
+const VERSAO = "v1.031226-3";
 const NOVIDADES = [
+  ["v1.031226-3", "03/12/2026", [
+    "Botões de salvar mostram uma confirmação animada (✓ Salvo).",
+    "Cadastros: campo de pesquisa (lupa) que procura em todas as colunas.",
+    "Funcionário marcado como não ativo só aparece e conta nos dias em que tem apontamento.",
+  ]],
   ["v1.031226-2", "03/12/2026", [
     "Qualidade: nova lista de equipamentos calibráveis (Andrade Gutierrez-Samarco) com laboratório, usuário responsável, frequência e próxima calibração automática; a lista antiga foi inativada.",
   ]],
