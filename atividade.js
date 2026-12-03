@@ -1,6 +1,6 @@
-// Painel "O que a equipe fez" (ADMIN): regras puras. Roda no navegador e no Node (teste/testar_atividade.js).
+// Painel "O que a equipe fez" (ADMIN e visitante): regras puras. Roda no navegador e no Node (teste/testar_atividade.js).
 // Cada item vem do servidor como {data "yyyy-MM-ddTHH:mm", usuario, perfil, modulo, acao, resumo}.
-const PERFIL_ATIV = { APONTADOR: ["👤", "Apontador"], FROTAS: ["🚛", "Frotas"], QUALIDADE: ["🛡️", "Qualidade"], ADMIN: ["⭐", "Admin"] };
+const PERFIL_ATIV = { APONTADOR: ["👤", "Apontador"], FROTAS: ["🚛", "Frotas"], QUALIDADE: ["🛡️", "Qualidade"], ENGENHARIA: ["📐", "Engenharia"], ADMIN: ["⭐", "Admin"] };
 const perfilAtiv = p => PERFIL_ATIV[p] || ["👤", p || ""];
 const plAtiv = (n, s, p) => n + " " + (n === 1 ? s : p);
 const juntarAtiv = l => (l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l[0] || "");
@@ -33,11 +33,11 @@ const chaveAtiv = a => (/^excluir/.test(a) ? "excluir" : /^importar/.test(a) ? "
 function resumirAtividades(itens) {
   const pessoas = new Map();
   [...itens].sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0)).forEach(i => {
-    const p = pessoas.get(i.usuario) || pessoas.set(i.usuario, { usuario: i.usuario, perfil: i.perfil, ultima: i.data, mods: new Map() }).get(i.usuario);
+    const p = pessoas.get(i.usuario) || pessoas.set(i.usuario, { usuario: i.usuario, semNome: !!i.semNome, perfil: i.perfil, ultima: i.data, mods: new Map() }).get(i.usuario);
     const m = p.mods.get(i.modulo) || p.mods.set(i.modulo, new Map()).get(i.modulo), k = chaveAtiv(i.acao);
     (m.get(k) || m.set(k, []).get(k)).push(i);
   });
-  return [...pessoas.values()].map(p => ({ usuario: p.usuario, perfil: p.perfil, ultima: p.ultima,
+  return [...pessoas.values()].map(p => ({ usuario: p.usuario, semNome: p.semNome, perfil: p.perfil, ultima: p.ultima,
     modulos: [...p.mods].map(([modulo, acoes]) => ({ modulo, texto: [...acoes].map(([k, its]) => (FRASE_ATIV[k] || (x => plAtiv(x.length, "ação", "ações")))(its)).join(" · ") })) }));
 }
 

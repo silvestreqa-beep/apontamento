@@ -216,6 +216,13 @@
   #rdaframe { display: block; border: 0; transform-origin: 0 0; }
   .modcard.lg .modicone { background: linear-gradient(145deg, #f97316, #f59e0b); }
   .modcard.ql .modicone { background: linear-gradient(145deg, #14b8a6, #0f766e); }
+  /* Comercial (rosa) e Engenharia (vermelho): ícones provisórios em SVG inline (.modicone-prov); trocar por <img> (como nos outros cartões) quando os ícones definitivos chegarem */
+  .modicone-prov svg { width: 72px; height: 72px; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .modcard.co .modicone-prov svg { stroke: #be185d; }
+  .modcard.en .modicone-prov svg { stroke: #b91c1c; }
+  .modcard.soon { cursor: default; opacity: .7; }
+  .modcard.soon:hover { transform: none; box-shadow: 0 1px 2px #0000000d, 0 8px 28px #0000001a; }
+  .modcard.soon .abrir { color: #be185d; }
   /* MÓDULO QUALIDADE */
   #qlpdlg, #qlidlg { width: min(900px, 96vw); max-width: 96vw; max-height: 92vh; overflow: auto; }
   #qlidlg { width: min(640px, 94vw); }
@@ -320,6 +327,7 @@
   .lgativlab { display: block; margin-top: 4px; }
   .lgcard select, .lgcard input { width: 100%; margin: 0; font: inherit; min-height: 40px; }
   .lgcampo { display: grid; gap: 6px; }
+  .rotcc { color: var(--cor); font-weight: 800; } /* "Centro de custo" em destaque no rótulo "Centro de custo / Obra" */
   .lgrot { font-size: 13px; font-weight: 700; color: #52606d; }
   .lgslot { display: flex; gap: 6px; }
   .lgslot select { flex: 1; min-width: 0; }
@@ -402,6 +410,9 @@
   .atv { width: 100%; max-width: 760px; box-sizing: border-box; margin: 0 0 28px; background: #fff; border-radius: 24px; padding: 22px 26px; color: #1d1d1f;
     box-shadow: 0 1px 2px #0000000d, 0 8px 28px #0000001a; }
   .atv[hidden] { display: none; }
+  .avnome { margin: 0; padding: 6px 14px; background: #fff8e1; color: #6e5a00; font-size: 14px; text-align: center; }
+  .avnome[hidden] { display: none; }
+  .avnome button.lnk { background: none; border: 0; min-height: 0; padding: 0; color: #0071e3; font-weight: 600; font-size: inherit; text-decoration: underline; }
   .atv.mini { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; width: auto; max-width: 100%; padding: 8px 18px; border-radius: 999px;
     font-size: 14px; color: #6e6e73; box-shadow: 0 1px 2px #0000000d, 0 4px 14px #0000000f; }
   .atv h3 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
@@ -537,7 +548,8 @@
       <button class="sec" id="binstalar" hidden>Instalar app</button>
       <span id="usr" hidden>
         <span id="quem"></span>
-        <button class="sec" id="bsenha">Trocar senha</button>
+        <button class="sec" id="busuarios" data-admin hidden title="Ver todos os usuários">Usuários</button>
+        <button class="sec" id="bsenha">Minha conta</button>
         <button class="sec" id="bsair">Sair</button>
       </span>
     </div>
@@ -563,6 +575,7 @@
     <button data-aba="qlrel" data-mod="qualidade">RELATÓRIO</button>
     <button data-aba="qlinst" data-mod="qualidade">INSTRUMENTOS</button>
     <button data-aba="qlexp" data-mod="qualidade">EXPORTAR</button>
+    <button data-aba="engenharia" data-mod="engenharia">OBRAS</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
   </nav>
 </header>
@@ -595,6 +608,7 @@
 </main>
 
 <div id="app" hidden>
+<p id="avnome" class="avnome" hidden>Coloque seu nome real em <button type="button" class="lnk" id="bavnome">Minha conta</button> para aparecer em "O que a equipe fez".</p>
 <section id="inicio" hidden>
   <p class="ola" id="ola"></p>
   <h2>Escolha o módulo</h2>
@@ -615,13 +629,26 @@
     <button type="button" class="modcard lg" data-modulo="logistica">
       <span class="modicone"><img src="modulo-logistica.png" alt=""></span>
       <h3>Logística</h3>
-      <p>Frota de veículos e equipamentos, apontamento diário por centro de custo, rateio mensal e exportação para a controladoria.</p>
+      <p>Frota de veículos e equipamentos, apontamento diário por obra, rateio mensal e exportação para a controladoria.</p>
       <span class="abrir">Abrir ›</span>
     </button>
     <button type="button" class="modcard ql" data-modulo="qualidade">
       <span class="modicone"><img src="modulo-qualidade.png" alt=""></span>
       <h3>Qualidade</h3>
       <p>Peças concretadas, rompimentos de corpos de prova, calibração de instrumentos e relatórios de inspeção.</p>
+      <span class="abrir">Abrir ›</span>
+    </button>
+    <!-- Comercial: só placeholder, ainda sem módulo (botão desabilitado) -->
+    <button type="button" class="modcard co soon" data-modulo="comercial" disabled aria-disabled="true">
+      <span class="modicone modicone-prov"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="15" width="36" height="25" rx="4"/><path d="M17 15v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4M6 26h36M21 26v4h6v-4"/></svg></span>
+      <h3>Comercial</h3>
+      <p>Propostas, clientes e contratos. Módulo previsto para uma próxima versão.</p>
+      <span class="abrir">Em breve</span>
+    </button>
+    <button type="button" class="modcard en" data-modulo="engenharia">
+      <span class="modicone modicone-prov"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 30a15 15 0 0 1 30 0M5 30h38v5H5zM24 11v10M17 14l2 7M31 14l-2 7"/></svg></span>
+      <h3>Engenharia</h3>
+      <p>Cadastro de obras: criar, editar, categorizar, excluir e finalizar. Obra finalizada deixa de aparecer nos apontamentos.</p>
       <span class="abrir">Abrir ›</span>
     </button>
   </div>
@@ -715,15 +742,15 @@
   <form class="barra" id="fnovo">
     <input id="unome" placeholder="Novo usuário" autocomplete="off" autocapitalize="none" required>
     <input id="usenha" type="password" placeholder="Senha inicial" autocomplete="new-password" required>
-    <select id="uperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option></select>
+    <select id="uperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option></select>
     <button>Criar usuário</button>
   </form>
   <div class="rolagem"><table>
-    <thead><tr><th>USUÁRIO</th><th>PERFIL</th><th>ATIVO</th><th></th></tr></thead><tbody id="ucorpo"></tbody>
+    <thead><tr><th>USUÁRIO</th><th>NOME</th><th>PERFIL</th><th>ATIVO</th><th></th></tr></thead><tbody id="ucorpo"></tbody>
   </table></div>
   <h3>Convidar</h3>
   <div class="barra">
-    <select id="ivperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option></select>
+    <select id="ivperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option></select>
     <button id="ivgerar">Gerar link de convite</button>
   </div>
   <div class="barra" id="ivcaixa" hidden>
@@ -787,6 +814,12 @@
   <div class="barra"><button type="button" class="sec" id="atvfechar">Fechar</button></div>
 </dialog>
 
+<dialog id="usrdlg" class="pergunta" aria-label="Usuários">
+  <b>Usuários</b>
+  <p class="dica" id="usrvis"></p>
+  <table><thead><tr><th>NOME</th><th>USUÁRIO</th><th>PERFIL</th><th>ATIVO</th></tr></thead><tbody id="usrcorpo"></tbody></table>
+  <div class="barra"><button type="button" class="sec" id="usrfechar">Fechar</button></div>
+</dialog>
 <dialog id="rdadlg" aria-label="Pré-visualização do RDA">
   <div class="rdabar"><b>RDA · pré-visualização</b><button type="button" id="rdaimp">Imprimir / PDF</button><button type="button" id="rdafechar">Fechar</button></div>
   <div id="rdaarea"><iframe id="rdaframe" sandbox="" title="RDA"></iframe></div>
@@ -966,9 +999,9 @@
     <input type="month" id="lgrmes" aria-label="Mês">
     <button class="sec" id="lgrexcel" data-escrita>Exportar Excel</button>
   </div>
-  <p class="dica">Cada dia com apontamento vale 1 dia e é dividido por igual entre os centros de custo daquele dia. O aluguel imputado e os custos do mês seguem essa proporção.</p>
+  <p class="dica">Escolha o centro de custo / obra, descreva o que fez e, se não foi para obra, use Fora de obra. Cada dia com apontamento vale 1 dia e é dividido por igual entre os centros de custo / obras daquele dia. Mais de um motorista/operador no mesmo dia não muda os dias do veículo. O aluguel imputado e os custos do mês seguem essa proporção.</p>
   <div class="lgraviso" id="lgraviso"></div>
-  <h3>Resumo por centro de custo</h3>
+  <h3>Resumo por centro de custo / obra</h3>
   <div class="rolagem"><table id="lgrobra"></table></div>
   <h3>Rateio por veículo</h3>
   <div class="rolagem"><table id="lgrveic"></table></div>
@@ -1012,7 +1045,7 @@
     <label>Até <input type="date" id="lgxate"></label>
     <button id="lgxexcel">Exportar Excel</button>
   </div>
-  <p class="dica">Exporta os apontamentos (uma linha por veículo e centro de custo), os dias por centro, os custos e os veículos escolhidos. O rateio em R$ continua na aba RATEIO (por mês).</p>
+  <p class="dica">Exporta os apontamentos (uma linha por veículo e centro de custo / obra), os dias por centro de custo / obra, os custos e os veículos escolhidos. O rateio em R$ continua na aba RATEIO (por mês).</p>
   <div class="barra">
     <input type="search" id="lgxbusca" placeholder="Buscar veículo" aria-label="Buscar veículo">
     <button class="sec" id="lgxtodos">Todos</button>
@@ -1116,6 +1149,32 @@
   <datalist id="qlieqs"></datalist><datalist id="qliobras"></datalist>
 </section>
 
+<section id="engenharia" hidden>
+  <div class="barra">
+    <select id="enfiltro" aria-label="Situação"><option value="ativas">Ativas</option><option value="fin">Finalizadas</option></select>
+    <input type="search" id="enbusca" placeholder="Buscar abreviação, nome, código, local" aria-label="Buscar">
+    <button id="ennovo">+ Obra</button>
+  </div>
+  <p class="dica" id="encont"></p>
+  <div class="lgfgrade" id="enlista"></div>
+  <dialog id="endlg" class="pergunta">
+    <form id="enform">
+      <b id="entitulo">Obra</b>
+      <div class="lgcampos">
+        <label>Abreviação * <input id="enab" maxlength="80" autocomplete="off" required></label>
+        <label>Nome <input id="ennome" maxlength="120" autocomplete="off"></label>
+        <label>Tipo * <select id="entipo"><option value="CLIENTE">CLIENTE</option><option value="INTERNA">INTERNA</option></select></label>
+        <label>Código (000-EMP-AAAA) <input id="encod" maxlength="20" autocomplete="off" placeholder="Ex.: 012-ARN-2026"></label>
+        <label class="cheio">Local <input id="enlocal" maxlength="120" autocomplete="off"></label>
+        <label class="cheio">Etapas (separe com ;) <input id="enetapas" maxlength="400" autocomplete="off" placeholder="Ex.: FUNDAÇÃO; ESTRUTURA"></label>
+        <label class="cheio">Observação <textarea id="enobs" rows="2" maxlength="400"></textarea></label>
+      </div>
+      <div class="lgerro" id="enerro" role="alert"></div>
+      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="encancelar">Cancelar</button></div>
+    </form>
+  </dialog>
+</section>
+
 <section id="qlexp" hidden>
   <div class="barra">
     <label>De <input type="date" id="qlxde"></label>
@@ -1128,6 +1187,11 @@
 </section>
 
 <section id="senha" hidden>
+  <form class="form" id="fnome">
+    <b>Minha conta</b>
+    <label>Seu nome (como aparece no painel) <input id="snome" maxlength="60" autocomplete="name" required></label>
+    <div class="barra"><button>Salvar nome</button></div>
+  </form>
   <form class="form" id="fsenha">
     <b>Trocar senha</b>
     <label>Senha atual <input id="sa" type="password" autocomplete="current-password" required></label>
@@ -1213,15 +1277,18 @@ const carga = criarCarga(() => {
 }, () => { try { $("#carga").hidePopover(); } catch (e) { /* idem */ } $("#carga").classList.remove("on"); });
 async function api(acao, ...args) {
   let j;
-  const segundoPlano = acao === "getResumoAtividades"; // painel da tela inicial: não trava a tela
+  const segundoPlano = acao === "getResumoAtividades" || acao === "eu"; // painel da tela inicial: não trava a tela
   if (!segundoPlano) carga.inicio();
+  // limite de tempo: se o servidor não responder, a tela sai do carregamento em vez de girar para sempre
+  const ctl = new AbortController(), limite = setTimeout(() => ctl.abort(), 40000);
   try {
-    const r = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ acao, token, args }) });
+    const r = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ acao, token, args }), signal: ctl.signal });
     j = await r.json();
   } catch (e) {
-    aviso("Sem conexão com a internet. Tente de novo.", true);
+    aviso(e.name === "AbortError" ? "O servidor demorou para responder. Tente de novo." : "Sem conexão com a internet. Tente de novo.", true);
     throw e;
   } finally {
+    clearTimeout(limite);
     if (!segundoPlano) carga.fim();
   }
   if (j.ok) {
@@ -1247,17 +1314,32 @@ async function mostrarApp() {
   $("#quem").textContent = visitante() ? "Visitante — somente leitura" : eu.usuario;
   $("#bsenha").hidden = visitante();
   document.querySelectorAll("[data-admin]").forEach(e => e.hidden = !admin());
+  if (admin()) contarUsuarios();
   document.querySelectorAll("[data-escrita]").forEach(e => e.hidden = visitante());
   // apontador: em Cadastros só Pessoas (o servidor também barra as outras)
   [...$("#ctab").options].forEach(o => o.hidden = o.disabled = !admin() && o.value !== "Pessoas");
   if (!admin() && $("#ctab").value !== "Pessoas") { $("#ctab").value = "Pessoas"; tab.nome = ""; }
   $("#ola").textContent = "Olá, " + (visitante() ? "visitante" : eu.usuario);
-  // ADMIN vê os 4 módulos; FROTAS só Logística; QUALIDADE só Qualidade; os demais, Apontamento e Concreto
+  // ADMIN vê todos os módulos; FROTAS só Logística; QUALIDADE só Qualidade; ENGENHARIA só Engenharia; os demais, Apontamento e Concreto
   document.querySelectorAll(".modcard").forEach(b => b.hidden = !moduloPermitido(b.dataset.modulo));
+  avisoNome();
   trocarModulo("inicio"); // ao abrir, sempre a tela inicial com os cartões dos módulos
-  if (admin()) atvCarregar(); // sem await: os cartões já estão na tela, o painel entra quando os dados chegam
-  if (!cad && !frotas() && !qualidade()) { cad = await api("getCadastros"); preencher(); await carregar(); } // FROTAS e QUALIDADE não têm acesso aos cadastros do apontamento
+  if (admin() || visitante()) atvCarregar(); // sem await: os cartões já estão na tela, o painel entra quando os dados chegam
+  if (!cad && !frotas() && !qualidade() && !engenharia()) { cad = await api("getCadastros"); preencher(); await carregar(); } // FROTAS e QUALIDADE não têm acesso aos cadastros do apontamento
 }
+// Quem ainda não tem NOME vê um aviso fixo e discreto (não bloqueia nada). O nome vem de "eu" (a sessão guardada no aparelho só tem usuário e perfil).
+async function avisoNome() {
+  const av = $("#avnome"); av.hidden = true;
+  if (visitante() || !token) return;
+  try { eu.nome = (await api("eu")).nome || ""; } catch (e) { return; }
+  $("#snome").value = eu.nome; av.hidden = !!eu.nome;
+}
+$("#bavnome").onclick = () => mostrar("senha");
+$("#fnome").onsubmit = async e => {
+  e.preventDefault();
+  eu.nome = (await api("salvarMeuNome", $("#snome").value)).nome; $("#snome").value = eu.nome; $("#avnome").hidden = true;
+  aviso("Nome salvo.");
+};
 function receber(s) {
   const outro = eu && eu.usuario !== s.usuario && (cad || lgDados || qlDados); // outra pessoa entrou na tela da anterior: recomeça limpo
   token = s.token; eu = { usuario: s.usuario, perfil: s.perfil };
@@ -1286,6 +1368,23 @@ $("#bsair").onclick = async () => {
   location.reload();
 };
 $("#bsenha").onclick = () => mostrar("senha");
+// Usuários (só ADMIN, somente leitura): busca a lista a cada abertura; visitante não é conta, só mostra se o link está ativo.
+// rótulo do perfil = texto da opção do select de novo usuário (fonte única)
+const perfilRot = p => ([...$("#uperfil").options].find(o => o.value === p) || {}).text || p;
+async function contarUsuarios() {
+  try { $("#busuarios").textContent = "Usuários (" + (await api("listarUsuarios")).filter(u => u.ativo).length + ")"; } catch (e) { /* api() já avisou */ }
+}
+$("#busuarios").onclick = async () => {
+  try {
+    const [l, v] = await Promise.all([api("listarUsuarios"), api("verLinkVisitante")]);
+    l.sort((a, b) => !a.nome - !b.nome || (a.nome || "").localeCompare(b.nome || "", "pt-BR") || a.usuario.localeCompare(b.usuario));
+    $("#usrcorpo").replaceChildren(...l.map(u => h("tr", {}, h("td", {}, u.nome ? u.nome : h("b", {}, "(sem nome)")), h("td", {}, u.usuario), h("td", {}, perfilRot(u.perfil)), h("td", {}, u.ativo ? "SIM" : "NÃO"))));
+    $("#usrvis").textContent = "Visitantes (link dos chefes): " + (v.token ? "ativo" : "desativado") + ". Visitantes não têm nome: acessam por link, e o link não identifica quem o usa.";
+    $("#busuarios").textContent = "Usuários (" + l.filter(u => u.ativo).length + ")";
+    $("#usrdlg").showModal();
+  } catch (e) { aviso("Não foi possível carregar os usuários.", true); }
+};
+$("#usrfechar").onclick = () => $("#usrdlg").close();
 $("#scancelar").onclick = () => { $("#fsenha").reset(); mostrar(abaDoModulo()); };
 $("#fsenha").onsubmit = async e => {
   e.preventDefault();
@@ -1346,6 +1445,7 @@ function mostrar(id) {
   if (id === "concreto") abrirConcreto();
   if (id.startsWith("lg")) lgAbrir(id);
   if (id.startsWith("ql")) qlAbrir(id);
+  if (id === "engenharia") enAbrir();
   if (id === "dashboard" && !dUlt) dashboard();
 }
 async function podeSairEquipes(destino) {
@@ -1363,12 +1463,13 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 // As alterações não salvas do apontamento ficam na memória ao trocar de módulo; só Equipes pede confirmação.
 let modAtual = "inicio";
 // cor de cada módulo = cor do seu ícone: [destaque escuro (texto branco >= 4,5:1), tom claro]
-const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"] };
-const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "concreto" ? "concreto" : "apontamento");
+const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"] };
+const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "concreto" ? "concreto" : "apontamento");
 // quem entra em qual módulo: FROTAS só Logística, QUALIDADE só Qualidade, ADMIN em todos, VISITANTE (chefes) só Apontamento Diário e Logística, somente leitura; o servidor também barra
-const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "concreto" ? !frotas() && !qualidade() && !visitante() : !frotas() && !qualidade());
+// ENGENHARIA só no módulo Engenharia; Comercial ainda é só um cartão "Em breve" (visível ao ADMIN)
+const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "comercial" ? admin() : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !visitante() : !frotas() && !qualidade() && !engenharia());
 function trocarModulo(m) {
-  if (!["inicio", "concreto", "logistica", "qualidade"].includes(m)) m = "apontamento";
+  if (!["inicio", "concreto", "logistica", "qualidade", "engenharia"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
   modAtual = m;
   const [cor, corClaro] = MODCOR[m];
@@ -1376,11 +1477,12 @@ function trocarModulo(m) {
   document.querySelector('meta[name="theme-color"]').content = cor;
   if (m === "logistica") { lgDados = null; lgXMeses = {}; lgXSel = null; } // entrar pelo cartão sempre busca a frota atualizada (e roda as migrações do servidor)
   if (m === "qualidade") { qlDados = null; qlPObra = qlTObra = ""; } // idem: sempre busca peças e instrumentos atualizados
+  if (m === "engenharia") enObras = null; // idem: a lista de obras vem sempre fresca do servidor
   const ini = m === "inicio";
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
   $("#binicio").hidden = ini; $("nav").hidden = ini;
-  $("#titulo").textContent = ini ? "" : m === "concreto" ? "· Concreto" : m === "logistica" ? "· Logística" : m === "qualidade" ? "· Qualidade" : "· Apontamento Diário";
+  $("#titulo").textContent = ini ? "" : m === "concreto" ? "· Concreto" : m === "logistica" ? "· Logística" : m === "qualidade" ? "· Qualidade" : m === "engenharia" ? "· Engenharia" : "· Apontamento Diário";
   if (ini) return mostrar("inicio");
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod || "apontamento";
@@ -2386,22 +2488,23 @@ $("#bxlsx").onclick = async () => {
 // ---- MÓDULO LOGÍSTICA (frota): regras de cálculo em frota.js; aqui só a tela ----
 const frotas = () => eu && eu.perfil === "FROTAS";
 const qualidade = () => eu && eu.perfil === "QUALIDADE"; // declarada junto de frotas(): moduloPermitido() a usa
+const engenharia = () => eu && eu.perfil === "ENGENHARIA"; // idem
 const brl = n => (Number(n) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const brMes = m => m.slice(5) + "/" + m.slice(0, 4);
 let lgDados = null;    // {veiculos, motoristas, motoristasPessoas, obras}
-let lgLinhas = {};     // apontamento do dia em edição: id do veículo -> {obras, motorista, obs}
+let lgLinhas = {};     // apontamento do dia em edição: id do veículo -> {obras, motoristas, obs}
 let lgSujo = false, lgDia = "", lgReq = 0;
 const lgAtivo = v => v.ATIVO !== "NÃO" && v.ATIVO !== "VENDIDO";
 const lgNome = v => [v["CÓDIGO"], v.PLACA].filter(Boolean).join(" · ");
 const lgOrdem = (a, b) => String(a["CÓDIGO"] || a.PLACA).localeCompare(String(b["CÓDIGO"] || b.PLACA), "pt-BR", { numeric: true });
 const lgVeic = id => lgDados.veiculos.find(v => v.ID === id);
 // campos por dia (início/fim, status, indisponibilidade) nunca vêm da sugestão do dia anterior
-const lgNovo = () => ({ obras: [], ativ: [], motorista: "", local: "", obs: "", inicio: "", fim: "", fimDia: false, status: "", dataFim: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "" });
-const lgTem = l => lgN(l) || !!(l.indisp && String(l.motivo || "").trim()); // vai para a planilha: tem centro ou indisponibilidade
+const lgNovo = () => ({ obras: [], ativ: [], motoristas: [], local: "", obs: "", inicio: "", fim: "", fimDia: false, status: "", dataFim: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "" });
+const lgTem = l => lgN(l) || !!(l.indisp && String(l.motivo || "").trim()); // vai para a planilha: tem obra ou indisponibilidade
 const lgLinha = r => {
   const det = lerDetalhesFrota(r.DETALHES);
   return { ...lgNovo(), obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), ativ: lerAtividadesFrota(r.ATIVIDADES, String(r.OBRAS || "").split(";").length).filter((_, i) => String(r.OBRAS || "").split(";")[i].trim()),
-    motorista: r.MOTORISTA || "", local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "", inicio: r.INICIO || "", fim: r.FIM || "", fimDia: r.FIM_DIA_SEGUINTE === "SIM", dataFim: r.DATA_FIM || "", status: r.STATUS || det.status || "",
+    motoristas: listaMotoristas(r.MOTORISTA), local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "", inicio: r.INICIO || "", fim: r.FIM || "", fimDia: r.FIM_DIA_SEGUINTE === "SIM", dataFim: r.DATA_FIM || "", status: r.STATUS || det.status || "",
     indisp: !!r.INDISP_MOTIVO, motivo: r.INDISP_MOTIVO || "", indPrev: r.INDISP_PREVISAO || det.previsao || "", indResp: r.INDISP_RESP || "", ocorrencia: det.ocorrencia || "", acao: det.acao || "" };
 };
 // o servidor já valida, mas a foto só vira <img> se for JPEG em data URL
@@ -2432,7 +2535,7 @@ let lgMeses = {}; // cache de getFrotaMes (mês -> apontamentos) usado na sugest
 let lgAbertas = { noPrazo: [], vencidas: [] }, lgEnc = {};
 const lgChaveAb = a => a.DATA + "|" + a["VEÍCULO"];
 const lgAbertasDe = id => [...lgAbertas.noPrazo, ...lgAbertas.vencidas].filter(a => a["VEÍCULO"] === id);
-const lgTextoAb = a => [lerAtividadesFrota(a.ATIVIDADES, String(a.OBRAS || "").split(";").length).filter(Boolean).join("; "), String(a.OBRAS || "").replace(/;\s*/g, ", "), a.MOTORISTA].filter(Boolean).join(" · ");
+const lgTextoAb = a => [lerAtividadesFrota(a.ATIVIDADES, String(a.OBRAS || "").split(";").length).filter(Boolean).join("; "), String(a.OBRAS || "").replace(/;\s*/g, ", "), listaMotoristas(a.MOTORISTA).join(", ")].filter(Boolean).join(" · ");
 const lgSomaDia = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const lgN = l => l.obras.filter(Boolean).length;
 async function lgApont() {
@@ -2452,7 +2555,7 @@ async function lgCarregarDia(d) {
   lgLinhas = {}; rows.forEach(r => { lgLinhas[r["VEÍCULO"]] = { ...lgLinha(r), st: "salvo" }; });
   lgAtivos(d).filter(v => !lgLinhas[v.ID]).forEach(v => {
     const s = sugestaoDoDia(v.ID, d, ant, lgDados.veiculos);
-    lgLinhas[v.ID] = s ? { ...lgNovo(), obras: s.obras, ativ: s.ativ, motorista: s.motorista, st: "sugerido", de: s.data } : { ...lgNovo(), st: "" };
+    lgLinhas[v.ID] = s ? { ...lgNovo(), obras: s.obras, ativ: s.ativ, motoristas: s.motoristas, st: "sugerido", de: s.data } : { ...lgNovo(), st: "" };
   });
   lgDia = d; lgSujo = false; lgDesenhar();
 }
@@ -2487,15 +2590,15 @@ function lgDesenhar() {
 function lgResumoDia() {
   const vs = lgAtivos(), x = vs.filter(v => lgLinhas[v.ID] && lgN(lgLinhas[v.ID])).length;
   const n = Object.entries(lgLinhas).filter(([id, l]) => lgTem(l) && lgVeic(id)).length; // o que será gravado
-  $("#lgresumo").textContent = x + " de " + vs.length + " veículos com centro de custo";
+  $("#lgresumo").textContent = x + " de " + vs.length + " veículos com obra";
   $("#lgprog").style.width = (vs.length ? Math.round(x / vs.length * 100) : 0) + "%";
   const ne = Object.values(lgEnc).filter(e => e.fim).length;
   $("#lgsalvar").textContent = "Salvar dia (" + n + ")" + (ne ? " + " + ne + (ne === 1 ? " término" : " términos") : "");
   $("#lgsujo").textContent = lgSujo ? "Alterações não salvas" : "";
 }
-function lgSelectMotorista(atual, categoria) {
+function lgSelectMotorista(atual, categoria, escolhidos = []) { // escolhidos: todos os motoristas do cartão; quem já está em outro select não se repete aqui
   const ativos = lgDados.motoristas.filter(m => m.ATIVO !== "NÃO"), mot = ativos.map(m => m.NOME), pes = lgDados.motoristasPessoas.filter(n => !mot.includes(n));
-  const grupo = (rotulo, l) => (l.length ? [h("optgroup", { label: rotulo }, ...l.map(n => h("option", { value: n }, n)))] : []);
+  const grupo = (rotulo, l) => (l = opcoesMotorista(l, escolhidos, atual)).length ? [h("optgroup", { label: rotulo }, ...l.map(n => h("option", { value: n }, n)))] : [];
   const fora = atual && !mot.includes(atual) && !pes.includes(atual) ? [h("option", { value: atual }, atual)] : []; // motorista inativado depois
   const rot = { PROFISSIONAL: "Profissionais", LEVE: "Veículos leves" }; // o tipo do veículo vem primeiro; o outro continua escolhível
   const tipos = ordenarMotoristas(ativos, tipoMotoristaPara(categoria)).flatMap(g => grupo(rot[g.tipo], g.motoristas.map(m => m.NOME)));
@@ -2510,17 +2613,18 @@ function lgSelectCusto(atual) {
     const ab = o["ABREVIAÇÃO"], nome = o.NOME && o.NOME.toUpperCase() !== ab.toUpperCase() ? SEP_ETAPA + o.NOME : "";
     return h("optgroup", { label: ab + nome }, opt(ab), ...(o.ETAPAS || []).map(e => opt(ab + SEP_ETAPA + e)));
   });
-  const s = h("select", { "aria-label": "Centro de custo" }, h("option", { value: "" }, "— escolha —"), ...grupos, h("optgroup", { label: "Situação do veículo" }, ...fixas.map(opt)));
+  const s = h("select", { "aria-label": "Centro de custo / Obra" }, h("option", { value: "" }, "— escolha o centro de custo / obra —"), ...grupos, h("optgroup", { label: "Situação do veículo" }, ...fixas.map(opt)));
   if (atual && ![...s.options].some(o => o.value === atual)) s.options[0].after(opt(atual)); // valor antigo ou de obra inativada
   s.value = atual; return s;
 }
 // atividade / serviço do local i: texto livre (uma por centro de custo, alinhada a l.obras)
 function lgAtividades(l, i, pintar) {
-  const t = h("input", { placeholder: "Ex.: transporte de lajes para Itabira", maxLength: 200, value: l.ativ[i] || "", "aria-label": "Atividade / serviço deste centro de custo",
+  const t = h("input", { placeholder: "Ex.: transporte de lajes para Itabira", maxLength: 200, value: l.ativ[i] || "", "aria-label": "O que fez nessa obra",
     oninput: () => { l.ativ[i] = t.value; l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); } });
-  return h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Atividade / serviço"), t);
+  return h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "O que fez nessa obra"), t, h("small", { className: "dica" }, "Descreva o serviço feito nesta obra."));
 }
-const lgEstado = l => (!lgTem(l) ? ["vazio", "sem centro de custo"] : l.st === "alterado" ? ["alt", "alterado"] : l.st === "sugerido" ? ["sug", "sugerido · igual a " + br(l.de).slice(0, 5)] : ["salvo", "salvo"]);
+const lgRotCentro = maiusc => h("span", {}, h("b", { className: "rotcc" }, maiusc ? "CENTRO DE CUSTO" : "Centro de custo"), maiusc ? " / OBRA" : " / Obra");
+const lgEstado = l => (!lgTem(l) ? ["vazio", "sem obra"] : l.st === "alterado" ? ["alt", "alterado"] : l.st === "sugerido" ? ["sug", "sugerido · igual a " + br(l.de).slice(0, 5)] : ["salvo", "salvo"]);
 // Visitante (chefes): cartão só de texto, sem campos nem botões.
 function lgCartaoLeitura(v) {
   v = lgVeic(v.ID) || v;
@@ -2530,9 +2634,9 @@ function lgCartaoLeitura(v) {
   const hora = l.fimDia && l.inicio && l.fim ? l.inicio + " → " + l.fim + " (+1)" : l.inicio || l.fim ? (l.inicio || "") + " – " + (l.fim || "") : "";
   return h("div", { className: "lgcard " + k },
     h("div", { className: "lgtop" }, lgSlotFoto(v), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""), h("span", { className: "lgtag " + k }, t))),
-    ...(centros.length ? centros.flatMap((c, i) => linha(i ? "Centro de custo " + (i + 1) : "Centro de custo", c)) : []),
+    ...(centros.length ? centros.flatMap((c, i) => linha(i ? "Centro de custo / Obra " + (i + 1) : "Centro de custo / Obra", c)) : []),
     ...lgAbertasDe(v.ID).flatMap(a => linha(a.dias > DIAS_ABERTA ? "Em aberto há " + a.dias + " dias" : "Em andamento desde " + br(a.DATA).slice(0, 5) + " às " + a.INICIO, lgTextoAb(a))),
-    ...linha("Motorista", l.motorista), ...linha("Local / destino", l.local), ...linha("Horário", hora), ...linha("Status", { C: "Concluída", A: "Em andamento", P: "Pendente" }[l.status]),
+    ...linha(rotuloMotoristas(l.motoristas), l.motoristas.join(", ")), ...linha("Fora de obra", l.local), ...linha("Horário", hora), ...linha("Status", { C: "Concluída", A: "Em andamento", P: "Pendente" }[l.status]),
     ...(l.indisp ? linha("Indisponível", [l.motivo, l.indPrev ? "previsão " + br(l.indPrev) : "", l.indResp ? "resp. " + l.indResp : ""].filter(Boolean).join(" · ") || "sim") : []),
     ...linha("Ocorrência", l.ocorrencia), ...linha("Ação / apoio", l.acao), ...linha("Observação", l.obs));
 }
@@ -2548,11 +2652,19 @@ function lgCartao(v) {
   const slots = l.obras.map((o, i) => {
     const s = lgSelectCusto(o); s.onchange = () => edit(() => { l.obras[i] = s.value; });
     const rem = () => { l.obras.splice(i, 1); l.ativ.splice(i, 1); }; // o centro leva suas atividades
-    return h("div", {}, h("div", { className: "lgslot" }, s, ...(l.obras.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este centro de custo", "aria-label": "Remover este centro de custo",
+    return h("div", {}, h("div", { className: "lgslot" }, s, ...(l.obras.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este centro de custo / obra", "aria-label": "Remover este centro de custo / obra",
       onclick: () => { if (l.obras[i]) edit(rem); else { rem(); redesenhar(); } } }, "✕")] : [])), ...(l.obras[i] ? [lgAtividades(l, i, pintar)] : []));
   });
-  const mot = lgSelectMotorista(l.motorista, v.CATEGORIA); mot.onchange = () => edit(() => { l.motorista = mot.value; });
-  const loc = h("input", { placeholder: "Local / destino (ex.: VIAJANDO)", maxLength: 80, value: l.local || "", "aria-label": "Local / destino", oninput: () => { l.local = loc.value; l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); } });
+  // motoristas/operadores do dia: um select cada (até MAX_MOTORISTAS); o mesmo nome não repete entre os selects
+  if (!l.motoristas.length) l.motoristas.push("");
+  const motSlots = l.motoristas.map((m, i) => {
+    const s = lgSelectMotorista(m, v.CATEGORIA, l.motoristas); s.onchange = () => edit(() => { l.motoristas[i] = s.value; });
+    const rem = () => { l.motoristas.splice(i, 1); };
+    return h("div", { className: "lgslot" }, s, ...(l.motoristas.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este motorista/operador", "aria-label": "Remover este motorista/operador",
+      onclick: () => { if (m) edit(rem); else { rem(); redesenhar(); } } }, "✕")] : []));
+  });
+  const mot = h("div", { className: "lgcampo" }, ...motSlots, ...(l.motoristas.length < MAX_MOTORISTAS ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.motoristas.push(""); redesenhar(); } }, "+ outro motorista/operador")] : []));
+  const loc = h("input", { placeholder: "Fora de obra (ex.: VIAJANDO)", maxLength: 80, value: l.local || "", "aria-label": "Fora de obra (opcional)", oninput: () => { l.local = loc.value; l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); } });
   loc.setAttribute("list", "lglocais"); // `list` é só leitura como propriedade
   const mudou = () => { l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); };
   const campo = (k, rot, props, grande, apos) => { const e = h("input", { value: l[k] || "", "aria-label": rot, ...props, oninput: () => { l[k] = e.value; if (apos) apos(); mudou(); } }); return h("label", { style: grande ? "flex: 1 1 100%" : "flex: 1 1 80px" }, rot, e); };
@@ -2589,10 +2701,10 @@ function lgCartao(v) {
   const c = h("div", {},
     h("div", { className: "lgtop" }, lgSlotFoto(v), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""),
       ...acopl.map(x => h("small", {}, "+ " + (x.CATEGORIA || "acoplado").toLowerCase() + " " + (x.PLACA || x["CÓDIGO"]))), tag, ...lgBotoesFoto(v))),
-    h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, "Centro de custo"), ...slots,
-      ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " centros")] : []),
-      ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); l.ativ.push(""); redesenhar(); } }, "+ dividir com outro centro de custo")] : [])),
-    ...abRows, mot, loc, ...(detRow ? [detRow] : []), ...(indRow ? [indRow] : []), ...(ocRow ? [ocRow] : []),
+    h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, lgRotCentro()), h("small", { className: "dica" }, "Em qual obra o veículo trabalhou hoje? Se não foi para obra, escolha a situação."), ...slots,
+      ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " obras")] : []),
+      ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); l.ativ.push(""); redesenhar(); } }, "+ dividir com outro centro de custo / obra")] : [])),
+    ...abRows, mot, h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Fora de obra (opcional)"), loc, h("small", { className: "dica" }, "Use só para onde o veículo foi fora das obras, ex.: VIAJANDO, OFICINA externa")), ...(detRow ? [detRow] : []), ...(indRow ? [indRow] : []), ...(ocRow ? [ocRow] : []),
     h("div", { className: "lgrodape" },
       indBtn,
       h("button", { type: "button", className: "sec lgmini", "aria-expanded": String(!!ocAberta), onclick: () => { l.ocAberta = !ocAberta; redesenhar(); } }, "Ocorrência" + (l.ocorrencia || l.acao ? " •" : "")),
@@ -2609,7 +2721,7 @@ $("#lgsalvar").onclick = async () => {
   const vendidoAntes = id => { const v = lgVeic(id); return v && v.ATIVO === "VENDIDO" && dataVenda(v) && lgDia > dataVenda(v); };
   const descartados = Object.keys(lgLinhas).filter(id => lgTem(lgLinhas[id]) && vendidoAntes(id)).map(id => lgNome(lgVeic(id)));
   const d = lgDia, linhas = Object.entries(lgLinhas).filter(([id, l]) => lgTem(l) && lgVeic(id) && !vendidoAntes(id))
-    .map(([id, l]) => ({ "VEÍCULO": id, OBRAS: l.obras.filter(Boolean), ATIVIDADES: l.obras.map((o, i) => (o ? l.ativ[i] || "" : null)).filter(x => x !== null), MOTORISTA: l.motorista, LOCAL: l.local || "", "OBSERVAÇÃO": l.obs,
+    .map(([id, l]) => ({ "VEÍCULO": id, OBRAS: l.obras.filter(Boolean), ATIVIDADES: l.obras.map((o, i) => (o ? l.ativ[i] || "" : null)).filter(x => x !== null), MOTORISTA: listaMotoristas(l.motoristas.join(";")).join("; "), LOCAL: l.local || "", "OBSERVAÇÃO": l.obs,
       INICIO: l.inicio || "", FIM: l.fim || "", FIM_DIA_SEGUINTE: l.fimDia && l.inicio && l.fim ? "SIM" : "", DATA_FIM: l.inicio && l.fim && l.dataFim > lgDia ? l.dataFim : "", STATUS: l.status || "", INDISP_MOTIVO: l.indisp ? String(l.motivo || "").trim() : "", INDISP_PREVISAO: l.indisp ? l.indPrev || "" : "", INDISP_RESP: l.indisp ? String(l.indResp || "").trim() : "",
       DETALHES: { horario: l.inicio && l.fim ? l.inicio + " - " + l.fim : l.inicio || l.fim || "", status: l.status || "", previsao: l.indisp ? l.indPrev || "" : "", ocorrencia: l.ocorrencia || "", acao: l.acao || "" } }));
   const ruim = linhas.find(x => x.INICIO && x.FIM && x.FIM < x.INICIO && !x.FIM_DIA_SEGUINTE || x.FIM_DIA_SEGUINTE && x.FIM >= x.INICIO && !x.DATA_FIM);
@@ -2999,14 +3111,14 @@ async function lgRateio() {
   const rat = arredondarRateio(rateioMes(lgDados.veiculos, m.apontamentos, m.custos, mes)), obras = resumoPorObra(rat);
   const tot = c => obras.reduce((s, o) => s + o[c], 0), totalGeral = tot("total");
   const td = (t, cls) => h("td", { className: cls || "" }, t), th = (t, cls) => h("th", { className: cls || "" }, t);
-  $("#lgrobra").replaceChildren(h("thead", {}, h("tr", {}, th("CENTRO DE CUSTO"), th("ALUGUEL IMPUTADO", "num"), th("CUSTOS", "num"), th("TOTAL", "num"), th("% DO TOTAL", "num"))),
+  $("#lgrobra").replaceChildren(h("thead", {}, h("tr", {}, th(lgRotCentro(true)), th("ALUGUEL IMPUTADO", "num"), th("CUSTOS", "num"), th("TOTAL", "num"), th("% DO TOTAL", "num"))),
     h("tbody", {}, ...(obras.length ? obras.map(o => h("tr", {}, td(o.obra), td(brl(o.aluguel), "num"), td(brl(o.custos), "num"), td(brl(o.total), "num"), td(pct(totalGeral ? o.total / totalGeral : 0), "num")))
       : [h("tr", {}, h("td", { colSpan: 5, className: "kvazio" }, "Nenhum aluguel ou custo neste mês."))])),
     h("tfoot", {}, h("tr", {}, td("TOTAL"), td(brl(tot("aluguel")), "num"), td(brl(tot("custos")), "num"), td(brl(totalGeral), "num"), td(obras.length ? "100,0%" : "", "num"))));
   const grupos = new Map();
   rat.forEach(l => { if (!grupos.has(l.veiculo)) grupos.set(l.veiculo, []); grupos.get(l.veiculo).push(l); });
   const ordem = [...grupos.keys()].map(lgVeic).filter(Boolean).sort(lgOrdem);
-  $("#lgrveic").replaceChildren(h("thead", {}, h("tr", {}, th("CENTRO DE CUSTO"), th("DIAS", "num"), th("%", "num"), th("ALUGUEL", "num"), th("CUSTOS", "num"), th("TOTAL", "num"))),
+  $("#lgrveic").replaceChildren(h("thead", {}, h("tr", {}, th(lgRotCentro(true)), th("DIAS", "num"), th("%", "num"), th("ALUGUEL", "num"), th("CUSTOS", "num"), th("TOTAL", "num"))),
     h("tbody", {}, ...ordem.flatMap(v => {
       const ls = grupos.get(v.ID), pai = v["VINCULADO A"] && lgVeic(v["VINCULADO A"]);
       return [h("tr", { className: "lgghead" }, h("td", { colSpan: 5 }, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : "") + (pai ? " (segue o cavalo " + lgNome(pai) + ")" : "")),
@@ -3014,18 +3126,18 @@ async function lgRateio() {
         ...ls.map(l => h("tr", {}, td(l.obra), td(l.dias.toFixed(1).replace(".", ","), "num"), td(pct(l.fracao), "num"), td(brl(l.aluguel), "num"), td(brl(l.custos), "num"), td(brl(l.total), "num")))];
     })));
 }
-// Visitante: só quantidades (dias por centro de custo), sem R$; o servidor já tirou aluguel e custos.
+// Visitante: só quantidades (dias por obra), sem R$; o servidor já tirou aluguel e custos.
 function lgRateioDias(m, mes) {
   $("#lgraviso").replaceChildren();
   const rat = rateioMes(lgDados.veiculos, m.apontamentos, [], mes, true), td = (t, cls) => h("td", { className: cls || "" }, t), th = (t, cls) => h("th", { className: cls || "" }, t), dd = n => n.toFixed(1).replace(".", ",");
   const porObra = {}; rat.forEach(l => { porObra[l.obra] = (porObra[l.obra] || 0) + l.dias; });
   const obras = Object.entries(porObra).sort((a, b) => a[0].localeCompare(b[0], "pt-BR")), tot = obras.reduce((s, o) => s + o[1], 0);
-  $("#lgrobra").replaceChildren(h("thead", {}, h("tr", {}, th("CENTRO DE CUSTO"), th("DIAS-VEÍCULO", "num"), th("% DO TOTAL", "num"))),
+  $("#lgrobra").replaceChildren(h("thead", {}, h("tr", {}, th(lgRotCentro(true)), th("DIAS-VEÍCULO", "num"), th("% DO TOTAL", "num"))),
     h("tbody", {}, ...(obras.length ? obras.map(([o, d]) => h("tr", {}, td(o), td(dd(d), "num"), td(pct(tot ? d / tot : 0), "num"))) : [h("tr", {}, h("td", { colSpan: 3, className: "kvazio" }, "Nenhum apontamento neste mês."))])),
     h("tfoot", {}, h("tr", {}, td("TOTAL"), td(dd(tot), "num"), td(obras.length ? "100,0%" : "", "num"))));
   const grupos = new Map(); rat.forEach(l => { if (!grupos.has(l.veiculo)) grupos.set(l.veiculo, []); grupos.get(l.veiculo).push(l); });
   const ordem = [...grupos.keys()].map(lgVeic).filter(Boolean).sort(lgOrdem);
-  $("#lgrveic").replaceChildren(h("thead", {}, h("tr", {}, th("CENTRO DE CUSTO"), th("DIAS", "num"), th("%", "num"))),
+  $("#lgrveic").replaceChildren(h("thead", {}, h("tr", {}, th(lgRotCentro(true)), th("DIAS", "num"), th("%", "num"))),
     h("tbody", {}, ...ordem.flatMap(v => [h("tr", { className: "lgghead" }, h("td", { colSpan: 3 }, lgNome(v) + (v["DESCRIÇÃO"] ? " — " + v["DESCRIÇÃO"] : ""))),
       ...grupos.get(v.ID).map(l => h("tr", {}, td(l.obra), td(dd(l.dias), "num"), td(pct(l.fracao), "num")))])));
 }
@@ -3931,7 +4043,7 @@ async function acaoUsuario(usuario, perfil, ativo, senha, ok) {
 async function listarUsuarios() {
   const l = await api("listarUsuarios");
   $("#ucorpo").replaceChildren(...l.map(u => {
-    const p = h("select", {}, ...["APONTADOR", "ADMIN", "FROTAS", "QUALIDADE"].map(x => h("option", { value: x }, x)));
+    const p = h("select", {}, ...["APONTADOR", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA"].map(x => h("option", { value: x }, x)));
     p.value = u.perfil;
     p.onchange = () => acaoUsuario(u.usuario, p.value, u.ativo, "", "Perfil de " + u.usuario + " alterado.");
     const alterna = h("button", { className: "sec", onclick: () => acaoUsuario(u.usuario, u.perfil, !u.ativo, "", u.usuario + (u.ativo ? " desativado." : " ativado.")) }, u.ativo ? "Desativar" : "Ativar");
@@ -3939,7 +4051,7 @@ async function listarUsuarios() {
       const s = await perguntar("Nova senha para " + u.usuario + " (6 a 100 caracteres):", true);
       if (s) acaoUsuario(u.usuario, u.perfil, u.ativo, s, "Senha de " + u.usuario + " redefinida.");
     } }, "Redefinir senha");
-    return h("tr", {}, h("td", {}, u.usuario), h("td", {}, p), h("td", {}, u.ativo ? "SIM" : "NÃO"), h("td", {}, alterna, " ", redefine));
+    return h("tr", {}, h("td", {}, u.usuario), h("td", {}, u.nome || "(sem nome)"), h("td", {}, p), h("td", {}, u.ativo ? "SIM" : "NÃO"), h("td", {}, alterna, " ", redefine));
   }));
 }
 $("#fnovo").onsubmit = async e => {
@@ -4121,21 +4233,79 @@ $("#lrimg").onclick = () => {
   catch (x) { aviso("Ocorreu um erro ao exportar a imagem. Tente novamente.", true); }
 };
 
+// ---- MÓDULO ENGENHARIA: cadastro de obras. As regras (código, exclusão só sem apontamento, finalizar) ficam no servidor; aqui só a tela ----
+let enObras = null, enOrig = ""; // linhas da aba Obras; abreviação da obra aberta no diálogo ("" = nova)
+async function enAbrir() {
+  if (!enObras) enObras = (await api("getObras")).linhas;
+  enDesenhar();
+}
+const enData = d => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? br(d) : String(d || ""));
+function enDesenhar() {
+  const fin = $("#enfiltro").value === "fin", q = $("#enbusca").value.trim().toUpperCase();
+  const lista = enObras.filter(o => String(o["ABREVIAÇÃO"]).trim() && (o.ATIVA === "NÃO") === fin)
+    .filter(o => !q || [o["ABREVIAÇÃO"], o.NOME, o["CÓDIGO"], o.LOCAL].some(x => String(x || "").toUpperCase().includes(q)))
+    .sort((a, b) => String(a["ABREVIAÇÃO"]).localeCompare(String(b["ABREVIAÇÃO"]), "pt-BR"));
+  $("#encont").textContent = lista.length + (fin ? " obra(s) finalizada(s)" : " obra(s) ativa(s)");
+  $("#enlista").replaceChildren(...lista.map(enCard));
+}
+function enCard(o) {
+  const ab = String(o["ABREVIAÇÃO"]).trim(), fin = o.ATIVA === "NÃO", et = etapasDe(o.ETAPAS);
+  return h("div", { className: "lgcard" },
+    h("b", {}, ab + (o.NOME && o.NOME !== ab ? " — " + o.NOME : "")),
+    h("small", {}, [o.TIPO, o["CÓDIGO"], o.LOCAL].filter(Boolean).join(" · ") || "sem tipo definido"),
+    ...(et.length ? [h("small", {}, "Etapas: " + et.join(", "))] : []),
+    ...(fin ? [h("small", {}, o.FINALIZADA_EM ? "Finalizada em " + enData(o.FINALIZADA_EM) : "Finalizada (sem data)")] : []),
+    h("div", { className: "barra" },
+      h("button", { type: "button", className: "sec", onclick: () => enEditar(o) }, "Editar"),
+      h("button", { type: "button", className: "sec", onclick: () => enFinalizar(ab, fin) }, fin ? "Reabrir" : "Finalizar"),
+      h("button", { type: "button", className: "sec", onclick: () => enExcluir(ab) }, "Excluir")));
+}
+async function enAcao(acao, ab, ok) {
+  try { enObras = (await api(acao, ab)).linhas; enDesenhar(); aviso(ok); } catch (x) { /* o erro do servidor já foi mostrado por api() */ }
+}
+async function enFinalizar(ab, fin) {
+  if (!(await confirmar(fin ? "Reabrir a obra " + ab + "? Ela volta às opções de apontamento." : "Finalizar a obra " + ab + "? Ela deixa de aparecer nas opções de apontamento (o histórico continua)."))) return;
+  enAcao(fin ? "reabrirObra" : "finalizarObra", ab, fin ? "Obra reaberta." : "Obra finalizada.");
+}
+async function enExcluir(ab) {
+  if (!(await confirmar("Excluir a obra " + ab + " de forma permanente? Esta ação não pode ser desfeita. Obra que já tem apontamentos não pode ser excluída (use Finalizar)."))) return;
+  enAcao("excluirObra", ab, "Obra excluída.");
+}
+function enEditar(o) {
+  o = o || {}; enOrig = String(o["ABREVIAÇÃO"] || "");
+  const set = (id, x) => { $(id).value = x == null ? "" : x; };
+  set("#enab", o["ABREVIAÇÃO"]); set("#ennome", o.NOME); set("#enlocal", o.LOCAL); set("#encod", o["CÓDIGO"]); set("#enetapas", o.ETAPAS); set("#enobs", o["OBSERVAÇÃO"]);
+  $("#entipo").value = o.TIPO || "CLIENTE"; $("#enab").readOnly = !!enOrig; // a abreviação é a chave dos apontamentos: não muda
+  $("#entitulo").textContent = enOrig ? "Editar " + enOrig : "Nova obra"; $("#enerro").textContent = "";
+  $("#endlg").showModal(); (enOrig ? $("#ennome") : $("#enab")).focus();
+}
+$("#ennovo").onclick = () => enEditar(null);
+$("#encancelar").onclick = () => $("#endlg").close();
+["#enfiltro", "#enbusca"].forEach(i => { $(i).oninput = () => enObras && enDesenhar(); });
+$("#enform").onsubmit = async e => {
+  e.preventDefault(); $("#enerro").textContent = "";
+  const v = id => $(id).value.trim();
+  try {
+    enObras = (await api("salvarObra", { "ABREVIAÇÃO": v("#enab"), NOME: v("#ennome"), LOCAL: v("#enlocal"), "OBSERVAÇÃO": v("#enobs"), ETAPAS: v("#enetapas"), "CÓDIGO": v("#encod"), TIPO: $("#entipo").value }, enOrig)).linhas;
+    $("#endlg").close(); enDesenhar(); aviso("Obra salva.");
+  } catch (x) { lgErro("#enerro", x); }
+};
+
 // ---- painel "O que a equipe fez" (ADMIN, tela inicial) ----
 const fmtDH = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7) + " " + iso.slice(11, 16);
-const ATV_MODULO = { apontamento: "Apontamento", concreto: "Concreto", logistica: "Logística", qualidade: "Qualidade" };
+const ATV_MODULO = { apontamento: "Apontamento", concreto: "Concreto", logistica: "Logística", qualidade: "Qualidade", engenharia: "Engenharia" };
 const atvVerTudoBtn = () => h("button", { type: "button", className: "lnk", onclick: atvVerTudo }, "Ver tudo");
 function atvDesenhar(r) {
   const box = $("#atv"), pessoas = resumirAtividades(r.itens), s = selosAtiv(r.porModulo);
   document.querySelectorAll(".modcard .selo").forEach(e => e.remove());
-  document.querySelectorAll(".modcard").forEach(c => { const n = s[ATV_MODULO[c.dataset.modulo]]; if (n) c.append(h("span", { className: "selo" }, n + (n === 1 ? " novidade" : " novidades"))); });
+  if (!visitante()) document.querySelectorAll(".modcard").forEach(c => { const n = s[ATV_MODULO[c.dataset.modulo]]; if (n) c.append(h("span", { className: "selo" }, n + (n === 1 ? " novidade" : " novidades"))); });
   box.hidden = false; box.className = pessoas.length ? "atv" : "atv mini";
   if (!pessoas.length) return box.replaceChildren(h("span", {}, "Nada novo desde " + fmtDH(r.desde)), atvVerTudoBtn());
-  const entendi = h("button", { type: "button", className: "ok" }, "Entendi");
-  entendi.onclick = async () => { entendi.disabled = true; try { atvDesenhar({ desde: (await api("marcarAtividadesVistas")).desde, itens: [], porModulo: {} }); } catch (e) { entendi.disabled = false; } };
+  const entendi = visitante() ? "" : h("button", { type: "button", className: "ok" }, "Entendi");
+  if (entendi) entendi.onclick = async () => { entendi.disabled = true; try { atvDesenhar({ desde: (await api("marcarAtividadesVistas")).desde, itens: [], porModulo: {} }); } catch (e) { entendi.disabled = false; } };
   box.replaceChildren(h("h3", {}, "O que a equipe fez"), h("p", { className: "sub" }, "Desde " + fmtDH(r.desde)),
     ...pessoas.slice(0, 6).map(p => h("div", { className: "atvl" }, h("span", { className: "ic" }, perfilAtiv(p.perfil)[0]),
-      h("div", { className: "tx" }, h("b", {}, p.usuario), h("small", {}, perfilAtiv(p.perfil)[1]), ...p.modulos.map(m => h("div", {}, h("span", {}, m.modulo + ": "), m.texto))))),
+      h("div", { className: "tx" }, h("b", {}, p.usuario), ...(p.semNome ? [h("small", {}, "(sem nome)")] : []), h("small", {}, perfilAtiv(p.perfil)[1]), ...p.modulos.map(m => h("div", {}, h("span", {}, m.modulo + ": "), m.texto))))),
     h("div", { className: "atvrod" }, ...(pessoas.length > 6 ? [h("span", { className: "mais" }, "+" + (pessoas.length - 6) + " pessoas em Ver tudo")] : []), atvVerTudoBtn(), entendi));
 }
 async function atvCarregar() {
@@ -4148,7 +4318,7 @@ async function atvLista(povoar) {
   if (povoar) $("#atvpes").replaceChildren(h("option", { value: "" }, "Todas as pessoas"), ...[...new Set(itens.map(i => i.usuario))].sort().map(u => h("option", { value: u }, u)));
   $("#atvlista").replaceChildren(...(itens.length ? agruparPorDia(itens).flatMap(g => [h("h4", {}, br(g.dia)),
     ...g.itens.map(i => h("div", { className: "atvi" }, h("time", {}, i.data.slice(11, 16)), h("span", {}, perfilAtiv(i.perfil)[0]),
-      h("div", {}, h("b", {}, i.usuario), " ", h("em", {}, i.modulo), h("div", {}, i.resumo))))]) : [h("p", {}, "Nada no período.")]));
+      h("div", {}, h("b", {}, i.usuario), i.semNome ? " (sem nome) " : " ", h("em", {}, i.modulo), h("div", {}, i.resumo))))]) : [h("p", {}, "Nada no período.")]));
 }
 function atvVerTudo() {
   $("#atvde").value = new Date(Date.now() - 30 * 864e5).toLocaleDateString("sv-SE"); $("#atvate").value = ""; $("#atvmod").value = "";
@@ -4160,8 +4330,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-15";
+const VERSAO = "v1.031226-16";
 const NOVIDADES = [
+  ["v1.031226-16", "03/12/2026", ["Logística: o campo agora se chama \"Centro de custo / Obra\"; campos do cartão do dia com nomes mais claros.", "Logística: no mesmo dia um equipamento pode ter até 5 motoristas/operadores (botão \"+ outro motorista/operador\" no cartão do Apontamento Frota).", "Novos módulos na tela inicial: Comercial (rosa, em breve) e Engenharia (vermelho): cadastro de obras (criar, editar, categorizar, excluir); finalizar a obra a tira das opções de apontamento. Perfil ENGENHARIA.", "Painel \"O que a equipe fez\": mostra o nome de cada pessoa (preencha em Minha conta) e fica visível aos visitantes, sem valores em R$.", "Admin: botão \"Usuários\" no topo mostra todos os usuários (nome, usuário, perfil) e se o link de visitante está ativo."]],
   ["v1.031226-15", "03/12/2026", ["RDA: cada ocorrência aceita até 3 fotos, compactadas automaticamente, que aparecem também na impressão."]],
   ["v1.031226-14", "03/12/2026", ["Logística: atividade que começa e não termina no dia fica em andamento e aparece no dia seguinte até receber o término (com alerta após 7 dias)."]],
   ["v1.031226-13", "03/12/2026", ["RDA: botão Visualizar mostra o relatório antes de imprimir.", "Cores de cada módulo seguem a cor do seu ícone (Apontamento e Concreto em azul, Logística em laranja, Qualidade em verde)."]],
