@@ -3318,7 +3318,10 @@ async function lgRDA() {
 }
 async function lgRdaCarregar(d) {
   const req = ++lgRdaReq;
-  const [rows, manual, ant] = await Promise.all([api("getFrotaDia", d), api("getRDA", d), lgAnteriores(d)]);
+  const ant = await lgAnteriores(d);
+  const mes = d.slice(0, 7);
+  const rows = lgMeses[mes] ? lgMeses[mes].filter(r => r.DATA === d) : await api("getFrotaDia", d);
+  const manual = await api("getRDA", d);
   if (req !== lgRdaReq) return;
   lgRdaD = montarRDA(d, { veiculos: lgDados.veiculos, linhasDia: rows, anteriores: ant, usuario: visitante() ? "" : (eu && eu.usuario) || "", manual });
   lgRdaD.fotosOcorrencias = manual.fotosOcorrencias || {}; // { idDaOcorrência: [{ id, foto }] }, gravadas na hora (não dependem do Salvar RDA)
@@ -4338,8 +4341,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-18";
+const VERSAO = "v1.031226-19";
 const NOVIDADES = [
+  ["v1.031226-19", "03/12/2026", ["Correção: abertura do RDA (aba inicial da Logística) sem chamadas paralelas que travavam o servidor."]],
   ["v1.031226-18", "03/12/2026", ["Correção: abertura da Logística muito mais rápida, sem chamadas duplicadas ao servidor."]],
   ["v1.031226-17", "03/12/2026", ["Correção: tela inicial abre sem travar no carregamento (os dados do Apontamento Diário só carregam ao abrir o módulo).", "RDA: seções 1 a 6 com separação visual mais clara."]],
   ["v1.031226-16", "03/12/2026", ["Logística: o campo agora se chama \"Centro de custo / Obra\"; campos do cartão do dia com nomes mais claros.", "Logística: no mesmo dia um equipamento pode ter até 5 motoristas/operadores (botão \"+ outro motorista/operador\" no cartão do Apontamento Frota).", "Novos módulos na tela inicial: Comercial (rosa, em breve) e Engenharia (vermelho): cadastro de obras (criar, editar, categorizar, excluir); finalizar a obra a tira das opções de apontamento. Perfil ENGENHARIA.", "Painel \"O que a equipe fez\": mostra o nome de cada pessoa (preencha em Minha conta) e fica visível aos visitantes, sem valores em R$.", "Admin: botão \"Usuários\" no topo mostra todos os usuários (nome, usuário, perfil) e se o link de visitante está ativo."]],
