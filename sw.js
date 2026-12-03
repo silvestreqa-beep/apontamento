@@ -1,4 +1,4 @@
-const CACHE = "apontamento-v58";
+const CACHE = "apontamento-v59";
 const ARQUIVOS = ["./", "index.html", "config.js", "xlsx.js", "obras.js", "concreto.js", "frota.js", "qualidade.js", "atividade.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.png", "modulo-apontamento.png", "modulo-concreto.png", "modulo-logistica.png", "modulo-qualidade.png"];
 
 addEventListener("install", e => {

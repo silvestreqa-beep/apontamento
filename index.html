@@ -525,7 +525,7 @@
   <nav hidden>
     <button class="on" data-aba="apontamento">APONTAMENTO</button>
     <button data-aba="resumo">RESUMO</button>
-    <button data-aba="dashboard" data-semvisitante>DASHBOARD</button>
+    <button data-aba="dashboard">DASHBOARD</button>
     <button data-aba="cadastros" data-escrita>CADASTROS</button>
     <button data-aba="equipes" data-escrita>EQUIPES</button>
     <button data-aba="historico" data-semvisitante>HISTÓRICO</button>
@@ -4029,8 +4029,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-9";
+const VERSAO = "v1.031226-10";
 const NOVIDADES = [
+  ["v1.031226-10", "03/12/2026", ["Visitante (chefes): o Dashboard do Apontamento volta a aparecer."]],
   ["v1.031226-9", "03/12/2026", [
     "Link de visitante (chefes): Logística em modo somente leitura, com o RDA como aba principal; sem valores em R$ por enquanto.",
     "RDA: seções 1 a 6 separadas visualmente, na tela e na impressão.",
