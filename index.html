@@ -1280,7 +1280,7 @@ async function api(acao, ...args) {
   const segundoPlano = acao === "getResumoAtividades" || acao === "eu" || (acao === "listarUsuarios" && modAtual === "inicio"); // tela inicial: não trava a tela
   if (!segundoPlano) carga.inicio();
   // limite de tempo: se o servidor não responder, a tela sai do carregamento em vez de girar para sempre
-  const ctl = new AbortController(), limite = setTimeout(() => ctl.abort(), 40000);
+  const ctl = new AbortController(), limite = setTimeout(() => ctl.abort(), 60000);
   try {
     const r = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ acao, token, args }), signal: ctl.signal });
     j = await r.json();
@@ -2545,13 +2545,19 @@ async function lgApont() {
   lgMeses = {};
   if (lgDia !== $("#lgdata").value) await lgCarregarDia($("#lgdata").value); else lgDesenhar();
 }
-async function lgAnteriores(d) { // apontamentos dos dias anteriores (meses em cache; mês que falhar fica de fora)
-  await Promise.all(mesesParaSugestao(d).filter(m => !lgMeses[m]).map(async m => { try { lgMeses[m] = (await api("getFrotaMes", m)).apontamentos; } catch (e) { /* sem sugestão deste mês */ } }));
-  return mesesParaSugestao(d).flatMap(m => lgMeses[m] || []);
+async function lgAnteriores(d) { // apontamentos dos dias anteriores (meses em cache, sequencial para não congestionar o servidor)
+  const ms = mesesParaSugestao(d);
+  for (const m of ms) {
+    if (lgMeses[m]) continue;
+    try { lgMeses[m] = (await api("getFrotaMes", m, true)).apontamentos; } catch (e) { /* sem sugestão deste mês */ }
+  }
+  return ms.flatMap(m => lgMeses[m] || []);
 }
 async function lgCarregarDia(d) {
   const req = ++lgReq;
-  const [rows, ant] = await Promise.all([api("getFrotaDia", d), lgAnteriores(d)]);
+  const ant = await lgAnteriores(d);
+  const mes = d.slice(0, 7);
+  const rows = lgMeses[mes] ? lgMeses[mes].filter(r => r.DATA === d) : await api("getFrotaDia", d);
   if (req !== lgReq) return; // o usuário já trocou de dia
   lgAbertas = atividadesAbertas(d, ant, lgDados.veiculos); lgEnc = {};
   lgLinhas = {}; rows.forEach(r => { lgLinhas[r["VEÍCULO"]] = { ...lgLinha(r), st: "salvo" }; });
@@ -4332,8 +4338,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-17";
+const VERSAO = "v1.031226-18";
 const NOVIDADES = [
+  ["v1.031226-18", "03/12/2026", ["Correção: abertura da Logística muito mais rápida, sem chamadas duplicadas ao servidor."]],
   ["v1.031226-17", "03/12/2026", ["Correção: tela inicial abre sem travar no carregamento (os dados do Apontamento Diário só carregam ao abrir o módulo).", "RDA: seções 1 a 6 com separação visual mais clara."]],
   ["v1.031226-16", "03/12/2026", ["Logística: o campo agora se chama \"Centro de custo / Obra\"; campos do cartão do dia com nomes mais claros.", "Logística: no mesmo dia um equipamento pode ter até 5 motoristas/operadores (botão \"+ outro motorista/operador\" no cartão do Apontamento Frota).", "Novos módulos na tela inicial: Comercial (rosa, em breve) e Engenharia (vermelho): cadastro de obras (criar, editar, categorizar, excluir); finalizar a obra a tira das opções de apontamento. Perfil ENGENHARIA.", "Painel \"O que a equipe fez\": mostra o nome de cada pessoa (preencha em Minha conta) e fica visível aos visitantes, sem valores em R$.", "Admin: botão \"Usuários\" no topo mostra todos os usuários (nome, usuário, perfil) e se o link de visitante está ativo."]],
   ["v1.031226-15", "03/12/2026", ["RDA: cada ocorrência aceita até 3 fotos, compactadas automaticamente, que aparecem também na impressão."]],
