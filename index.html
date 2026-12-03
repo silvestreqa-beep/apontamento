@@ -293,10 +293,7 @@
   .lgcard.salvo { border-left-color: #16a34a; }
   .lgcard.sug { border: 2px dashed #f59e0b; background: #fffbf2; }
   .lgcard.alt { border-left-color: #2563eb; }
-  .lgativ { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
-  .lgchip { display: inline-flex; align-items: center; gap: 2px; background: #e0ecf8; color: var(--cor); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 13px; font-weight: 600; }
-  .lgchip button { all: unset; cursor: pointer; padding: 6px 8px; min-width: 16px; text-align: center; font-size: 12px; line-height: 1; }
-  .lgcard .lgativ select.lgadd { width: auto; max-width: 100%; min-height: 32px; font-size: 13px; padding: 2px 6px; }
+  .lgativlab { display: block; margin-top: 4px; }
   .lgcard select, .lgcard input { width: 100%; margin: 0; font: inherit; min-height: 40px; }
   .lgcampo { display: grid; gap: 6px; }
   .lgrot { font-size: 13px; font-weight: 700; color: #52606d; }
@@ -2144,7 +2141,7 @@ const lgAtivo = v => v.ATIVO !== "NÃO" && v.ATIVO !== "VENDIDO";
 const lgNome = v => [v["CÓDIGO"], v.PLACA].filter(Boolean).join(" · ");
 const lgOrdem = (a, b) => String(a["CÓDIGO"] || a.PLACA).localeCompare(String(b["CÓDIGO"] || b.PLACA), "pt-BR", { numeric: true });
 const lgVeic = id => lgDados.veiculos.find(v => v.ID === id);
-const lgLinha = r => ({ obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), ativ: String(r.OBRAS || "").split(";").map((o, i) => (o.trim() ? gruposAtividades(r.ATIVIDADES)[i] || [] : null)).filter(x => x), motorista: r.MOTORISTA || "", local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "" });
+const lgLinha = r => ({ obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), ativ: lerAtividadesFrota(r.ATIVIDADES, String(r.OBRAS || "").split(";").length).filter((_, i) => String(r.OBRAS || "").split(";")[i].trim()), motorista: r.MOTORISTA || "", local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "" });
 // o servidor já valida, mas a foto só vira <img> se for JPEG em data URL
 const lgFoto = src => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src || "") ? h("img", { className: "lgfoto", src, alt: "" }) : h("div", { className: "lgfoto vazio" }, "sem foto"));
 // erro dentro do diálogo modal (o #msg da página fica atrás dele)
@@ -2246,13 +2243,11 @@ function lgSelectCusto(atual) {
   if (atual && ![...s.options].some(o => o.value === atual)) s.options[0].after(opt(atual)); // valor antigo ou de obra inativada
   s.value = atual; return s;
 }
-// chips das atividades do local i + "+ atividade" (select nativo, só com as ainda não escolhidas; some no 10º)
-function lgAtividades(l, i, edit) {
-  const sel = l.ativ[i] || [], livres = (lgDados.atividades || []).filter(a => !sel.some(x => x.toLowerCase() === a.toLowerCase()));
-  const add = h("select", { className: "lgadd", "aria-label": "Adicionar atividade a este centro de custo" }, h("option", { value: "" }, "+ atividade"), ...livres.map(a => h("option", { value: a }, a)));
-  add.onchange = () => { if (add.value) edit(() => { (l.ativ[i] ||= []).push(add.value); }); };
-  return h("div", { className: "lgativ" }, ...sel.map(a => h("span", { className: "lgchip" }, a, h("button", { type: "button", title: "Remover atividade", "aria-label": "Remover atividade " + a,
-    onclick: () => edit(() => { l.ativ[i] = sel.filter(x => x !== a); }) }, "✕"))), ...(sel.length < 10 && livres.length ? [add] : []));
+// atividade / serviço do local i: texto livre (uma por centro de custo, alinhada a l.obras)
+function lgAtividades(l, i, pintar) {
+  const t = h("input", { placeholder: "Ex.: transporte de lajes para Itabira", maxLength: 200, value: l.ativ[i] || "", "aria-label": "Atividade / serviço deste centro de custo",
+    oninput: () => { l.ativ[i] = t.value; l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); } });
+  return h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Atividade / serviço"), t);
 }
 const lgEstado = l => (!lgN(l) ? ["vazio", "sem centro de custo"] : l.st === "alterado" ? ["alt", "alterado"] : l.st === "sugerido" ? ["sug", "sugerido · igual a " + br(l.de).slice(0, 5)] : ["salvo", "salvo"]);
 function lgCartao(v) {
@@ -2267,7 +2262,7 @@ function lgCartao(v) {
     const s = lgSelectCusto(o); s.onchange = () => edit(() => { l.obras[i] = s.value; });
     const rem = () => { l.obras.splice(i, 1); l.ativ.splice(i, 1); }; // o centro leva suas atividades
     return h("div", {}, h("div", { className: "lgslot" }, s, ...(l.obras.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este centro de custo", "aria-label": "Remover este centro de custo",
-      onclick: () => { if (l.obras[i]) edit(rem); else { rem(); redesenhar(); } } }, "✕")] : [])), ...(l.obras[i] ? [lgAtividades(l, i, edit)] : []));
+      onclick: () => { if (l.obras[i]) edit(rem); else { rem(); redesenhar(); } } }, "✕")] : [])), ...(l.obras[i] ? [lgAtividades(l, i, pintar)] : []));
   });
   const mot = lgSelectMotorista(l.motorista); mot.onchange = () => edit(() => { l.motorista = mot.value; });
   const loc = h("input", { placeholder: "Local / destino (ex.: VIAJANDO)", maxLength: 80, value: l.local || "", "aria-label": "Local / destino", oninput: () => { l.local = loc.value; l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); } });
@@ -2279,7 +2274,7 @@ function lgCartao(v) {
       ...acopl.map(x => h("small", {}, "+ " + (x.CATEGORIA || "acoplado").toLowerCase() + " " + (x.PLACA || x["CÓDIGO"]))), tag)),
     h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, "Centro de custo"), ...slots,
       ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " centros")] : []),
-      ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); l.ativ.push([]); redesenhar(); } }, "+ dividir com outro centro de custo")] : [])),
+      ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); l.ativ.push(""); redesenhar(); } }, "+ dividir com outro centro de custo")] : [])),
     mot, loc,
     h("div", { className: "lgrodape" },
       h("button", { type: "button", className: "sec lgmini", "aria-expanded": String(!!obsAberta), onclick: () => { l.obsAberta = !obsAberta; redesenhar(); } }, "Observação" + (l.obs ? " •" : "")),
@@ -2294,7 +2289,7 @@ $("#lgsalvar").onclick = async () => {
   const vendidoAntes = id => { const v = lgVeic(id); return v && v.ATIVO === "VENDIDO" && dataVenda(v) && lgDia > dataVenda(v); };
   const descartados = Object.keys(lgLinhas).filter(id => lgN(lgLinhas[id]) && vendidoAntes(id)).map(id => lgNome(lgVeic(id)));
   const d = lgDia, linhas = Object.entries(lgLinhas).filter(([id, l]) => lgN(l) && lgVeic(id) && !vendidoAntes(id))
-    .map(([id, l]) => ({ "VEÍCULO": id, OBRAS: l.obras.filter(Boolean), ATIVIDADES: l.obras.map((o, i) => (o ? l.ativ[i] || [] : null)).filter(x => x), MOTORISTA: l.motorista, LOCAL: l.local || "", "OBSERVAÇÃO": l.obs }));
+    .map(([id, l]) => ({ "VEÍCULO": id, OBRAS: l.obras.filter(Boolean), ATIVIDADES: l.obras.map((o, i) => (o ? l.ativ[i] || "" : null)).filter(x => x !== null), MOTORISTA: l.motorista, LOCAL: l.local || "", "OBSERVAÇÃO": l.obs }));
   aviso("Salvando..."); $("#lgsalvar").disabled = true;
   try {
     const n = await api("salvarFrotaDia", d, linhas);
@@ -3198,7 +3193,7 @@ function desenharResumoFrota(g, { res, dia, imgs }) {
   };
   const temFoto = LR_GRUPOS.some(([k]) => res.grupos[k].some(i => imgs[i.id]));
   const tx = P + 28 + (temFoto ? 72 : 0), mx = tx + 340, px = P + IW - 18 - 210, mw = px - 16 - mx;
-  const dados = i => i.centros.map(c => c.centro + (c.atividades.length ? " · " + c.atividades.join(", ") : "")).join("   •   ");
+  const dados = i => i.centros.map(c => c.centro + (c.atividade ? " · " + c.atividade : "")).join("   •   ");
   const medir = i => { const cl = i.centros.length ? quebrar(dados(i), mw, "22px", 2) : [], obs = i.obs ? 34 : 0; return { cl, h: 22 + Math.max(88 + (i.carreta ? 22 : 0), 40 + 34 + cl.length * 28) + obs }; };
   let y = P;
 
@@ -3300,8 +3295,11 @@ $("#lrimg").onclick = () => {
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.021226-23";
+const VERSAO = "v1.031226";
 const NOVIDADES = [
+  ["v1.031226", "03/12/2026", [
+    "Logística: a atividade de cada local do veículo agora é texto livre (não usa mais a lista de atividades do Apontamento Diário).",
+  ]],
   ["v1.021226-22", "02/12/2026", [
     "Correção: os ícones novos dos módulos (sem fundo) agora aparecem para todos.",
   ]],

@@ -139,12 +139,23 @@ function partesCentro(valor) {
   const m = /^(\d{3}-[A-Z]{2,6}-\d{4})\s*-\s*(.+)$/.exec(ob);
   return { codigo: m ? m[1] : "", obra: m ? m[2].trim() : ob, etapa: et };
 }
-// "A, B; C" (ATIVIDADES do servidor: um grupo por centro, na ordem de OBRAS) -> [["A","B"],["C"]]. Posição = posição em OBRAS.
-const gruposAtividades = txt => String(txt || "").split(";").map(g => g.split(",").map(x => x.trim()).filter(Boolean));
-// Linha de apontamento -> "LOCAL: A, B | LOCAL2: C" (locais sem atividade ficam de fora; centro com o texto completo)
+// ATIVIDADES do servidor = texto livre de cada local, na ordem de OBRAS. Novo: JSON ["texto", ""]; antigo: "a, b; c" (cada grupo vira "a, b").
+// n (opcional) fixa o tamanho do resultado. Posição = posição em OBRAS.
+function lerAtividadesFrota(txt, n) {
+  const s = String(txt || "").trim();
+  let a = null;
+  if (s.startsWith("[")) { try { a = JSON.parse(s); } catch (e) { /* cai no formato antigo */ } }
+  if (!Array.isArray(a)) a = s.split(";").map(g => g.split(",").map(x => x.trim()).filter(Boolean).join(", "));
+  a = a.map(x => String(x == null ? "" : x).trim());
+  if (n != null) { a.length = Math.min(a.length, n); while (a.length < n) a.push(""); }
+  return a;
+}
+// ["texto", ""] -> string para a coluna ATIVIDADES ("" se tudo vazio)
+const gravarAtividadesFrota = arr => (arr.some(x => String(x || "").trim()) ? JSON.stringify(arr.map(x => String(x || "").trim())) : "");
+// Linha de apontamento -> "LOCAL: texto | LOCAL2: texto2" (locais sem atividade ficam de fora; centro com o texto completo)
 function textoAtividades(a) {
-  const g = gruposAtividades(a.ATIVIDADES);
-  return String(a.OBRAS || "").split(";").map((o, i) => (g[i] && g[i].length ? o.trim() + ": " + g[i].join(", ") : "")).filter(Boolean).join(" | ");
+  const g = lerAtividadesFrota(a.ATIVIDADES);
+  return String(a.OBRAS || "").split(";").map((o, i) => (g[i] ? o.trim() + ": " + g[i] : "")).filter(Boolean).join(" | ");
 }
 // Abas do Excel para a controladoria (entrada de gerarXlsx)
 function abasRateio(veiculos, apontamentos, custos, mes) {
@@ -188,7 +199,7 @@ function fichaTecnica(veiculos) {
 }
 
 // Sugestão do dia: centros de custo e motorista do dia anterior mais recente (até DIAS_SUGESTAO dias antes) em que o veículo
-// (ou o cavalo, se estiver engatado: `veiculos` opcional) foi apontado; `ativ` = atividades de cada centro (alinhadas a `obras`). `apontamentos` = linhas do servidor ({DATA, VEÍCULO, OBRAS "a; b", MOTORISTA}), em qualquer ordem.
+// (ou o cavalo, se estiver engatado: `veiculos` opcional) foi apontado; `ativ` = texto da atividade de cada centro (alinhadas a `obras`). `apontamentos` = linhas do servidor ({DATA, VEÍCULO, OBRAS "a; b", MOTORISTA}), em qualquer ordem.
 const DIAS_SUGESTAO = 45;
 const _dia = d => Date.parse(d + "T00:00:00Z") / 864e5;
 function sugestaoDoDia(veiculoId, dataISO, apontamentos, veiculos) {
@@ -197,9 +208,9 @@ function sugestaoDoDia(veiculoId, dataISO, apontamentos, veiculos) {
   const id = v && v["VINCULADO A"] ? v["VINCULADO A"] : veiculoId;
   let melhor = null;
   for (const a of apontamentos) {
-    const raw = String(a.OBRAS || "").split(";").map(s => s.trim()), g = gruposAtividades(a.ATIVIDADES), obras = raw.filter(Boolean);
+    const raw = String(a.OBRAS || "").split(";").map(s => s.trim()), g = lerAtividadesFrota(a.ATIVIDADES, raw.length), obras = raw.filter(Boolean);
     if (a["VEÍCULO"] !== id || !obras.length || !(a.DATA < dataISO) || _dia(dataISO) - _dia(a.DATA) > DIAS_SUGESTAO || (melhor && a.DATA <= melhor.data)) continue;
-    melhor = { obras, ativ: raw.map((o, i) => (o ? g[i] || [] : null)).filter(x => x), motorista: a.MOTORISTA || "", data: a.DATA };
+    melhor = { obras, ativ: raw.map((o, i) => (o ? g[i] : null)).filter(x => x !== null), motorista: a.MOTORISTA || "", data: a.DATA };
   }
   return melhor;
 }
@@ -218,8 +229,8 @@ function resumoFrotaDia(veiculos, linhasDoDia, dia) {
   const totais = { total: 0, [ST_OPER]: 0, [ST_PARADO]: 0, [ST_MANUT]: 0, [SEM_APONTAMENTO]: 0 };
   const linha = Object.fromEntries(linhasDoDia.map(l => [l["VEÍCULO"], l]));
   veiculos.filter(v => !v["VINCULADO A"] && v.ATIVO !== "NÃO" && (v.ATIVO !== "VENDIDO" || dataVenda(v) >= dia)).forEach(v => {
-    const l = linha[v.ID], raw = l ? String(l.OBRAS || "").split(";").map(s => s.trim()) : [], g = l ? gruposAtividades(l.ATIVIDADES) : [];
-    const centros = raw.map((c, i) => (c ? { centro: c, atividades: g[i] || [] } : null)).filter(Boolean), cs = centros.map(c => c.centro.toUpperCase()).join("|");
+    const l = linha[v.ID], raw = l ? String(l.OBRAS || "").split(";").map(s => s.trim()) : [], g = l ? lerAtividadesFrota(l.ATIVIDADES, raw.length) : [];
+    const centros = raw.map((c, i) => (c ? { centro: c, atividade: g[i] } : null)).filter(Boolean), cs = centros.map(c => c.centro.toUpperCase()).join("|");
     const status = !centros.length ? SEM_APONTAMENTO : cs.includes("MANUTENÇÃO") ? ST_MANUT : /PÁTIO|PARADO/.test(cs) ? ST_PARADO : ST_OPER;
     const carreta = veiculos.filter(x => x["VINCULADO A"] === v.ID && x.ATIVO !== "NÃO").map(x => x.PLACA || x["CÓDIGO"]).join(", ");
     grupos[grupoFrota(v.CATEGORIA)].push({ id: v.ID, foto: v.FOTO || "", nome: _nomeV(v), descricao: v["DESCRIÇÃO"] || "", carreta, motorista: l ? l.MOTORISTA || "" : "", centros, local: l ? l.LOCAL || "" : "", obs: l ? l["OBSERVAÇÃO"] || "" : "", status });
@@ -244,13 +255,13 @@ function abasExportacao(veiculos, apontamentos, custos, de, ate, idsSelecionados
   const ap = []; // uma linha por veículo x dia x centro
   vs.forEach(v => Object.entries(dias[String(doCavalo(v).ID)] || {}).forEach(([data, rows]) => {
     const cs = []; // centros do dia sem repetir, com as atividades de cada um (alinhadas a OBRAS em cada linha)
-    rows.forEach(a => { const g = gruposAtividades(a.ATIVIDADES); String(a.OBRAS || "").split(";").forEach((o, i) => {
+    rows.forEach(a => { const g = lerAtividadesFrota(a.ATIVIDADES); String(a.OBRAS || "").split(";").forEach((o, i) => {
       o = o.trim(); if (!o) return;
       const c = cs.find(x => x.centro === o) || (cs.push({ centro: o, ativ: [] }), cs[cs.length - 1]);
-      (g[i] || []).forEach(t => { if (!c.ativ.includes(t)) c.ativ.push(t); });
+      if (g[i] && !c.ativ.includes(g[i])) c.ativ.push(g[i]);
     }); });
     const mot = un(rows.map(a => a.MOTORISTA)), loc = un(rows.map(a => a.LOCAL)), obs = un(rows.map(a => a["OBSERVAÇÃO"]));
-    cs.forEach(c => ap.push({ data, v, ...partesCentro(c.centro), centro: c.centro, ativ: c.ativ.join(", "), fracao: 1 / cs.length, mot, loc, obs }));
+    cs.forEach(c => ap.push({ data, v, ...partesCentro(c.centro), centro: c.centro, ativ: c.ativ.join(" / "), fracao: 1 / cs.length, mot, loc, obs }));
   }));
   ap.sort((a, b) => a.data.localeCompare(b.data) || vs.indexOf(a.v) - vs.indexOf(b.v));
   const gr = v => _ROT_GRUPO[grupoFrota(v.CATEGORIA)];
@@ -274,4 +285,4 @@ function abasExportacao(veiculos, apontamentos, custos, de, ate, idsSelecionados
   ];
 }
 
-if (typeof module !== "undefined") module.exports = { abasExportacao, gruposAtividades, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, resumoFrotaDia, ST_OPER, ST_PARADO, ST_MANUT };
+if (typeof module !== "undefined") module.exports = { abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, DIAS_SUGESTAO, grupoFrota, resumoFrotaDia, ST_OPER, ST_PARADO, ST_MANUT };
