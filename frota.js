@@ -547,7 +547,8 @@ function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], us
 // Seções 1 a 6 em cartões com barra numerada; cabeçalho nunca sozinho no fim da página.
 const _RDA_CSS = `.sc{border:1px solid #333;margin:0 0 3mm;break-inside:avoid}.sc .sh{margin:0;padding:3px 6px;background:#1f3a5f;color:#fff;border:0;break-after:avoid}.sc .sb{padding:3px 4px}.sc .sb table{margin:0 0 3px}.sc .leg{margin:3px 0 1px}h2{break-after:avoid}`;
 // HTML A4 para imprimir (abrir em janela nova, como a RIFA da Qualidade). Todo texto passa por _rfE.
-function htmlRDA(d) {
+function htmlRDA(d, cor) { // cor: destaque opcional (#rrggbb) das barras do cabeçalho
+  const css = /^#[0-9a-f]{6}$/i.test(cor) ? `.sc .sh{background:${cor}}.top{border-color:${cor}}.top h1,h2{color:${cor}}h2{border-left-color:${cor}}` : "";
   d = d || {};
   const L = k => (Array.isArray(d[k]) ? d[k] : []), r = d.resumo || {}, f = d.fotos || {}, dataBr = _rfD(d.data);
   const chk = (on, rot) => `<span class="chk"><span class="box">${on ? "✓" : ""}</span> ${rot}</span>`;
@@ -561,7 +562,7 @@ function htmlRDA(d) {
   const oco = L("ocorrencias").map(o => [T(o.descricao), T(o.acao)]);
   const pen = L("pendencias").map(p => [T(p.atividade), T(p.responsavel), T(_rfD(p.prazo), 1), T(p.prioridade, 1)]);
   const cab = n => `<div class="top"><div><h1>RELATÓRIO DIÁRIO DE ATIVIDADES – FROTAS</h1><small>Formulário de registro operacional</small></div><small>${n} de 2</small></div>`;
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RDA Frotas ${_rfE(dataBr)}</title><style>${_RF_CSS}${_RDA_CSS}</style></head><body>
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RDA Frotas ${_rfE(dataBr)}</title><style>${_RF_CSS}${_RDA_CSS}${css}</style></head><body>
 <div class="bar"><button onclick="print()">Imprimir / Salvar PDF</button><span>A4 retrato · no diálogo de impressão escolha "Salvar como PDF"</span></div>
 <section class="pg">${cab(1)}
   <div class="meta"><div><b>Data:</b> ${_rfE(dataBr)}</div><div><b>Responsável pelo relatório:</b> ${_rfE(d.responsavel)}</div>

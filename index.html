@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-  :root { --cor: #2f5d8a; --borda: #d0d7de; --fundo: #f4f6f8; }
+  :root { --cor: #2f5d8a; --cor-claro: #e0ecf8; --borda: #d0d7de; --fundo: #f4f6f8; }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px system-ui, sans-serif; background: var(--fundo); color: #1f2933; }
   [hidden] { display: none !important; }
@@ -112,7 +112,7 @@
   /* RESUMO: cartões com cor por indicador, tabelas em painéis brancos, % de presença em selo verde/amarelo/vermelho */
   .rtopo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0 4px; }
   .rtopo h2 { margin: 0; font-size: 22px; letter-spacing: -0.01em; color: #1d1d1f; }
-  .chip { background: #e0ecf8; color: var(--cor); border-radius: 999px; padding: 4px 14px; font-weight: 600; font-size: 14px; }
+  .chip { background: var(--cor-claro); color: var(--cor); border-radius: 999px; padding: 4px 14px; font-weight: 600; font-size: 14px; }
   #rsaida .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 12px 0 16px; }
   #rsaida .card { border: 0; border-top: 4px solid var(--tom); border-radius: 14px; padding: 14px 18px 16px; --tom: var(--cor);
     box-shadow: 0 1px 2px #0000000d, 0 4px 14px #0000000f; }
@@ -128,7 +128,7 @@
   .rbloco h3::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: var(--cor); }
   #rsaida table { margin: 0; }
   #rsaida th { position: static; background: var(--cor); color: #fff; font-size: 12px; letter-spacing: .03em; text-align: center; padding: 8px 10px; border-bottom: 0; }
-  #rsaida thead tr + tr th { background: #e0ecf8; color: var(--cor); }
+  #rsaida thead tr + tr th { background: var(--cor-claro); color: var(--cor); }
   #rsaida thead tr:first-child th:first-child { border-top-left-radius: 8px; text-align: left; }
   #rsaida thead tr:first-child th:last-child { border-top-right-radius: 8px; }
   #rsaida td { padding: 7px 10px; font-variant-numeric: tabular-nums; }
@@ -206,6 +206,14 @@
   #kdlg textarea { border: 1px solid var(--borda); border-radius: 6px; padding: 6px 10px; resize: none; }
   /* MÓDULO LOGÍSTICA (frota) */
   .modcard[hidden] { display: none; } /* all: unset do cartão anularia o atributo hidden */
+  /* pré-visualização do RDA: a página A4 (iframe) é reduzida para caber na largura da tela */
+  #rdadlg { padding: 0; border: 0; width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; background: #d9dde2; }
+  #rdadlg[open] { display: flex; flex-direction: column; }
+  .rdabar { flex: none; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--cor); color: #fff; }
+  .rdabar b { flex: 1; }
+  .rdabar button { background: #fff; color: var(--cor); }
+  #rdaarea { flex: 1; min-height: 0; overflow: hidden; }
+  #rdaframe { display: block; border: 0; transform-origin: 0 0; }
   .modcard.lg .modicone { background: linear-gradient(145deg, #f97316, #f59e0b); }
   .modcard.ql .modicone { background: linear-gradient(145deg, #14b8a6, #0f766e); }
   /* MÓDULO QUALIDADE */
@@ -321,7 +329,7 @@
   .lgtag { justify-self: start; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; margin-top: 3px; }
   /* faixa de grupo (Pesados / Equipamentos / Leves) dentro das grades de cartões da Logística */
   .lggrupo { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin: 10px 0 2px;
-    padding: 8px 14px; border-radius: 10px; background: #123f73; color: #fff; font-weight: 700; font-size: 16px; }
+    padding: 8px 14px; border-radius: 10px; background: var(--cor); color: #fff; font-weight: 700; font-size: 16px; }
   .lggrupo:first-child { margin-top: 0; }
   .lggrupo small { font-weight: 600; opacity: .85; font-size: 13px; }
   .lgtag.salvo { background: #d9f2e1; color: #136c34; }
@@ -767,6 +775,10 @@
   <div class="barra"><button type="button" class="sec" id="atvfechar">Fechar</button></div>
 </dialog>
 
+<dialog id="rdadlg" aria-label="Pré-visualização do RDA">
+  <div class="rdabar"><b>RDA · pré-visualização</b><button type="button" id="rdaimp">Imprimir / PDF</button><button type="button" id="rdafechar">Fechar</button></div>
+  <div id="rdaarea"><iframe id="rdaframe" sandbox="" title="RDA"></iframe></div>
+</dialog>
 <dialog id="lgsdlg" class="pergunta">
   <form id="lgsform">
     <b id="lgstit">Solicitação de compra / serviço</b>
@@ -971,6 +983,7 @@
   </div>
   <div class="barra">
     <button type="button" id="lgrda_salvar" data-escrita>Salvar RDA</button>
+    <button type="button" class="sec" id="lgrda_prev">Visualizar</button>
     <button type="button" class="sec" id="lgrda_imp">Imprimir / PDF</button>
     <button type="button" class="sec" id="lgrda_copia" data-escrita title="Copia empresa, responsável e as seções 3 a 5 do dia anterior">Copiar dia anterior</button>
   </div>
@@ -1334,6 +1347,8 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 // ---- módulos: tela inicial (cartões) -> Apontamento Diário ou Concreto; "‹ Início" volta ----
 // As alterações não salvas do apontamento ficam na memória ao trocar de módulo; só Equipes pede confirmação.
 let modAtual = "inicio";
+// cor de cada módulo = cor do seu ícone: [destaque escuro (texto branco >= 4,5:1), tom claro]
+const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"] };
 const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "concreto" ? "concreto" : "apontamento");
 // quem entra em qual módulo: FROTAS só Logística, QUALIDADE só Qualidade, ADMIN em todos, VISITANTE (chefes) só Apontamento Diário e Logística, somente leitura; o servidor também barra
 const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "concreto" ? !frotas() && !qualidade() && !visitante() : !frotas() && !qualidade());
@@ -1341,6 +1356,9 @@ function trocarModulo(m) {
   if (!["inicio", "concreto", "logistica", "qualidade"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
   modAtual = m;
+  const [cor, corClaro] = MODCOR[m];
+  document.documentElement.style.setProperty("--cor", cor); document.documentElement.style.setProperty("--cor-claro", corClaro);
+  document.querySelector('meta[name="theme-color"]').content = cor;
   if (m === "logistica") { lgDados = null; lgXMeses = {}; lgXSel = null; } // entrar pelo cartão sempre busca a frota atualizada (e roda as migrações do servidor)
   if (m === "qualidade") { qlDados = null; qlPObra = qlTObra = ""; } // idem: sempre busca peças e instrumentos atualizados
   const ini = m === "inicio";
@@ -3227,11 +3245,23 @@ $("#lgrda_copia").onclick = async () => {
     lgRdaSujo = true; lgRdaDesenhar(); aviso("Copiado do dia anterior: empresa, responsável e seções 3 a 5. Revise e salve.");
   } catch (e) { /* api() já avisou */ }
 };
+$("#lgrda_prev").onclick = () => {
+  if (!lgRdaD) return;
+  $("#rdaframe").srcdoc = htmlRDA(lgRdaD, MODCOR.logistica[0]).replace("</style>", ".bar{display:none}</style>"); // iframe sem scripts: o botão da barra não funcionaria
+  $("#rdadlg").showModal(); rdaAjustar();
+};
+function rdaAjustar() { // página A4 tem ~794px: em tela estreita reduz o iframe inteiro, que continua rolando por dentro
+  const a = $("#rdaarea"), f = $("#rdaframe"), s = Math.min(1, a.clientWidth / 820);
+  f.style.width = s < 1 ? "820px" : "100%"; f.style.height = a.clientHeight / s + "px"; f.style.transform = s < 1 ? "scale(" + s + ")" : "";
+}
+window.addEventListener("resize", () => { if ($("#rdadlg").open) rdaAjustar(); });
+$("#rdafechar").onclick = () => $("#rdadlg").close();
+$("#rdaimp").onclick = () => $("#lgrda_imp").onclick();
 $("#lgrda_imp").onclick = () => {
   if (!lgRdaD) return;
   const w = window.open("", "_blank");
   if (!w) return aviso("O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo.", true);
-  w.document.open(); w.document.write(htmlRDA(lgRdaD)); w.document.close();
+  w.document.open(); w.document.write(htmlRDA(lgRdaD, MODCOR.logistica[0])); w.document.close();
 };
 
 // -- EXPORTAR --
@@ -4049,8 +4079,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-12";
+const VERSAO = "v1.031226-13";
 const NOVIDADES = [
+  ["v1.031226-13", "03/12/2026", ["RDA: botão Visualizar mostra o relatório antes de imprimir.", "Cores de cada módulo seguem a cor do seu ícone (Apontamento e Concreto em azul, Logística em laranja, Qualidade em verde)."]],
   ["v1.031226-12", "03/12/2026", ["Logística: serviço que começa num dia e termina no dia seguinte (campo 'termina no dia seguinte'), no apontamento e no RDA."]],
   ["v1.031226-11", "03/12/2026", ["Logística: motoristas separados em profissionais (carretas e caminhões) e de veículos leves; o cartão do dia mostra primeiro os do tipo do veículo."]],
   ["v1.031226-10", "03/12/2026", ["Visitante (chefes): o Dashboard do Apontamento volta a aparecer."]],
