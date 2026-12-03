@@ -520,7 +520,7 @@ function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], us
     const obras = S(l.OBRAS).split(";").map(S).filter(Boolean), g = lerAtividadesFrota(l.ATIVIDADES, S(l.OBRAS).split(";").length).filter(Boolean), veic = nomeV(l["VEÍCULO"]);
     if (g.length) {
       const ini = S(l.INICIO), fim = S(l.FIM);
-      atividades.push({ veiculo: veic, inicio: ini, fim, horario: ini || fim ? (ini || "") + " – " + (fim || "") : "", executante: S(l.MOTORISTA), status: ["C", "A", "P"].includes(S(l.STATUS)) ? S(l.STATUS) : "",
+      atividades.push({ veiculo: veic, inicio: ini, fim, horario: S(l.FIM_DIA_SEGUINTE) === "SIM" && ini && fim ? ini + " → " + fim + " (+1)" : ini || fim ? (ini || "") + " – " + (fim || "") : "", fimDiaSeguinte: S(l.FIM_DIA_SEGUINTE) === "SIM", executante: S(l.MOTORISTA), status: ["C", "A", "P"].includes(S(l.STATUS)) ? S(l.STATUS) : "",
         descricao: [g.join("; "), obras.length ? "Centro: " + obras.join("; ") : "", S(l.LOCAL) ? "Local: " + S(l.LOCAL) : "", S(l["OBSERVAÇÃO"]) ? "Obs.: " + S(l["OBSERVAÇÃO"]) : ""].filter(Boolean).join(" — ") });
     }
     if (S(l.INDISP_MOTIVO)) {
