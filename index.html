@@ -335,6 +335,10 @@
   .ensel.at { background: #dcfce7; color: #166534; }
   .ensel.fi { background: #e5e7eb; color: #374151; }
   .entipo { font-size: 12px; font-weight: 700; color: #52606d; text-transform: uppercase; letter-spacing: .04em; }
+  .envinc { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: #334155; margin-top: 2px; }
+  .enlogo { height: 28px; max-width: 96px; object-fit: contain; border-radius: 4px; background: #fff; }
+  .enlogo.vazia { display: none; }
+  .enlista-emp { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px; margin-top: 8px; }
   .encard .barra { margin: 0; }
   .encard .barra button:hover { background: #fee2e2; border-color: #b91c1c; }
   .encard .barra button:focus-visible, .enlote button:focus-visible, .encard input:focus-visible { outline: 3px solid #0071e3; outline-offset: 2px; }
@@ -1227,6 +1231,7 @@
     <select id="enfiltro" aria-label="Situação"><option value="ativas">Ativas</option><option value="fin">Finalizadas</option></select>
     <input type="search" id="enbusca" placeholder="Buscar abreviação, nome, código, local" aria-label="Buscar">
     <button id="ennovo">+ Obra</button>
+    <button type="button" class="sec" id="enempresas">Empresas</button>
     <button type="button" class="sec" id="entodas">Selecionar todas as ativas</button>
   </div>
   <p class="dica" id="encont" aria-live="polite"></p>
@@ -1246,11 +1251,37 @@
         <label>Tipo * <select id="entipo"><option value="CLIENTE">CLIENTE</option><option value="INTERNA">INTERNA</option></select></label>
         <label>Código (000-EMP-AAAA) <input id="encod" maxlength="20" autocomplete="off" placeholder="Ex.: 012-ARN-2026"></label>
         <label class="cheio">Local <input id="enlocal" maxlength="120" autocomplete="off"></label>
+        <label>Contratante (quem nos contratou) <input id="enconte" list="enclientes" maxlength="120" autocomplete="off" placeholder="Ex.: Parex"></label>
+        <label>Cliente final (quem recebe o serviço) <input id="enfinal" list="enclientes" maxlength="120" autocomplete="off" placeholder="Vazio = o próprio contratante"></label>
+        <datalist id="enclientes"></datalist>
         <label class="cheio">Etapas (separe com ;) <input id="enetapas" maxlength="400" autocomplete="off" placeholder="Ex.: FUNDAÇÃO; ESTRUTURA"></label>
         <label class="cheio">Observação <textarea id="enobs" rows="2" maxlength="400"></textarea></label>
       </div>
       <div class="lgerro" id="enerro" role="alert"></div>
       <div class="barra"><button>Salvar</button><button type="button" class="sec" id="encancelar">Cancelar</button></div>
+    </form>
+  </dialog>
+  <dialog id="empdlg" class="pergunta" aria-label="Empresas" style="max-width:min(96vw,760px)">
+    <div id="empLista">
+      <div class="barra"><b>Empresas</b><button type="button" id="empnova">+ Empresa</button><button type="button" class="sec" id="empfechar">Fechar</button></div>
+      <p class="dica">Nossas empresas (GRUPO) e as empresas para quem prestamos serviço (CLIENTE). A logo aparece nos cartões das obras.</p>
+      <div id="emplista" class="enlista-emp"></div>
+    </div>
+    <form id="empform" hidden>
+      <b id="emptitulo">Empresa</b>
+      <div class="lgcampos">
+        <label>Nome * <input id="empnome" maxlength="120" autocomplete="off" required></label>
+        <label>Tipo * <select id="emptipo"><option value="CLIENTE">CLIENTE (para quem prestamos serviço)</option><option value="GRUPO">GRUPO (nossa empresa)</option></select></label>
+        <label class="cheio">Observação <input id="empobs" maxlength="300" autocomplete="off"></label>
+        <label class="chk"><input type="checkbox" id="empativa" checked> Ativa</label>
+        <div class="cheio lgfotobox">
+          <img id="empprev" class="enlogo vazia" alt="Pré-visualização da logo">
+          <label>Logo (PNG ou JPG) <input type="file" id="emparq" accept="image/png,image/jpeg"></label>
+          <button type="button" class="sec" id="emplimpar">Remover logo</button>
+        </div>
+      </div>
+      <div class="lgerro" id="emperro" role="alert"></div>
+      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="empcancelar">Cancelar</button></div>
     </form>
   </dialog>
 </section>
@@ -4529,9 +4560,29 @@ $("#lrimg").onclick = () => {
 // ---- MÓDULO ENGENHARIA: cadastro de obras. As regras (código, exclusão só sem apontamento, finalizar) ficam no servidor; aqui só a tela ----
 let enObras = null, enOrig = "", enSel = new Set(); // enSel: abreviações marcadas para o lote
 const enSit = o => (o.ATIVA === "NÃO" ? "fin" : "at"), enAb = o => String(o["ABREVIAÇÃO"]).trim(); // linhas da aba Obras; abreviação da obra aberta no diálogo ("" = nova)
+let enEmpresas = null, enLogos = {}; // empresas (sem logo) e {ID: logo}, pedidas à parte
 async function enAbrir() {
   if (!enObras) enObras = (await api("getObras")).linhas;
+  if (!enEmpresas) await enCarregarEmpresas().catch(() => {}); // a lista de obras não depende das empresas (o aviso do erro já aparece)
   enDesenhar();
+}
+async function enCarregarEmpresas() {
+  const [e, logos] = await Promise.all([api("getEmpresas"), api("getEmpresaLogos")]);
+  enEmpresas = e.linhas; enLogos = logos; enPreencherClientes();
+}
+// datalist de contratante e cliente final: só empresas de CLIENTE ativas
+function enPreencherClientes() {
+  $("#enclientes").replaceChildren(...(enEmpresas || []).filter(e => e.TIPO === "CLIENTE" && e.ATIVA !== "NÃO").map(e => h("option", { value: e.NOME })));
+}
+const enLogoPorId = id => (enLogos[id] ? h("img", { className: "enlogo", src: enLogos[id], alt: "" }) : "");
+const enLogoDe = nome => { const e = (enEmpresas || []).find(x => String(x.NOME).trim().toLowerCase() === String(nome).trim().toLowerCase()); return e ? enLogoPorId(e.ID) : ""; };
+// Contratante e cliente final da obra, com a logo da empresa quando houver
+function enVinculos(o) {
+  const quem = (rotulo, nome) => h("span", { className: "envinc" }, enLogoDe(nome), rotulo + ": " + nome);
+  const linhas = [];
+  if (o.CONTRATANTE) linhas.push(quem("Contratante", o.CONTRATANTE));
+  if (o.CLIENTE_FINAL && o.CLIENTE_FINAL !== o.CONTRATANTE) linhas.push(quem("Cliente final", o.CLIENTE_FINAL));
+  return linhas.length ? [h("div", {}, ...linhas)] : [];
 }
 const enData = d => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? br(d) : String(d || ""));
 function enDesenhar() {
@@ -4568,6 +4619,7 @@ function enCard(o) {
       h("span", { className: "ensel " + (fin ? "fi" : "at") }, fin ? "Finalizada" : "Ativa")),
     ...(o["CÓDIGO"] ? [h("div", {}, h("span", { className: "encod" }, o["CÓDIGO"]))] : []),
     h("small", {}, h("span", { className: "entipo" }, o.TIPO || "sem tipo definido"), o.LOCAL ? " · " + o.LOCAL : ""),
+    ...enVinculos(o),
     ...(et.length ? [h("small", {}, "Etapas: " + et.join(", "))] : []),
     ...(fin ? [h("small", {}, o.FINALIZADA_EM ? "Finalizada em " + enData(o.FINALIZADA_EM) : "Finalizada (sem data)")] : []),
     h("div", { className: "barra" },
@@ -4589,7 +4641,7 @@ async function enExcluir(ab) {
 function enEditar(o) {
   o = o || {}; enOrig = String(o["ABREVIAÇÃO"] || "");
   const set = (id, x) => { $(id).value = x == null ? "" : x; };
-  set("#enab", o["ABREVIAÇÃO"]); set("#ennome", o.NOME); set("#enlocal", o.LOCAL); set("#encod", o["CÓDIGO"]); set("#enetapas", o.ETAPAS); set("#enobs", o["OBSERVAÇÃO"]);
+  set("#enab", o["ABREVIAÇÃO"]); set("#ennome", o.NOME); set("#enlocal", o.LOCAL); set("#encod", o["CÓDIGO"]); set("#enetapas", o.ETAPAS); set("#enobs", o["OBSERVAÇÃO"]); set("#enconte", o.CONTRATANTE); set("#enfinal", o.CLIENTE_FINAL); enPreencherClientes();
   $("#entipo").value = o.TIPO || "CLIENTE"; $("#enab").readOnly = !!enOrig; // a abreviação é a chave dos apontamentos: não muda
   $("#entitulo").textContent = enOrig ? "Editar " + enOrig : "Nova obra"; $("#enerro").textContent = "";
   $("#endlg").showModal(); (enOrig ? $("#ennome") : $("#enab")).focus();
@@ -4604,12 +4656,81 @@ $("#entodas").onclick = () => { // marca as ativas (respeitando a busca) e mostr
   enDesenhar();
 };
 $("#encancelar").onclick = () => $("#endlg").close();
+
+// ---- Empresas (GRUPO = nossa empresa, CLIENTE = para quem prestamos serviço), com logo ----
+const LOGO_LADO = 240, LOGO_MAX_CARACTERES = 45000; // mesmo limite do servidor (célula do Sheets)
+let empOrig = "", empLogoNova; // empLogoNova: undefined = mantém a logo; "" = remove; data URL = nova
+// Reduz a imagem no navegador (lado máx. 240 px) para caber na planilha: PNG com transparência, ou JPG se o PNG for grande
+function lerLogo(arquivo) {
+  return new Promise((ok, falha) => {
+    const leitor = new FileReader();
+    leitor.onerror = () => falha(new Error("Não consegui ler a imagem."));
+    leitor.onload = () => {
+      const img = new Image();
+      img.onerror = () => falha(new Error("Arquivo de imagem inválido."));
+      img.onload = () => {
+        const escala = Math.min(1, LOGO_LADO / Math.max(img.width, img.height));
+        const desenhar = fundo => {
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.width * escala)); c.height = Math.max(1, Math.round(img.height * escala));
+          const x = c.getContext("2d");
+          if (fundo) { x.fillStyle = fundo; x.fillRect(0, 0, c.width, c.height); }
+          x.drawImage(img, 0, 0, c.width, c.height);
+          return c;
+        };
+        const png = desenhar(null).toDataURL("image/png");
+        if (png.length <= LOGO_MAX_CARACTERES) return ok(png);
+        const jpg = desenhar("#ffffff").toDataURL("image/jpeg", 0.85);
+        jpg.length <= LOGO_MAX_CARACTERES ? ok(jpg) : falha(new Error("Logo grande demais, mesmo reduzida: use uma imagem mais simples."));
+      };
+      img.src = leitor.result;
+    };
+    leitor.readAsDataURL(arquivo);
+  });
+}
+function empPreverLogo(src) { const img = $("#empprev"); img.src = src || ""; img.classList.toggle("vazia", !src); }
+function empMostrarLista() { $("#empLista").hidden = false; $("#empform").hidden = true; }
+function empDesenhar() {
+  const ordem = [...(enEmpresas || [])].sort((a, b) => String(a.NOME).localeCompare(String(b.NOME), "pt-BR"));
+  $("#emplista").replaceChildren(...ordem.map(e => h("div", { className: "lgcard encard" + (e.TIPO === "CLIENTE" ? " cli" : "") + (e.ATIVA === "NÃO" ? " fin" : "") },
+    h("div", { className: "encab" }, enLogoPorId(e.ID), h("b", { className: "entit" }, e.NOME)),
+    h("small", {}, h("span", { className: "entipo" }, e.TIPO === "GRUPO" ? "Nossa empresa" : "Cliente"), e.ATIVA === "NÃO" ? " · inativa" : "", e["OBSERVAÇÃO"] ? " · " + e["OBSERVAÇÃO"] : ""),
+    h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => empEditar(e) }, "Editar")))));
+}
+function empEditar(e) {
+  e = e || {}; empOrig = String(e.ID || ""); empLogoNova = undefined;
+  $("#empnome").value = e.NOME || ""; $("#emptipo").value = e.TIPO || "CLIENTE"; $("#empobs").value = e["OBSERVAÇÃO"] || ""; $("#empativa").checked = e.ATIVA !== "NÃO";
+  $("#emparq").value = ""; empPreverLogo(empOrig ? enLogos[empOrig] : "");
+  $("#emperro").textContent = ""; $("#emptitulo").textContent = empOrig ? "Editar " + e.NOME : "Nova empresa";
+  $("#empLista").hidden = true; $("#empform").hidden = false; $("#empnome").focus();
+}
+$("#enempresas").onclick = async () => { if (!enEmpresas) await enCarregarEmpresas(); empMostrarLista(); empDesenhar(); $("#empdlg").showModal(); };
+$("#empnova").onclick = () => empEditar(null);
+$("#empfechar").onclick = () => $("#empdlg").close();
+$("#empcancelar").onclick = empMostrarLista;
+$("#emplimpar").onclick = () => { empLogoNova = ""; $("#emparq").value = ""; empPreverLogo(""); };
+$("#emparq").onchange = async () => {
+  const arq = $("#emparq").files[0];
+  if (!arq) return;
+  try { empLogoNova = await lerLogo(arq); empPreverLogo(empLogoNova); $("#emperro").textContent = ""; }
+  catch (x) { empLogoNova = undefined; $("#emparq").value = ""; $("#emperro").textContent = x.message; }
+};
+$("#empform").onsubmit = async e => {
+  e.preventDefault(); $("#emperro").textContent = "";
+  const dados = { NOME: $("#empnome").value.trim(), TIPO: $("#emptipo").value, "OBSERVAÇÃO": $("#empobs").value.trim(), ATIVA: $("#empativa").checked ? "SIM" : "NÃO" };
+  if (empLogoNova !== undefined) dados.LOGO = empLogoNova;
+  try {
+    enEmpresas = (await api("salvarEmpresa", dados, empOrig)).linhas;
+    await enCarregarEmpresas(); // logos de novo, com a alteração
+    empDesenhar(); empMostrarLista(); enDesenhar(); aviso("Empresa salva.");
+  } catch (x) { lgErro("#emperro", x); }
+};
 ["#enfiltro", "#enbusca"].forEach(i => { $(i).oninput = () => enObras && enDesenhar(); });
 $("#enform").onsubmit = async e => {
   e.preventDefault(); $("#enerro").textContent = "";
   const v = id => $(id).value.trim();
   try {
-    enObras = (await api("salvarObra", { "ABREVIAÇÃO": v("#enab"), NOME: v("#ennome"), LOCAL: v("#enlocal"), "OBSERVAÇÃO": v("#enobs"), ETAPAS: v("#enetapas"), "CÓDIGO": v("#encod"), TIPO: $("#entipo").value }, enOrig)).linhas;
+    enObras = (await api("salvarObra", { "ABREVIAÇÃO": v("#enab"), NOME: v("#ennome"), LOCAL: v("#enlocal"), "OBSERVAÇÃO": v("#enobs"), ETAPAS: v("#enetapas"), "CÓDIGO": v("#encod"), TIPO: $("#entipo").value, CONTRATANTE: v("#enconte"), CLIENTE_FINAL: v("#enfinal") }, enOrig)).linhas;
     $("#endlg").close(); enDesenhar(); aviso("Obra salva.");
   } catch (x) { lgErro("#enerro", x); }
 };
@@ -4653,8 +4774,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-26";
+const VERSAO = "v1.031226-27";
 const NOVIDADES = [
+  ["v1.031226-27", "04/12/2026", ["Engenharia: cadastro de empresas (nossas empresas e clientes) com logo; cada obra mostra o contratante e o cliente final, com a logo."]],
   ["v1.031226-26", "04/12/2026", ["Exportar Excel: visualize antes de baixar, na tela ou no período filtrado."]],
   ["v1.031226-25", "04/12/2026", ["Apontamento Diário: botão Exportar Excel, com o filtro atual da tela ou um período filtrado por equipe, função, TC e obra."]],
   ["v1.031226-24", "04/12/2026", ["Apontamento Frota: atividades com centro de custo, horário e motorista próprios (em teste)."]],
