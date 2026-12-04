@@ -634,4 +634,40 @@ function criarCarga(mostrar, esconder, atraso = 250, agendar = setTimeout, cance
   };
 }
 
-if (typeof module !== "undefined") module.exports = { pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, MAX_MOTORISTAS, listaMotoristas, rotuloMotoristas, opcoesMotorista, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, atividadesAbertas, DIAS_ABERTA, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };
+// ---- Atividades do dia (coluna ATIV = JSON; as colunas antigas continuam sendo gravadas, derivadas) ----
+// Atividade: {atividade, centros:[...], inicio, fim, fimDiaSeguinte, motoristas:[...], status, obs?, textos?}. Só atividade e centros são obrigatórios na prática.
+// textos (opcional) = texto de cada centro, só para linha antiga com texto diferente por centro; sem ele, o texto da atividade vale para todos os seus centros.
+// O rateio NÃO muda: o dia continua dividido igualmente entre a união dos centros. Horários são histórico.
+const _S = v => String(v == null ? "" : v).trim();
+function _normAtiv(a) {
+  a = a && typeof a === "object" ? a : {};
+  const centros = (Array.isArray(a.centros) ? a.centros : []).map(_S).filter(Boolean);
+  const o = { atividade: _S(a.atividade), centros, inicio: _S(a.inicio), fim: _S(a.fim), fimDiaSeguinte: a.fimDiaSeguinte === true || a.fimDiaSeguinte === "SIM",
+    motoristas: listaMotoristas((Array.isArray(a.motoristas) ? a.motoristas : []).join(";")), status: _S(a.status) };
+  if (_S(a.obs)) o.obs = _S(a.obs);
+  if (Array.isArray(a.textos) && a.textos.length === centros.length && centros.length > 1) o.textos = a.textos.map(_S);
+  return o;
+}
+// Linha do servidor -> lista de atividades. Com ATIV, lê o JSON; sem ATIV (linha antiga), UMA atividade montada das colunas OBRAS/ATIVIDADES/MOTORISTA/INICIO/FIM/STATUS.
+function atividadesDaLinha(l) {
+  const s = _S(l && l.ATIV);
+  if (s.startsWith("[")) { try { const a = JSON.parse(s); if (Array.isArray(a)) return a.map(_normAtiv); } catch (e) { /* JSON ruim: cai na leitura das colunas antigas */ } }
+  const raw = String((l && l.OBRAS) || "").split(";").map(x => x.trim()), g = lerAtividadesFrota(l && l.ATIVIDADES, raw.length);
+  const textos = raw.map((o, i) => (o ? g[i] : null)).filter(x => x !== null);
+  return [_normAtiv({ atividade: [...new Set(textos.filter(Boolean))].join(", "), centros: raw.filter(Boolean), textos, inicio: l && l.INICIO, fim: l && l.FIM,
+    fimDiaSeguinte: _S(l && l.FIM_DIA_SEGUINTE) === "SIM", motoristas: listaMotoristas(l && l.MOTORISTA), status: l && l.STATUS })];
+}
+// Atividades -> colunas antigas (mesma regra de frotaDerivar em Code.gs; teste/testar_frota_atividades.js compara as duas).
+// OBRAS = união dos centros (ordem de aparição); MOTORISTA = união "a; b"; ATIVIDADES = JSON alinhado a OBRAS (centro repetido junta os textos);
+// INICIO = menor início; FIM = maior fim (dia seguinte vale mais); STATUS = o da última atividade.
+function derivarColunas(ativ) {
+  const A = (ativ || []).map(_normAtiv), centros = [...new Set(A.flatMap(a => a.centros))];
+  const textos = centros.map(c => [...new Set(A.flatMap(a => { const i = a.centros.indexOf(c), t = i < 0 ? "" : a.textos ? a.textos[i] : a.atividade; return t ? [t] : []; }))].join(", "));
+  const topo = A.filter(a => a.fim).reduce((m, a) => (!m || (a.fimDiaSeguinte ? "1" : "0") + a.fim >= (m.fimDiaSeguinte ? "1" : "0") + m.fim ? a : m), null);
+  let inicio = A.map(a => a.inicio).filter(Boolean).sort()[0] || "";
+  if (topo && topo.fimDiaSeguinte && inicio && topo.fim >= inicio) inicio = topo.inicio || inicio; // senão o dia ficaria "termina no dia seguinte" com fim >= início
+  return { OBRAS: centros.join("; "), MOTORISTA: [...new Set(A.flatMap(a => a.motoristas))].join("; "), ATIVIDADES: textos.some(Boolean) ? JSON.stringify(textos) : "",
+    INICIO: inicio, FIM: topo ? topo.fim : "", FIM_DIA_SEGUINTE: topo && topo.fimDiaSeguinte ? "SIM" : "", STATUS: A.length ? A[A.length - 1].status : "" };
+}
+
+if (typeof module !== "undefined") module.exports = { atividadesDaLinha, derivarColunas, pendenciasVeiculo, resumoPendencias, abaPendencias, abasExportacao, lerAtividadesFrota, gravarAtividadesFrota, textoAtividades, partesCentro, aluguelDoMes, saldoAmortizar, mesQuitacao, rateioMes, arredondarRateio, resumoPorObra, abasRateio, SEM_APONTAMENTO, PATIO, TIPOS_CUSTO, CATEGORIAS_FROTA, CAMPOS_FROTA, camposDaCategoria, CAMPOS_VENDA, dataVenda, dadosDe, fatosVeiculo, sugestaoDoDia, mesesParaSugestao, MAX_MOTORISTAS, listaMotoristas, rotuloMotoristas, opcoesMotorista, DIAS_SUGESTAO, grupoFrota, tipoMotoristaPara, tipoMotorista, ordenarMotoristas, resumoFrotaDia, atividadesAbertas, DIAS_ABERTA, ST_OPER, ST_PARADO, ST_MANUT, lerDetalhesFrota, gerarRelatorioFrotaDia, resumoRelatorioFrota, htmlRelatorioFrota, RDA_PRIORIDADES, RDA_STATUS_SOL, montarRDA, htmlRDA, criarCarga };

@@ -359,6 +359,15 @@
   .lgsub .lgx:hover, .lgvisbar button:hover { border-color: #b91c1c; }
   .lgsub button:focus-visible, .lgsub select:focus-visible, .lgsub input:focus-visible, .lgvisbar button:focus-visible { outline: 3px solid #0071e3; outline-offset: 2px; }
   .lgmini { min-height: 34px; padding: 2px 12px; font-size: 14px; justify-self: start; }
+  /* Visual novo: atividades do dia (cada atividade em um .lgsub; formulário em uma coluna) */
+  .lgtimeline { display: grid; gap: 8px; min-width: 0; }
+  .lgchips, .lgrapido { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .lgchip { min-height: 36px; padding: 2px 12px; border-radius: 999px; font-size: 14px; overflow-wrap: anywhere; text-align: left; }
+  button.lgchip[aria-pressed="true"] { background: var(--cor); color: #fff; border-color: var(--cor); }
+  .lghorario { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .lghorario label, .lgsub label { min-width: 0; display: grid; gap: 2px; }
+  .lgerro { color: #b91c1c; font-weight: 700; }
+  .lgacoes { display: flex; flex-wrap: wrap; gap: 6px; }
   .lgrodape { display: flex; gap: 6px; flex-wrap: wrap; }
   .lgtag { justify-self: start; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; margin-top: 3px; }
   /* faixa de grupo (Pesados / Equipamentos / Leves) dentro das grades de cartões da Logística */
@@ -2535,13 +2544,14 @@ const lgNome = v => [v["CÓDIGO"], v.PLACA].filter(Boolean).join(" · ");
 const lgOrdem = (a, b) => String(a["CÓDIGO"] || a.PLACA).localeCompare(String(b["CÓDIGO"] || b.PLACA), "pt-BR", { numeric: true });
 const lgVeic = id => lgDados.veiculos.find(v => v.ID === id);
 // campos por dia (início/fim, status, indisponibilidade) nunca vêm da sugestão do dia anterior
-const lgNovo = () => ({ obras: [], ativ: [], motoristas: [], local: "", obs: "", inicio: "", fim: "", fimDia: false, status: "", dataFim: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "" });
+const lgNovo = () => ({ obras: [], ativ: [], motoristas: [], local: "", obs: "", inicio: "", fim: "", fimDia: false, status: "", dataFim: "", indisp: false, motivo: "", indPrev: "", indResp: "", ocorrencia: "", acao: "", ativs: null, sig: "", motPadrao: "", abertaIdx: -1, comAtiv: false });
 const lgTem = l => lgN(l) || !!(l.indisp && String(l.motivo || "").trim()); // vai para a planilha: tem obra ou indisponibilidade
 const lgLinha = r => {
   const det = lerDetalhesFrota(r.DETALHES);
-  return { ...lgNovo(), obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), ativ: lerAtividadesFrota(r.ATIVIDADES, String(r.OBRAS || "").split(";").length).filter((_, i) => String(r.OBRAS || "").split(";")[i].trim()),
+  const l = { ...lgNovo(), obras: String(r.OBRAS || "").split(";").map(s => s.trim()).filter(Boolean), ativ: lerAtividadesFrota(r.ATIVIDADES, String(r.OBRAS || "").split(";").length).filter((_, i) => String(r.OBRAS || "").split(";")[i].trim()),
     motoristas: listaMotoristas(r.MOTORISTA), local: r.LOCAL || "", obs: r["OBSERVAÇÃO"] || "", inicio: r.INICIO || "", fim: r.FIM || "", fimDia: r.FIM_DIA_SEGUINTE === "SIM", dataFim: r.DATA_FIM || "", status: r.STATUS || det.status || "",
     indisp: !!r.INDISP_MOTIVO, motivo: r.INDISP_MOTIVO || "", indPrev: r.INDISP_PREVISAO || det.previsao || "", indResp: r.INDISP_RESP || "", ocorrencia: det.ocorrencia || "", acao: det.acao || "" };
+  return lgDoServidor(l, r, det);
 };
 // o servidor já valida, mas a foto só vira <img> se for JPEG em data URL
 const lgFoto = src => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src || "") ? h("img", { className: "lgfoto", src, alt: "" }) : h("div", { className: "lgfoto vazio" }, "sem foto"));
@@ -2574,6 +2584,40 @@ const lgAbertasDe = id => [...lgAbertas.noPrazo, ...lgAbertas.vencidas].filter(a
 const lgTextoAb = a => [lerAtividadesFrota(a.ATIVIDADES, String(a.OBRAS || "").split(";").length).filter(Boolean).join("; "), String(a.OBRAS || "").replace(/;\s*/g, ", "), listaMotoristas(a.MOTORISTA).join(", ")].filter(Boolean).join(" · ");
 const lgSomaDia = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const lgN = l => l.obras.filter(Boolean).length;
+// ---- Visual novo: atividades do dia (frota.js: atividadesDaLinha / derivarColunas). l.obras, l.ativ, l.motoristas e o horário do dia continuam sendo derivados delas ----
+// O rateio não muda (dia dividido igualmente entre a união dos centros); horário, motorista e texto por atividade são histórico.
+const lgAtivVazia = () => ({ atividade: "", centros: [], inicio: "", fim: "", fimDiaSeguinte: false, motoristas: [], status: "", obs: "" });
+const lgSig = l => JSON.stringify([l.obras, l.ativ, l.motoristas, l.inicio, l.fim, !!l.fimDia, l.status]);
+function lgSync(l) {
+  const d = derivarColunas(l.ativs);
+  l.obras = d.OBRAS ? d.OBRAS.split("; ") : []; l.ativ = d.ATIVIDADES ? JSON.parse(d.ATIVIDADES) : l.obras.map(() => "");
+  l.motoristas = listaMotoristas(d.MOTORISTA); l.inicio = d.INICIO; l.fim = d.FIM; l.fimDia = d.FIM_DIA_SEGUINTE === "SIM"; l.status = d.STATUS; l.sig = lgSig(l);
+}
+// Linha da planilha -> estado do visual novo. Linha antiga (sem ATIV) vira UMA atividade.
+function lgDoServidor(l, r, det) {
+  const guardada = !!String(r.ATIV || "").trim();
+  l.comAtiv = guardada; l.ativs = atividadesDaLinha(r).filter(a => a.centros.length);
+  if (l.ativs.length === 1 && !guardada && !l.ativs[0].status) l.ativs[0].status = det.status || "";
+  if (l.ativs.length) lgSync(l); else l.sig = lgSig(l);
+  l.motPadrao = (l.ativs[0] && l.ativs[0].motoristas[0]) || l.motoristas[0] || "";
+  return l;
+}
+// Garante l.ativs coerente com os campos antigos (sugestão do dia, dia em branco, ou edição feita no visual anterior)
+function lgGarantir(l) {
+  if (l.ativs && l.sig === lgSig(l)) return l;
+  l.ativs = atividadesDaLinha({ OBRAS: l.obras.filter(Boolean).join("; "), ATIVIDADES: gravarAtividadesFrota(l.obras.map((o, i) => (o ? l.ativ[i] || "" : null)).filter(x => x !== null)),
+    MOTORISTA: l.motoristas.filter(Boolean).join("; "), INICIO: l.inicio, FIM: l.fim, FIM_DIA_SEGUINTE: l.fimDia ? "SIM" : "", STATUS: l.status }).filter(a => a.centros.length);
+  if (l.ativs.length) lgSync(l); else l.sig = lgSig(l);
+  l.motPadrao ||= l.motoristas[0] || "";
+  return l;
+}
+const lgOrdenar = l => { l.ativs.sort((a, b) => (a.inicio || "99:99").localeCompare(b.inicio || "99:99")); }; // sem início, ao fim (sort é estável)
+const lgHora = a => (a.inicio || a.fim ? (a.inicio || "…") + "–" + (a.fim || (a.status === "A" ? "em aberto" : "…")) + (a.fimDiaSeguinte ? " (+1)" : "") : "sem horário");
+const lgAtivEnvio = l => l.ativs.map(a => ({ atividade: a.atividade, centros: a.centros, inicio: a.inicio, fim: a.fim, fimDiaSeguinte: !!(a.inicio && a.fim && a.fim < a.inicio),
+  motoristas: a.motoristas.filter(Boolean), status: a.status, ...(a.obs ? { obs: a.obs } : {}), ...(a.textos ? { textos: a.textos } : {}) }));
+// centros que o veículo usou nos dias carregados (mais recentes primeiro)
+const lgRecentes = id => [...new Set(Object.values(lgMeses).flat().filter(a => a["VEÍCULO"] === id && a.OBRAS).sort((x, y) => String(y.DATA).localeCompare(String(x.DATA)))
+  .flatMap(a => String(a.OBRAS).split(";").map(s => s.trim()).filter(Boolean)))].slice(0, 6);
 async function lgApont() {
   if (!$("#lgdata").value) $("#lgdata").value = hoje;
   lgMeses = {};
@@ -2671,52 +2715,117 @@ function lgAtividades(l, i, pintar) {
 }
 const lgRotCentro = maiusc => h("span", {}, h("b", { className: "rotcc" }, maiusc ? "CENTRO DE CUSTO" : "Centro de custo"), maiusc ? " / OBRA" : " / Obra");
 const lgEstado = l => (!lgTem(l) ? ["vazio", "sem obra"] : l.st === "alterado" ? ["alt", "alterado"] : l.st === "sugerido" ? ["sug", "sugerido · igual a " + br(l.de).slice(0, 5)] : ["salvo", "salvo"]);
+// Visual novo: bloco "Motorista padrão do dia" + linha do tempo das atividades + "+ Adicionar atividade". editA redesenha o cartão; mudarA só atualiza o estado.
+function lgAtivsUI(l, v, editA, mudarA) {
+  const mp = lgSelectMotorista(l.motPadrao, v.CATEGORIA); lgMarca(mp, "aria-label", "Motorista padrão do dia");
+  mp.onchange = () => { const ant = l.motPadrao; l.motPadrao = mp.value; editA(() => l.ativs.forEach(a => { const m = a.motoristas.filter(Boolean); if (!m.length || (m.length === 1 && m[0] === ant)) a.motoristas = mp.value ? [mp.value] : []; })); };
+  const lista = l.ativs.map((a, i) => (i === l.abertaIdx ? lgFormAtiv(l, v, a, i, editA, mudarA) : lgResumoAtiv(l, a, i, editA)));
+  return [h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Motorista padrão do dia"), mp, h("small", { className: "dica" }, "Cada atividade já vem com este motorista; troque na atividade quando mudar.")),
+    h("div", { className: "lgtimeline" }, ...lista),
+    ...(l.ativs.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => editA(() => { l.ativs.push({ ...lgAtivVazia(), motoristas: l.motPadrao ? [l.motPadrao] : [] }); l.abertaIdx = l.ativs.length - 1; }) }, "+ Adicionar atividade")] : []),
+    ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " obras (horário é só histórico)")] : [])];
+}
+// Atividade fechada (linha do tempo): hora · atividade, centros e motoristas, com Editar / Duplicar / Remover
+function lgResumoAtiv(l, a, i, editA) {
+  const btn = (t, tit, fn) => h("button", { type: "button", className: "sec lgmini", title: tit + " " + (i + 1), onclick: fn }, t);
+  return h("div", { className: "lgsub" },
+    h("div", { className: "lgsubtop" }, h("span", { className: "lgsubnum" }, String(i + 1)), h("div", { className: "lgsubtit" }, h("b", {}, lgHora(a)), " · ", a.atividade || "(sem descrição)")),
+    h("div", {}, lgRotCentro(), ": ", a.centros.join(", ") || "— escolha o centro —"),
+    ...(a.motoristas.filter(Boolean).length ? [h("div", {}, h("span", { className: "lgrot" }, rotuloMotoristas(a.motoristas.filter(Boolean)) + ": "), a.motoristas.filter(Boolean).join(", "))] : []),
+    h("div", { className: "lgacoes" }, btn("Editar", "Editar atividade", () => editA(() => { l.abertaIdx = i; })),
+      btn("Duplicar", "Duplicar atividade", () => editA(() => { l.ativs.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(a)), inicio: "", fim: "", fimDiaSeguinte: false, status: "" }); l.abertaIdx = i + 1; })),
+      btn("Remover", "Remover atividade", () => editA(() => { l.ativs.splice(i, 1); l.abertaIdx = -1; }))));
+}
+// Formulário da atividade, uma coluna: 1 Atividade, 2 Centros de custo (chips), 3 Motorista(s), 4 Horário (opcional), 5 Mais
+function lgFormAtiv(l, v, a, i, editA, mudarA) {
+  const rec = lgRecentes(v.ID);
+  const atv = h("input", { maxLength: 200, value: a.atividade, placeholder: "Ex.: Supervisionamento", oninput: () => mudarA(() => { a.atividade = atv.value; delete a.textos; }) });
+  // centros: chips (recentes do veículo primeiro + os já marcados); "+ outra obra" acrescenta um chip
+  const erro = h("small", { className: "lgerro" }), pintarErro = () => { erro.textContent = a.centros.length ? "" : "Escolha ao menos um centro de custo."; };
+  const chips = h("div", { className: "lgchips" }); lgMarca(chips, "role", "group");
+  const pintarChips = () => chips.replaceChildren(...[...new Set([...rec, ...a.centros])].map(c => {
+    const b = h("button", { type: "button", className: "sec lgchip" }, c); b.setAttribute("aria-pressed", String(a.centros.includes(c)));
+    b.onclick = () => { a.centros = a.centros.includes(c) ? a.centros.filter(x => x !== c) : [...a.centros, c]; delete a.textos; b.setAttribute("aria-pressed", String(a.centros.includes(c))); pintarErro(); mudarA(() => {}); };
+    return b; }));
+  const outra = lgSelectCusto(""); outra.options[0].textContent = "+ outra obra..."; lgMarca(outra, "aria-label", "Adicionar outro centro de custo / obra");
+  outra.onchange = () => { if (outra.value && !a.centros.includes(outra.value) && a.centros.length < 10) { a.centros = [...a.centros, outra.value]; delete a.textos; } outra.value = ""; pintarChips(); pintarErro(); mudarA(() => {}); };
+  pintarChips(); pintarErro();
+  // motoristas da atividade (já vêm com o padrão do dia)
+  if (!a.motoristas.length) a.motoristas.push("");
+  const mots = h("div", { className: "lgcampo" });
+  const pintarMots = () => mots.replaceChildren(...a.motoristas.map((m, j) => {
+    const s = lgSelectMotorista(m, v.CATEGORIA, a.motoristas); s.onchange = () => mudarA(() => { a.motoristas[j] = s.value; });
+    return h("div", { className: "lgslot" }, s, ...(a.motoristas.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este motorista/operador", onclick: () => { a.motoristas.splice(j, 1); pintarMots(); mudarA(() => {}); } }, "✕")] : []));
+  }), ...(a.motoristas.length < MAX_MOTORISTAS ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { a.motoristas.push(""); pintarMots(); } }, "+ outro motorista/operador")] : []));
+  pintarMots();
+  // horário opcional; fim antes do início vira "dia seguinte" sozinho
+  const ini = h("input", { type: "time", value: a.inicio }), fim = h("input", { type: "time", value: a.fim }), dica = h("small", { className: "dica" });
+  const stSel = h("select", {}, h("option", { value: "" }, "—"), h("option", { value: "C" }, "C · Concluída"), h("option", { value: "A" }, "A · Em andamento"), h("option", { value: "P" }, "P · Pendente")); stSel.value = a.status;
+  const horario = () => { a.inicio = ini.value; a.fim = fim.value; a.fimDiaSeguinte = !!(a.inicio && a.fim && a.fim < a.inicio); dica.textContent = a.fimDiaSeguinte ? "termina no dia seguinte" : ""; };
+  horario();
+  ini.oninput = fim.oninput = () => mudarA(horario);
+  stSel.onchange = () => mudarA(() => { a.status = stSel.value; });
+  const rapido = (t, f) => h("button", { type: "button", className: "sec lgmini", onclick: () => { f(); horario(); stSel.value = a.status; mudarA(() => {}); } }, t);
+  const agora = () => new Date().toTimeString().slice(0, 5);
+  const botoes = h("div", { className: "lgrapido" },
+    rapido("Manhã 07–12", () => { ini.value = "07:00"; fim.value = "12:00"; }), rapido("Tarde 13–17", () => { ini.value = "13:00"; fim.value = "17:00"; }),
+    rapido("Agora", () => { ini.value = agora(); fim.value = ""; }),
+    rapido("Continua aberta", () => { if (!ini.value) ini.value = agora(); fim.value = ""; a.status = "A"; }));
+  // "Mais": observação da atividade e status
+  const obs = h("input", { maxLength: 300, value: a.obs || "", placeholder: "Opcional", oninput: () => mudarA(() => { a.obs = obs.value; }) });
+  const mais = h("div", { className: "lgcampo", hidden: !(a.obs || a.status) }, h("label", {}, h("span", { className: "lgrot" }, "Observação da atividade"), obs), h("label", {}, h("span", { className: "lgrot" }, "Status"), stSel));
+  const maisBtn = h("button", { type: "button", className: "sec lgmini", onclick: () => { mais.hidden = !mais.hidden; maisBtn.setAttribute("aria-expanded", String(!mais.hidden)); } }, "Mais"); maisBtn.setAttribute("aria-expanded", String(!mais.hidden));
+  return h("div", { className: "lgsub" },
+    h("div", { className: "lgsubtop" }, h("span", { className: "lgsubnum" }, String(i + 1)), h("div", { className: "lgsubtit" }, h("b", {}, "Atividade " + (i + 1)))),
+    h("label", {}, h("span", { className: "lgrot" }, "Atividade"), atv),
+    h("div", { className: "lgcampo" }, lgRotCentro(), chips, h("label", {}, outra), erro),
+    h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, rotuloMotoristas(a.motoristas)), mots),
+    h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, "Horário (opcional)"), botoes,
+      h("div", { className: "lghorario" }, h("label", {}, "Início", ini), h("label", {}, "Fim", fim)), dica),
+    maisBtn, mais,
+    h("div", { className: "lgacoes" }, h("button", { type: "button", onclick: () => { if (!a.centros.length) return pintarErro(); editA(() => { l.abertaIdx = -1; lgOrdenar(l); }); } }, "Concluir"),
+      h("button", { type: "button", className: "sec", onclick: () => editA(() => { l.ativs.splice(i, 1); l.abertaIdx = -1; }) }, "Remover")));
+}
+function lgResumoLeitura(a, i) {
+  const m = a.motoristas.filter(Boolean);
+  return h("div", { className: "lgsub" }, h("div", { className: "lgsubtop" }, h("span", { className: "lgsubnum" }, String(i + 1)), h("div", { className: "lgsubtit" }, h("b", {}, lgHora(a)), " · ", a.atividade || "(sem descrição)")),
+    h("div", {}, lgRotCentro(), ": ", a.centros.join(", ")), ...(m.length ? [h("div", {}, h("span", { className: "lgrot" }, rotuloMotoristas(m) + ": "), m.join(", "))] : []));
+}
 // Visitante (chefes): cartão só de texto, sem campos nem botões.
 function lgCartaoLeitura(v) {
   v = lgVeic(v.ID) || v;
-  const l = lgLinhas[v.ID] || { ...lgNovo(), st: "" }, [k, t] = lgEstado(l);
+  const l = lgLinhas[v.ID] || { ...lgNovo(), st: "" }, [k, t] = lgEstado(l), novo = lgVisualNovo() && lgGarantir(l).ativs.length > 0;
   const centros = l.obras.map((o, i) => (o ? o + (l.ativ && l.ativ[i] ? " — " + l.ativ[i] : "") : "")).filter(Boolean);
   const linha = (rot, val) => (String(val || "").trim() ? [h("div", {}, h("span", { className: "lgrot" }, rot + ": "), String(val))] : []);
   const hora = l.fimDia && l.inicio && l.fim ? l.inicio + " → " + l.fim + " (+1)" : l.inicio || l.fim ? (l.inicio || "") + " – " + (l.fim || "") : "";
   return h("div", { className: "lgcard " + k },
     h("div", { className: "lgtop" }, lgSlotFoto(v), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""), h("span", { className: "lgtag " + k }, t))),
-    ...(centros.length ? (lgVisualNovo() ? centros.map((c, i) => h("div", { className: "lgsub" }, h("div", { className: "lgsubtop" }, h("span", { className: "lgsubnum" }, String(i + 1)), h("span", { className: "lgsubtit" }, lgRotCentro())), h("div", {}, c)))
-      : centros.flatMap((c, i) => linha(i ? "Centro de custo / Obra " + (i + 1) : "Centro de custo / Obra", c))) : []),
+    ...(novo ? l.ativs.map((a, i) => lgResumoLeitura(a, i)) : centros.flatMap((c, i) => linha(i ? "Centro de custo / Obra " + (i + 1) : "Centro de custo / Obra", c))),
     ...lgAbertasDe(v.ID).flatMap(a => linha(a.dias > DIAS_ABERTA ? "Em aberto há " + a.dias + " dias" : "Em andamento desde " + br(a.DATA).slice(0, 5) + " às " + a.INICIO, lgTextoAb(a))),
-    ...linha(rotuloMotoristas(l.motoristas), l.motoristas.join(", ")), ...linha("Fora de obra", l.local), ...linha("Horário", hora), ...linha("Status", { C: "Concluída", A: "Em andamento", P: "Pendente" }[l.status]),
+    ...linha(rotuloMotoristas(l.motoristas), l.motoristas.join(", ")), ...linha("Fora de obra", l.local), ...(novo ? [] : [...linha("Horário", hora), ...linha("Status", { C: "Concluída", A: "Em andamento", P: "Pendente" }[l.status])]),
     ...(l.indisp ? linha("Indisponível", [l.motivo, l.indPrev ? "previsão " + br(l.indPrev) : "", l.indResp ? "resp. " + l.indResp : ""].filter(Boolean).join(" · ") || "sim") : []),
     ...linha("Ocorrência", l.ocorrencia), ...linha("Ação / apoio", l.acao), ...linha("Observação", l.obs));
 }
 function lgCartao(v) {
   v = lgVeic(v.ID) || v; // foto salva na hora vale mesmo se o cartão for redesenhado
   const l = (lgLinhas[v.ID] ||= { ...lgNovo(), st: "" });
-  if (!l.obras.length) l.obras.push("");
+  const novo = lgVisualNovo(); // visual novo: atividades do dia; anterior: lista simples de obras
+  if (!novo && !l.obras.length) l.obras.push("");
   l.ativ ||= [];
+  if (novo) lgGarantir(l);
   const acopl = lgDados.veiculos.filter(x => x["VINCULADO A"] === v.ID && lgAtivo(x));
   const redesenhar = () => { c.replaceWith(lgCartao(v)); lgResumoDia(); };
   const edit = fn => { fn(); l.st = "alterado"; lgSujo = true; redesenhar(); };
   const tag = h("span", {}), pintar = () => { const [k, t] = lgEstado(l); c.className = "lgcard " + k; tag.className = "lgtag " + k; tag.textContent = t; };
-  const slots = l.obras.map((o, i) => {
+  const slots = novo ? [] : l.obras.map((o, i) => {
     const s = lgSelectCusto(o); s.onchange = () => edit(() => { l.obras[i] = s.value; });
     const rem = () => { l.obras.splice(i, 1); l.ativ.splice(i, 1); }; // o centro leva suas atividades
     return h("div", {}, h("div", { className: "lgslot" }, s, ...(l.obras.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este centro de custo / obra", "aria-label": "Remover este centro de custo / obra",
       onclick: () => { if (l.obras[i]) edit(rem); else { rem(); redesenhar(); } } }, "✕")] : [])), ...(l.obras[i] ? [lgAtividades(l, i, pintar)] : []));
   });
-  // Visual novo: o mesmo l.obras/l.ativ (alinhados por índice), cada obra em um sub-cartão; remover leva obra e atividade do mesmo índice
-  const novo = lgVisualNovo();
-  const subs = novo ? l.obras.map((o, i) => {
-    const s = lgSelectCusto(o); s.onchange = () => edit(() => { l.obras[i] = s.value; });
-    const rem = () => { l.obras.splice(i, 1); l.ativ.splice(i, 1); };
-    return h("div", { className: "lgsub" },
-      h("div", { className: "lgsubtop" }, h("span", { className: "lgsubnum", title: "Obra " + (i + 1) }, String(i + 1)),
-        h("div", { className: "lgsubtit" }, lgRotCentro(), h("div", {}, h("b", {}, o || "— escolha a obra —"))),
-        ...(l.obras.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este centro de custo / obra", "aria-label": "Remover este centro de custo / obra " + (i + 1),
-          onclick: () => { if (l.obras[i]) edit(rem); else { rem(); redesenhar(); } } }, "✕")] : [])),
-      s, ...(o ? [lgAtividades(l, i, pintar)] : []));
-  }) : [];
   // motoristas/operadores do dia: um select cada (até MAX_MOTORISTAS); o mesmo nome não repete entre os selects
-  if (!l.motoristas.length) l.motoristas.push("");
-  const motSlots = l.motoristas.map((m, i) => {
+  if (!novo && !l.motoristas.length) l.motoristas.push("");
+  const motSlots = novo ? [] : l.motoristas.map((m, i) => {
     const s = lgSelectMotorista(m, v.CATEGORIA, l.motoristas); s.onchange = () => edit(() => { l.motoristas[i] = s.value; });
     const rem = () => { l.motoristas.splice(i, 1); };
     return h("div", { className: "lgslot" }, s, ...(l.motoristas.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este motorista/operador", "aria-label": "Remover este motorista/operador",
@@ -2726,6 +2835,7 @@ function lgCartao(v) {
   const loc = h("input", { placeholder: "Fora de obra (ex.: VIAJANDO)", maxLength: 80, value: l.local || "", "aria-label": "Fora de obra (opcional)", oninput: () => { l.local = loc.value; l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); } });
   loc.setAttribute("list", "lglocais"); // `list` é só leitura como propriedade
   const mudou = () => { l.st = "alterado"; lgSujo = true; pintar(); lgResumoDia(); };
+  const editA = fn => edit(() => { fn(); lgSync(l); }), mudarA = fn => { fn(); lgSync(l); mudou(); }; // visual novo: toda mudança de atividade re-deriva os campos do dia
   const campo = (k, rot, props, grande, apos) => { const e = h("input", { value: l[k] || "", "aria-label": rot, ...props, oninput: () => { l[k] = e.value; if (apos) apos(); mudou(); } }); return h("label", { style: grande ? "flex: 1 1 100%" : "flex: 1 1 80px" }, rot, e); };
   const stSel = h("select", { "aria-label": "Status" }, h("option", { value: "" }, "—"), h("option", { value: "C" }, "C · Concluída"), h("option", { value: "A" }, "A · Em andamento"), h("option", { value: "P" }, "P · Pendente"));
   stSel.value = ["C", "A", "P"].includes(l.status) ? l.status : ""; stSel.onchange = () => { l.status = stSel.value; mudou(); };
@@ -2735,7 +2845,7 @@ function lgCartao(v) {
   const fdSync = () => { fdCb.checked = !!l.fimDia; fdDica.textContent = l.fimDia ? "termina no dia seguinte" : ""; fdDica.hidden = !l.fimDia; };
   const fdAuto = () => { l.dataFim = ""; if (l.inicio && l.fim) l.fimDia = l.fim < l.inicio; fdSync(); };
   fdSync();
-  const detRow = lgN(l) ? h("div", { className: "lgdet" }, campo("inicio", "Início", { type: "time" }, false, fdAuto), campo("fim", "Fim", { type: "time" }, false, fdAuto),
+  const detRow = lgN(l) && !novo ? h("div", { className: "lgdet" }, campo("inicio", "Início", { type: "time" }, false, fdAuto), campo("fim", "Fim", { type: "time" }, false, fdAuto),
     h("label", { style: "flex: 0 0 auto" }, "+1 dia", fdCb), h("label", { style: "flex: 1 1 130px" }, "Status", stSel), fdDica) : null;
   // atividade que começou antes e segue aberta: termina aqui (FIM; "+1 dia" = terminou na madrugada seguinte) ou continua aberta. Vencida (> 7 dias) só alerta.
   const abRows = lgAbertasDe(v.ID).map(a => {
@@ -2760,10 +2870,10 @@ function lgCartao(v) {
   const c = h("div", {},
     h("div", { className: "lgtop" }, lgSlotFoto(v), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""),
       ...acopl.map(x => h("small", {}, "+ " + (x.CATEGORIA || "acoplado").toLowerCase() + " " + (x.PLACA || x["CÓDIGO"]))), tag, ...lgBotoesFoto(v))),
-    h("div", { className: "lgcampo" }, ...(novo ? [] : [h("span", { className: "lgrot" }, lgRotCentro())]), h("small", { className: "dica" }, "Em qual obra o veículo trabalhou hoje? Se não foi para obra, escolha a situação."), ...(novo ? subs : slots),
+    novo ? h("div", { className: "lgcampo" }, ...lgAtivsUI(l, v, editA, mudarA)) : h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, lgRotCentro()), h("small", { className: "dica" }, "Em qual obra o veículo trabalhou hoje? Se não foi para obra, escolha a situação."), ...slots,
       ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " obras")] : []),
       ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); l.ativ.push(""); redesenhar(); } }, "+ dividir com outro centro de custo / obra")] : [])),
-    ...abRows, mot, h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Fora de obra (opcional)"), loc, h("small", { className: "dica" }, "Use só para onde o veículo foi fora das obras, ex.: VIAJANDO, OFICINA externa")), ...(detRow ? [detRow] : []), ...(indRow ? [indRow] : []), ...(ocRow ? [ocRow] : []),
+    ...abRows, ...(novo ? [] : [mot]), h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Fora de obra (opcional)"), loc, h("small", { className: "dica" }, "Use só para onde o veículo foi fora das obras, ex.: VIAJANDO, OFICINA externa")), ...(detRow ? [detRow] : []), ...(indRow ? [indRow] : []), ...(ocRow ? [ocRow] : []),
     h("div", { className: "lgrodape" },
       indBtn,
       h("button", { type: "button", className: "sec lgmini", "aria-expanded": String(!!ocAberta), onclick: () => { l.ocAberta = !ocAberta; redesenhar(); } }, "Ocorrência" + (l.ocorrencia || l.acao ? " •" : "")),
@@ -2779,8 +2889,16 @@ $("#lgsalvar").onclick = async () => {
   // inteiro. Esse apontamento antigo é descartado ao salvar; veículo só inativo continua preservado.
   const vendidoAntes = id => { const v = lgVeic(id); return v && v.ATIVO === "VENDIDO" && dataVenda(v) && lgDia > dataVenda(v); };
   const descartados = Object.keys(lgLinhas).filter(id => lgTem(lgLinhas[id]) && vendidoAntes(id)).map(id => lgNome(lgVeic(id)));
-  const d = lgDia, linhas = Object.entries(lgLinhas).filter(([id, l]) => lgTem(l) && lgVeic(id) && !vendidoAntes(id))
-    .map(([id, l]) => ({ "VEÍCULO": id, OBRAS: l.obras.filter(Boolean), ATIVIDADES: l.obras.map((o, i) => (o ? l.ativ[i] || "" : null)).filter(x => x !== null), MOTORISTA: listaMotoristas(l.motoristas.join(";")).join("; "), LOCAL: l.local || "", "OBSERVAÇÃO": l.obs,
+  const novoV = lgVisualNovo();
+  if (novoV) Object.values(lgLinhas).forEach(l => { lgGarantir(l); if (l.ativs.length) { lgOrdenar(l); l.ativs = l.ativs.filter(a => a.centros.length || a.atividade.trim()); lgSync(l); } });
+  const sel = Object.entries(lgLinhas).filter(([id, l]) => lgTem(l) && lgVeic(id) && !vendidoAntes(id));
+  if (novoV) { // atividade sem centro, ou dia antigo com término em outro dia (DATA_FIM não cabe nas atividades): não grava, para não perder dado
+    const x = sel.find(([, l]) => l.ativs.some(a => !a.centros.length)), y = sel.find(([, l]) => l.ativs.length && !l.comAtiv && l.dataFim > lgDia);
+    if (x) return aviso("Escolha o centro de custo de cada atividade de " + lgNome(lgVeic(x[0])) + ".", true);
+    if (y) return aviso(lgNome(lgVeic(y[0])) + " tem atividade encerrada em outro dia: salve este dia no visual anterior.", true);
+  } else { const x = sel.find(([, l]) => l.comAtiv); if (x) return aviso(lgNome(lgVeic(x[0])) + " tem atividades por horário: use o visual novo para salvar este dia.", true); }
+  const d = lgDia, linhas = sel
+    .map(([id, l]) => ({ "VEÍCULO": id, ...(novoV ? { ATIV: lgAtivEnvio(l) } : {}), OBRAS: l.obras.filter(Boolean), ATIVIDADES: l.obras.map((o, i) => (o ? l.ativ[i] || "" : null)).filter(x => x !== null), MOTORISTA: listaMotoristas(l.motoristas.join(";")).join("; "), LOCAL: l.local || "", "OBSERVAÇÃO": l.obs,
       INICIO: l.inicio || "", FIM: l.fim || "", FIM_DIA_SEGUINTE: l.fimDia && l.inicio && l.fim ? "SIM" : "", DATA_FIM: l.inicio && l.fim && l.dataFim > lgDia ? l.dataFim : "", STATUS: l.status || "", INDISP_MOTIVO: l.indisp ? String(l.motivo || "").trim() : "", INDISP_PREVISAO: l.indisp ? l.indPrev || "" : "", INDISP_RESP: l.indisp ? String(l.indResp || "").trim() : "",
       DETALHES: { horario: l.inicio && l.fim ? l.inicio + " - " + l.fim : l.inicio || l.fim || "", status: l.status || "", previsao: l.indisp ? l.indPrev || "" : "", ocorrencia: l.ocorrencia || "", acao: l.acao || "" } }));
   const ruim = linhas.find(x => x.INICIO && x.FIM && x.FIM < x.INICIO && !x.FIM_DIA_SEGUINTE || x.FIM_DIA_SEGUINTE && x.FIM >= x.INICIO && !x.DATA_FIM);
@@ -4430,8 +4548,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-23";
+const VERSAO = "v1.031226-24";
 const NOVIDADES = [
+  ["v1.031226-24", "04/12/2026", ["Apontamento Frota: atividades com centro de custo, horário e motorista próprios (em teste)."]],
   ["v1.031226-23", "04/12/2026", ["Apontamento Frota: cada obra do dia aparece em um sub-cartão, com botão para voltar ao visual anterior."]],
   ["v1.031226-22", "04/12/2026", ["RDA: a coluna Veículo / equipamento mostra também a descrição do veículo. Engenharia: finalizar ou reabrir várias obras de uma vez."]],
   ["v1.031226-21", "04/12/2026", ["Comercial e Engenharia: novos ícones na tela inicial."]],
