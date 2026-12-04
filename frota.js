@@ -537,7 +537,8 @@ const _vazioRDA = { empresa: "RB", responsavel: "", colaboradores: "", semSolici
 // Automático: colaboradores, seções 1, 2 e 6. Manual (salvo no dia): empresa, seções 3 a 5, fotos e visto. Sugestão: pendência "Manutenção: ...".
 function montarRDA(dataISO, { veiculos = [], linhasDia = [], anteriores = [], usuario = "", manual = null } = {}) {
   const m = { ..._vazioRDA, ...(manual || {}) }, porId = Object.fromEntries(veiculos.map(v => [v.ID, v]));
-  const nomeV = id => { const v = porId[id]; return v ? [_nomeV(v) || id, ...veiculos.filter(x => x["VINCULADO A"] === id && x.ATIVO !== "NÃO").map(_nomeV)].join(" + ") : id; };
+  const comDesc = v => [_nomeV(v), v["DESCRIÇÃO"]].filter(Boolean).join(" · "); // "CÓDIGO · PLACA · Descrição" (RDAs salvos só guardam o que o cadastro tinha: o nome é recalculado aqui)
+  const nomeV = id => { const v = porId[id]; return v ? [comDesc(v) || id, ...veiculos.filter(x => x["VINCULADO A"] === id && x.ATIVO !== "NÃO").map(comDesc)].join(" + ") : id; };
   const ordem = (a, b) => nomeV(a["VEÍCULO"]).localeCompare(nomeV(b["VEÍCULO"]), "pt-BR", { numeric: true });
   const linhas = linhasDia.filter(l => l.DATA == null || String(l.DATA).slice(0, 10) === dataISO).sort(ordem), S = v => String(v == null ? "" : v).trim();
   const atividades = [], indisponiveis = [], pendSug = [];

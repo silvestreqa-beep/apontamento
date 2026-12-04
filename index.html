@@ -321,6 +321,28 @@
   .lgcard.sug { border: 2px dashed #f59e0b; background: #fffbf2; }
   .lgcard.alt { border-left-color: #2563eb; }
   .lgativlab { display: block; margin-top: 4px; }
+  /* Engenharia: cartões de obra (faixa = tipo; selo = situação) e barra de seleção em lote */
+  .encard { border-left-width: 6px; border-left-color: #64748b; transition: box-shadow .15s, border-color .15s; }
+  .encard.cli { border-left-color: #b91c1c; }
+  .encard.sel { background: #fff5f5; border-color: #b91c1c; box-shadow: 0 0 0 1px #b91c1c; }
+  .encard:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .encard.fin b.entit { color: #52606d; }
+  .encab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .encab label { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; cursor: pointer; }
+  .encard input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; flex: none; accent-color: #b91c1c; cursor: pointer; }
+  .encod { display: inline-block; font-weight: 800; color: #b91c1c; background: #fee2e2; border-radius: 6px; padding: 1px 8px; font-size: 13px; }
+  .ensel { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; flex: none; }
+  .ensel.at { background: #dcfce7; color: #166534; }
+  .ensel.fi { background: #e5e7eb; color: #374151; }
+  .entipo { font-size: 12px; font-weight: 700; color: #52606d; text-transform: uppercase; letter-spacing: .04em; }
+  .encard .barra { margin: 0; }
+  .encard .barra button:hover { background: #fee2e2; border-color: #b91c1c; }
+  .encard .barra button:focus-visible, .enlote button:focus-visible, .encard input:focus-visible { outline: 3px solid #0071e3; outline-offset: 2px; }
+  .enlote { position: sticky; top: 0; z-index: 5; background: #fee2e2; border: 1px solid #b91c1c; border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .enlote[hidden] { display: none; }
+  .enlote b { color: #7f1d1d; margin-right: auto; }
+  .enlote button:disabled { opacity: .5; cursor: not-allowed; }
+  .enlote button.sec:hover:not(:disabled) { background: #fff; border-color: #b91c1c; }
   .lgcard select, .lgcard input { width: 100%; margin: 0; font: inherit; min-height: 40px; }
   .lgcampo { display: grid; gap: 6px; }
   .rotcc { color: var(--cor); font-weight: 800; } /* "Centro de custo" em destaque no rótulo "Centro de custo / Obra" */
@@ -1150,8 +1172,15 @@
     <select id="enfiltro" aria-label="Situação"><option value="ativas">Ativas</option><option value="fin">Finalizadas</option></select>
     <input type="search" id="enbusca" placeholder="Buscar abreviação, nome, código, local" aria-label="Buscar">
     <button id="ennovo">+ Obra</button>
+    <button type="button" class="sec" id="entodas">Selecionar todas as ativas</button>
   </div>
-  <p class="dica" id="encont"></p>
+  <p class="dica" id="encont" aria-live="polite"></p>
+  <div class="enlote" id="enlote" role="toolbar" aria-label="Ações em lote nas obras selecionadas" hidden>
+    <b id="ennsel" aria-live="polite"></b>
+    <button type="button" id="enfinsel">Finalizar selecionadas</button>
+    <button type="button" class="sec" id="enreabsel">Reabrir selecionadas</button>
+    <button type="button" class="sec" id="enlimpar">Limpar seleção</button>
+  </div>
   <div class="lgfgrade" id="enlista"></div>
   <dialog id="endlg" class="pergunta">
     <form id="enform">
@@ -4249,7 +4278,8 @@ $("#lrimg").onclick = () => {
 };
 
 // ---- MÓDULO ENGENHARIA: cadastro de obras. As regras (código, exclusão só sem apontamento, finalizar) ficam no servidor; aqui só a tela ----
-let enObras = null, enOrig = ""; // linhas da aba Obras; abreviação da obra aberta no diálogo ("" = nova)
+let enObras = null, enOrig = "", enSel = new Set(); // enSel: abreviações marcadas para o lote
+const enSit = o => (o.ATIVA === "NÃO" ? "fin" : "at"), enAb = o => String(o["ABREVIAÇÃO"]).trim(); // linhas da aba Obras; abreviação da obra aberta no diálogo ("" = nova)
 async function enAbrir() {
   if (!enObras) enObras = (await api("getObras")).linhas;
   enDesenhar();
@@ -4260,14 +4290,35 @@ function enDesenhar() {
   const lista = enObras.filter(o => String(o["ABREVIAÇÃO"]).trim() && (o.ATIVA === "NÃO") === fin)
     .filter(o => !q || [o["ABREVIAÇÃO"], o.NOME, o["CÓDIGO"], o.LOCAL].some(x => String(x || "").toUpperCase().includes(q)))
     .sort((a, b) => String(a["ABREVIAÇÃO"]).localeCompare(String(b["ABREVIAÇÃO"]), "pt-BR"));
-  $("#encont").textContent = lista.length + (fin ? " obra(s) finalizada(s)" : " obra(s) ativa(s)");
+  const nAt = enObras.filter(o => enAb(o) && enSit(o) === "at").length, nFin = enObras.filter(o => enAb(o) && enSit(o) === "fin").length;
+  $("#encont").textContent = nAt + " ativas · " + nFin + " finalizadas" + (lista.length !== (fin ? nFin : nAt) ? " (" + lista.length + " na busca)" : "");
   $("#enlista").replaceChildren(...lista.map(enCard));
+  enBarra();
+}
+// seleção ainda existente (obra pode ter sido excluída) separada por situação
+function enBarra() {
+  const por = o => enObras.filter(x => enSel.has(enAb(x)) && enSit(x) === o), nF = por("at").length, nR = por("fin").length, n = nF + nR;
+  enSel = new Set([...por("at"), ...por("fin")].map(enAb));
+  $("#enlote").hidden = !n;
+  $("#ennsel").textContent = n + (n === 1 ? " selecionada" : " selecionadas");
+  $("#enfinsel").disabled = !nF; $("#enreabsel").disabled = !nR;
+  $("#enfinsel").textContent = "Finalizar selecionadas" + (nF ? " (" + nF + ")" : ""); $("#enreabsel").textContent = "Reabrir selecionadas" + (nR ? " (" + nR + ")" : "");
+}
+async function enLote(fin) {
+  const abs = enObras.filter(o => enSel.has(enAb(o)) && enSit(o) === (fin ? "at" : "fin")).map(enAb);
+  if (!abs.length) return;
+  if (!(await confirmar(fin ? "Finalizar " + abs.length + " obras? Elas saem das opções de apontamento." : "Reabrir " + abs.length + " obras? Elas voltam às opções de apontamento."))) return;
+  try { enObras = (await api(fin ? "finalizarObras" : "reabrirObras", abs)).linhas; enSel.clear(); enDesenhar(); aviso(abs.length + (fin ? " obras finalizadas." : " obras reabertas.")); } catch (x) { /* o erro do servidor já foi mostrado por api() */ }
 }
 function enCard(o) {
   const ab = String(o["ABREVIAÇÃO"]).trim(), fin = o.ATIVA === "NÃO", et = etapasDe(o.ETAPAS);
-  return h("div", { className: "lgcard" },
-    h("b", {}, ab + (o.NOME && o.NOME !== ab ? " — " + o.NOME : "")),
-    h("small", {}, [o.TIPO, o["CÓDIGO"], o.LOCAL].filter(Boolean).join(" · ") || "sem tipo definido"),
+  return h("div", { className: "lgcard encard" + (o.TIPO === "CLIENTE" ? " cli" : "") + (fin ? " fin" : "") + (enSel.has(ab) ? " sel" : "") },
+    h("div", { className: "encab" },
+      h("label", {}, h("input", { type: "checkbox", checked: enSel.has(ab), "aria-label": "Selecionar a obra " + ab, onchange: e => { e.target.checked ? enSel.add(ab) : enSel.delete(ab); e.target.closest(".encard").classList.toggle("sel", e.target.checked); enBarra(); } }),
+        h("b", { className: "entit" }, ab + (o.NOME && o.NOME !== ab ? " — " + o.NOME : ""))),
+      h("span", { className: "ensel " + (fin ? "fi" : "at") }, fin ? "Finalizada" : "Ativa")),
+    ...(o["CÓDIGO"] ? [h("div", {}, h("span", { className: "encod" }, o["CÓDIGO"]))] : []),
+    h("small", {}, h("span", { className: "entipo" }, o.TIPO || "sem tipo definido"), o.LOCAL ? " · " + o.LOCAL : ""),
     ...(et.length ? [h("small", {}, "Etapas: " + et.join(", "))] : []),
     ...(fin ? [h("small", {}, o.FINALIZADA_EM ? "Finalizada em " + enData(o.FINALIZADA_EM) : "Finalizada (sem data)")] : []),
     h("div", { className: "barra" },
@@ -4295,6 +4346,14 @@ function enEditar(o) {
   $("#endlg").showModal(); (enOrig ? $("#ennome") : $("#enab")).focus();
 }
 $("#ennovo").onclick = () => enEditar(null);
+$("#enfinsel").onclick = () => enLote(true); $("#enreabsel").onclick = () => enLote(false);
+$("#enlimpar").onclick = () => { enSel.clear(); enDesenhar(); };
+$("#entodas").onclick = () => { // marca as ativas (respeitando a busca) e mostra a lista de ativas
+  $("#enfiltro").value = "ativas";
+  const q = $("#enbusca").value.trim().toUpperCase();
+  enObras.filter(o => enAb(o) && enSit(o) === "at" && (!q || [o["ABREVIAÇÃO"], o.NOME, o["CÓDIGO"], o.LOCAL].some(x => String(x || "").toUpperCase().includes(q)))).forEach(o => enSel.add(enAb(o)));
+  enDesenhar();
+};
 $("#encancelar").onclick = () => $("#endlg").close();
 ["#enfiltro", "#enbusca"].forEach(i => { $(i).oninput = () => enObras && enDesenhar(); });
 $("#enform").onsubmit = async e => {
@@ -4345,8 +4404,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-21";
+const VERSAO = "v1.031226-22";
 const NOVIDADES = [
+  ["v1.031226-22", "04/12/2026", ["RDA: a coluna Veículo / equipamento mostra também a descrição do veículo. Engenharia: finalizar ou reabrir várias obras de uma vez."]],
   ["v1.031226-21", "04/12/2026", ["Comercial e Engenharia: novos ícones na tela inicial."]],
   ["v1.031226-20", "03/12/2026", ["Correção: abertura da Logística (RDA) carregada em 1 única chamada ao servidor."]],
   ["v1.031226-19", "03/12/2026", ["Correção: abertura do RDA (aba inicial da Logística) sem chamadas paralelas que travavam o servidor."]],
