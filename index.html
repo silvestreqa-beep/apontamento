@@ -695,6 +695,7 @@
     <input type="search" id="fbusca" placeholder="Buscar nome">
     <button class="sec" id="bfil" aria-expanded="false"></button>
     <button class="sec" id="blimpar">Limpar filtros</button>
+    <button class="sec" id="bexcel" data-escrita title="Baixar o que está na tela, ou um período com filtros">Exportar Excel</button>
     <span id="ncont"></span>
   </div>
   <div class="barra" data-escrita>
@@ -847,6 +848,42 @@
   </div>
   <div id="atvlista"></div>
   <div class="barra"><button type="button" class="sec" id="atvfechar">Fechar</button></div>
+</dialog>
+
+<dialog id="xdlg" class="pergunta" aria-label="Exportar Excel" style="max-width:min(96vw,1000px);max-height:92vh;overflow:auto">
+  <b>Exportar Excel</b>
+  <p class="dica" id="xdica"></p>
+  <p class="dica"><b>1. Tela atual</b></p>
+  <div class="barra">
+    <button type="button" class="sec" id="xtelaver">Visualizar tela</button>
+    <button type="button" id="xtelabx">Baixar tela</button>
+  </div>
+  <p class="dica"><b>2. Período com filtros</b> (lê o histórico salvo no servidor)</p>
+  <div class="barra">
+    <label>De <input type="date" id="xpde"></label>
+    <label>Até <input type="date" id="xpate"></label>
+  </div>
+  <div class="barra">
+    <select id="xpequipe" aria-label="Equipe"></select>
+    <select id="xpfuncao" aria-label="Função"></select>
+    <select id="xptc" aria-label="TC"></select>
+    <select id="xpobra" aria-label="Obra"></select>
+  </div>
+  <div class="barra">
+    <button type="button" class="sec" id="xperver">Visualizar período</button>
+    <button type="button" id="xperbx">Baixar período</button>
+  </div>
+  <div id="xprev" hidden>
+    <p class="dica" id="xprevtit"></p>
+    <div class="rolagem"><table id="xprevtab"></table></div>
+    <div class="barra">
+      <button type="button" id="xbaixar">Baixar esta prévia</button>
+      <button type="button" class="sec" id="xprevfechar">Fechar prévia</button>
+    </div>
+  </div>
+  <div class="barra">
+    <button type="button" class="sec" id="xfechar">Fechar</button>
+  </div>
 </dialog>
 
 <dialog id="usrdlg" class="pergunta" aria-label="Usuários">
@@ -2513,22 +2550,90 @@ $("#bhist").onclick = async () => {
 // ---- EXPORTAR ----
 const DIAS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 const XCOLS = ["DATA", "DIA", "EQUIPE", "NOME", "FUNÇÃO", "CLASSIFICAÇÃO", "EMPRESA", "TC", "MANHÃ", "OBRA MANHÃ", "ATIVIDADE MANHÃ", "TARDE", "OBRA TARDE", "ATIVIDADE TARDE", "TAREFA", "OBSERVAÇÃO"];
+// Montagem da planilha: a mesma para o Histórico (período completo) e para o Exportar Excel do Apontamento
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const ordenarApont = ls => ls.sort((a, b) => a.DATA.localeCompare(b.DATA) || String(a.NOME).localeCompare(String(b.NOME), "pt-BR"));
+const linhaApont = l => XCOLS.map(c => c === "DIA" ? DIAS[new Date(l.DATA + "T12:00:00").getDay()] : l[c]);
+const abaApont = ap => ({ nome: "Apontamentos", cabecalho: XCOLS, colunasData: [0], linhas: ap.map(linhaApont) });
+const tabelaXlsx = (nome, t) => ({ nome, cabecalho: t.cabecalho, linhas: t.linhas.map(l => t.cabecalho.map(c => l[c])) });
+function baixarXlsx(abas, nomeArquivo) {
+  const a = h("a", { href: URL.createObjectURL(new Blob([gerarXlsx(abas)], { type: XLSX_MIME })), download: nomeArquivo });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
 $("#bxlsx").onclick = async () => {
   const de = $("#xde").value, ate = $("#xate").value;
   if (!de || !ate) return aviso("Escolha as datas De e Até.", true);
   if (de > ate) return aviso("A data De deve ser anterior ou igual à data Até.", true);
   aviso("Gerando o Excel...");
   const d = await api("exportar", de, ate);
-  const tabela = (nome, t) => ({ nome, cabecalho: t.cabecalho, linhas: t.linhas.map(l => t.cabecalho.map(c => l[c])) });
-  const ap = d.apontamentos.sort((a, b) => a.DATA.localeCompare(b.DATA) || String(a.NOME).localeCompare(String(b.NOME), "pt-BR"));
-  const abas = [{ nome: "Apontamentos", cabecalho: XCOLS, colunasData: [0],
-    linhas: ap.map(l => XCOLS.map(c => c === "DIA" ? DIAS[new Date(l.DATA + "T12:00:00").getDay()] : l[c])) },
-    tabela("Pessoas", d.pessoas), tabela("Obras", d.obras), tabela("Funções", d.funcoes), tabela("Situações", d.situacoes)];
-  const a = h("a", { href: URL.createObjectURL(new Blob([gerarXlsx(abas)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })), download: `Apontamento_${de}_a_${ate}.xlsx` });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  const ap = ordenarApont(d.apontamentos);
+  baixarXlsx([abaApont(ap), tabelaXlsx("Pessoas", d.pessoas), tabelaXlsx("Obras", d.obras), tabelaXlsx("Funções", d.funcoes), tabelaXlsx("Situações", d.situacoes)], `Apontamento_${de}_a_${ate}.xlsx`);
   aviso(ap.length + " apontamento(s) exportado(s).");
 };
+
+// Exportar Excel do Apontamento Diário: caixa com duas opções
+const comTodos = (sel, rotulo, itens) => sel.replaceChildren(h("option", { value: "" }, rotulo),
+  ...[...new Set(itens.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")).map(x => h("option", { value: x }, x)));
+// Cada opção monta a planilha (abas + nome) sem baixar; a prévia mostra exatamente o que o "Baixar" grava
+let previa = null;
+function abrirExcelApont() {
+  if (!dataCarregada) return aviso("Carregue um dia antes de exportar.", true);
+  const pend = alteradas().length;
+  $("#xdica").textContent = pend
+    ? `Há ${pend} linha(s) com alterações não salvas: o arquivo sai com o que está na tela.`
+    : `Dia ${br(dataCarregada)}: sai só quem tem manhã ou tarde preenchida.`;
+  comTodos($("#xpequipe"), "Todas as equipes", cad.pessoas.map(p => p.EQUIPE));
+  comTodos($("#xpfuncao"), "Todas as funções", cad.funcoes.map(f => f["FUNÇÃO"]));
+  comTodos($("#xptc"), "Todos os TC", valores("TC"));
+  comTodos($("#xpobra"), "Todas as obras", opcoesObras(cad.obras).map(o => o.value));
+  if (!$("#xpde").value) { $("#xpde").value = hoje.slice(0, 8) + "01"; $("#xpate").value = hoje; }
+  fecharPrevia();
+  $("#xdlg").showModal();
+}
+function fecharPrevia() { previa = null; $("#xprev").hidden = true; }
+// Filtro atual: as linhas que não estão escondidas pelo filtro/busca da grade
+function montarTela() {
+  const ls = linhas.filter(r => !r._tr.hidden && (r["MANHÃ"] || r.TARDE)).map(r => ({ ...r, DATA: dataCarregada }));
+  if (!ls.length) { aviso("Nenhuma linha preenchida na tela com esse filtro.", true); return null; }
+  const ap = ordenarApont(ls);
+  return { ap, nome: `Apontamento_${dataCarregada}_tela.xlsx`, abas: [abaApont(ap)] };
+}
+// Período + equipe, função, TC e obra (a obra vale se estiver na manhã ou na tarde)
+async function montarPeriodo() {
+  const de = $("#xpde").value, ate = $("#xpate").value;
+  if (!de || !ate) return aviso("Escolha as datas De e Até.", true), null;
+  if (de > ate) return aviso("A data De deve ser anterior ou igual à data Até.", true), null;
+  const f = { EQUIPE: $("#xpequipe").value, "FUNÇÃO": $("#xpfuncao").value, TC: $("#xptc").value, OBRA: $("#xpobra").value };
+  const passa = l => (!f.EQUIPE || l.EQUIPE === f.EQUIPE) && (!f["FUNÇÃO"] || l["FUNÇÃO"] === f["FUNÇÃO"]) && (!f.TC || l.TC === f.TC)
+    && (!f.OBRA || l["OBRA MANHÃ"] === f.OBRA || l["OBRA TARDE"] === f.OBRA);
+  aviso("Carregando o período...");
+  const d = await api("exportar", de, ate);
+  const ap = ordenarApont(d.apontamentos.filter(passa));
+  aviso("");
+  return { ap, nome: `Apontamento_${de}_a_${ate}.xlsx`,
+    abas: [abaApont(ap), tabelaXlsx("Pessoas", d.pessoas), tabelaXlsx("Obras", d.obras), tabelaXlsx("Funções", d.funcoes), tabelaXlsx("Situações", d.situacoes)] };
+}
+function mostrarPrevia(p) {
+  previa = p;
+  $("#xprevtit").textContent = p.ap.length ? `${p.ap.length} apontamento(s) · ${p.nome}` : `Nenhum apontamento encontrado · ${p.nome}`;
+  $("#xprevtab").replaceChildren(
+    h("thead", {}, h("tr", {}, ...XCOLS.map(c => h("th", {}, c)))),
+    h("tbody", {}, ...p.ap.map(l => h("tr", {}, ...linhaApont(l).map((v, i) => h("td", {}, i === 0 ? br(v) : v ?? ""))))));
+  $("#xbaixar").disabled = !p.ap.length;
+  $("#xprev").hidden = false;
+  $("#xprev").scrollIntoView({ block: "nearest" });
+}
+const baixarPrevia = p => { baixarXlsx(p.abas, p.nome); aviso(p.ap.length + " apontamento(s) exportado(s)."); };
+$("#bexcel").onclick = abrirExcelApont;
+$("#xtelaver").onclick = () => { const p = montarTela(); if (p) mostrarPrevia(p); };
+$("#xtelabx").onclick = () => { const p = montarTela(); if (p) baixarPrevia(p); };
+$("#xperver").onclick = async () => { const p = await montarPeriodo(); if (p) mostrarPrevia(p); };
+$("#xperbx").onclick = async () => { const p = await montarPeriodo(); if (p) baixarPrevia(p); };
+$("#xbaixar").onclick = () => previa && baixarPrevia(previa);
+$("#xprevfechar").onclick = fecharPrevia;
+$("#xfechar").onclick = () => $("#xdlg").close();
 
 // ---- MÓDULO LOGÍSTICA (frota): regras de cálculo em frota.js; aqui só a tela ----
 const frotas = () => eu && eu.perfil === "FROTAS";
@@ -4548,8 +4653,10 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-24";
+const VERSAO = "v1.031226-26";
 const NOVIDADES = [
+  ["v1.031226-26", "04/12/2026", ["Exportar Excel: visualize antes de baixar, na tela ou no período filtrado."]],
+  ["v1.031226-25", "04/12/2026", ["Apontamento Diário: botão Exportar Excel, com o filtro atual da tela ou um período filtrado por equipe, função, TC e obra."]],
   ["v1.031226-24", "04/12/2026", ["Apontamento Frota: atividades com centro de custo, horário e motorista próprios (em teste)."]],
   ["v1.031226-23", "04/12/2026", ["Apontamento Frota: cada obra do dia aparece em um sub-cartão, com botão para voltar ao visual anterior."]],
   ["v1.031226-22", "04/12/2026", ["RDA: a coluna Veículo / equipamento mostra também a descrição do veículo. Engenharia: finalizar ou reabrir várias obras de uma vez."]],
