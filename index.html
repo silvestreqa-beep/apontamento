@@ -350,6 +350,14 @@
   .lgslot { display: flex; gap: 6px; }
   .lgslot select { flex: 1; min-width: 0; }
   .lgx { flex: none; width: 40px; padding: 0; }
+  /* Visual novo: cada obra do dia em um sub-cartão (alternável em #lgvisual; chave localStorage "frotaVisual") */
+  .lgvisbar { margin: 4px 0 8px; }
+  .lgsub { background: var(--cor-claro); border-left: 5px solid var(--cor); border-radius: 8px; padding: 8px 10px; display: grid; gap: 6px; min-width: 0; }
+  .lgsubtop { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .lgsubnum { flex: none; background: var(--cor); color: #fff; border-radius: 999px; min-width: 24px; height: 24px; display: inline-grid; place-items: center; font-weight: 800; font-size: 13px; }
+  .lgsubtit { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .lgsub .lgx:hover, .lgvisbar button:hover { border-color: #b91c1c; }
+  .lgsub button:focus-visible, .lgsub select:focus-visible, .lgsub input:focus-visible, .lgvisbar button:focus-visible { outline: 3px solid #0071e3; outline-offset: 2px; }
   .lgmini { min-height: 34px; padding: 2px 12px; font-size: 14px; justify-self: start; }
   .lgrodape { display: flex; gap: 6px; flex-wrap: wrap; }
   .lgtag { justify-self: start; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; margin-top: 3px; }
@@ -875,6 +883,7 @@
 <input type="file" id="lgcamarq" accept="image/*" capture="environment" hidden>
 <input type="file" id="lgcamgal" accept="image/*" hidden>
 <section id="lgapont" hidden>
+  <div class="lgvisbar"><button type="button" class="sec lgmini" id="lgvisual" aria-pressed="true">Visual: novo ⇄ anterior</button></div>
   <div class="lgbanner" id="lgban2"></div>
   <div class="barra lgdatabar">
     <button class="sec" id="lgant" aria-label="Dia anterior">‹</button>
@@ -2612,8 +2621,12 @@ function lgPorGrupo(vs, cartao) {
     return doGrupo.length ? [h("div", { className: "lggrupo" }, rot, h("small", {}, doGrupo.length + (doGrupo.length === 1 ? " veículo" : " veículos"))), ...doGrupo.map(cartao)] : [];
   });
 }
+// Visual dos cartões: "novo" (sub-cartão por obra, padrão) ou "anterior" (lista simples); escolha salva em localStorage "frotaVisual"
+const lgVisualNovo = () => localStorage.getItem("frotaVisual") !== "anterior";
+function lgVisualBtn() { const b = $("#lgvisual"), n = lgVisualNovo(); b.setAttribute("aria-pressed", String(n)); b.textContent = "Visual: " + (n ? "novo" : "anterior") + " ⇄ " + (n ? "anterior" : "novo"); b.title = "Alternar entre o visual novo (sub-cartões por obra) e o anterior"; }
+$("#lgvisual").onclick = () => { localStorage.setItem("frotaVisual", lgVisualNovo() ? "anterior" : "novo"); lgDesenhar(); };
 function lgDesenhar() {
-  const vs = lgAtivos(); lgBanners();
+  const vs = lgAtivos(); lgBanners(); lgVisualBtn();
   // sugestões de Local / destino: os já usados nos meses carregados e no dia em edição
   $("#lglocais").replaceChildren(...[...new Set([...Object.values(lgMeses).flat().map(a => a.LOCAL), ...Object.values(lgLinhas).map(l => l.local)].map(x => String(x || "").trim()).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, "pt-BR")).map(x => h("option", { value: x })));
@@ -2667,7 +2680,8 @@ function lgCartaoLeitura(v) {
   const hora = l.fimDia && l.inicio && l.fim ? l.inicio + " → " + l.fim + " (+1)" : l.inicio || l.fim ? (l.inicio || "") + " – " + (l.fim || "") : "";
   return h("div", { className: "lgcard " + k },
     h("div", { className: "lgtop" }, lgSlotFoto(v), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""), h("span", { className: "lgtag " + k }, t))),
-    ...(centros.length ? centros.flatMap((c, i) => linha(i ? "Centro de custo / Obra " + (i + 1) : "Centro de custo / Obra", c)) : []),
+    ...(centros.length ? (lgVisualNovo() ? centros.map((c, i) => h("div", { className: "lgsub" }, h("div", { className: "lgsubtop" }, h("span", { className: "lgsubnum" }, String(i + 1)), h("span", { className: "lgsubtit" }, lgRotCentro())), h("div", {}, c)))
+      : centros.flatMap((c, i) => linha(i ? "Centro de custo / Obra " + (i + 1) : "Centro de custo / Obra", c))) : []),
     ...lgAbertasDe(v.ID).flatMap(a => linha(a.dias > DIAS_ABERTA ? "Em aberto há " + a.dias + " dias" : "Em andamento desde " + br(a.DATA).slice(0, 5) + " às " + a.INICIO, lgTextoAb(a))),
     ...linha(rotuloMotoristas(l.motoristas), l.motoristas.join(", ")), ...linha("Fora de obra", l.local), ...linha("Horário", hora), ...linha("Status", { C: "Concluída", A: "Em andamento", P: "Pendente" }[l.status]),
     ...(l.indisp ? linha("Indisponível", [l.motivo, l.indPrev ? "previsão " + br(l.indPrev) : "", l.indResp ? "resp. " + l.indResp : ""].filter(Boolean).join(" · ") || "sim") : []),
@@ -2688,6 +2702,18 @@ function lgCartao(v) {
     return h("div", {}, h("div", { className: "lgslot" }, s, ...(l.obras.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este centro de custo / obra", "aria-label": "Remover este centro de custo / obra",
       onclick: () => { if (l.obras[i]) edit(rem); else { rem(); redesenhar(); } } }, "✕")] : [])), ...(l.obras[i] ? [lgAtividades(l, i, pintar)] : []));
   });
+  // Visual novo: o mesmo l.obras/l.ativ (alinhados por índice), cada obra em um sub-cartão; remover leva obra e atividade do mesmo índice
+  const novo = lgVisualNovo();
+  const subs = novo ? l.obras.map((o, i) => {
+    const s = lgSelectCusto(o); s.onchange = () => edit(() => { l.obras[i] = s.value; });
+    const rem = () => { l.obras.splice(i, 1); l.ativ.splice(i, 1); };
+    return h("div", { className: "lgsub" },
+      h("div", { className: "lgsubtop" }, h("span", { className: "lgsubnum", title: "Obra " + (i + 1) }, String(i + 1)),
+        h("div", { className: "lgsubtit" }, lgRotCentro(), h("div", {}, h("b", {}, o || "— escolha a obra —"))),
+        ...(l.obras.length > 1 ? [h("button", { type: "button", className: "sec lgx", title: "Remover este centro de custo / obra", "aria-label": "Remover este centro de custo / obra " + (i + 1),
+          onclick: () => { if (l.obras[i]) edit(rem); else { rem(); redesenhar(); } } }, "✕")] : [])),
+      s, ...(o ? [lgAtividades(l, i, pintar)] : []));
+  }) : [];
   // motoristas/operadores do dia: um select cada (até MAX_MOTORISTAS); o mesmo nome não repete entre os selects
   if (!l.motoristas.length) l.motoristas.push("");
   const motSlots = l.motoristas.map((m, i) => {
@@ -2734,7 +2760,7 @@ function lgCartao(v) {
   const c = h("div", {},
     h("div", { className: "lgtop" }, lgSlotFoto(v), h("div", {}, h("b", {}, lgNome(v)), h("small", {}, v["DESCRIÇÃO"] || ""),
       ...acopl.map(x => h("small", {}, "+ " + (x.CATEGORIA || "acoplado").toLowerCase() + " " + (x.PLACA || x["CÓDIGO"]))), tag, ...lgBotoesFoto(v))),
-    h("div", { className: "lgcampo" }, h("span", { className: "lgrot" }, lgRotCentro()), h("small", { className: "dica" }, "Em qual obra o veículo trabalhou hoje? Se não foi para obra, escolha a situação."), ...slots,
+    h("div", { className: "lgcampo" }, ...(novo ? [] : [h("span", { className: "lgrot" }, lgRotCentro())]), h("small", { className: "dica" }, "Em qual obra o veículo trabalhou hoje? Se não foi para obra, escolha a situação."), ...(novo ? subs : slots),
       ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " obras")] : []),
       ...(l.obras.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => { l.obras.push(""); l.ativ.push(""); redesenhar(); } }, "+ dividir com outro centro de custo / obra")] : [])),
     ...abRows, mot, h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Fora de obra (opcional)"), loc, h("small", { className: "dica" }, "Use só para onde o veículo foi fora das obras, ex.: VIAJANDO, OFICINA externa")), ...(detRow ? [detRow] : []), ...(indRow ? [indRow] : []), ...(ocRow ? [ocRow] : []),
@@ -4404,8 +4430,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-22";
+const VERSAO = "v1.031226-23";
 const NOVIDADES = [
+  ["v1.031226-23", "04/12/2026", ["Apontamento Frota: cada obra do dia aparece em um sub-cartão, com botão para voltar ao visual anterior."]],
   ["v1.031226-22", "04/12/2026", ["RDA: a coluna Veículo / equipamento mostra também a descrição do veículo. Engenharia: finalizar ou reabrir várias obras de uma vez."]],
   ["v1.031226-21", "04/12/2026", ["Comercial e Engenharia: novos ícones na tela inicial."]],
   ["v1.031226-20", "03/12/2026", ["Correção: abertura da Logística (RDA) carregada em 1 única chamada ao servidor."]],
