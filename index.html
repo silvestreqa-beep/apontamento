@@ -216,10 +216,6 @@
   #rdaframe { display: block; border: 0; transform-origin: 0 0; }
   .modcard.lg .modicone { background: linear-gradient(145deg, #f97316, #f59e0b); }
   .modcard.ql .modicone { background: linear-gradient(145deg, #14b8a6, #0f766e); }
-  /* Comercial (rosa) e Engenharia (vermelho): ícones provisórios em SVG inline (.modicone-prov); trocar por <img> (como nos outros cartões) quando os ícones definitivos chegarem */
-  .modicone-prov svg { width: 72px; height: 72px; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .modcard.co .modicone-prov svg { stroke: #be185d; }
-  .modcard.en .modicone-prov svg { stroke: #b91c1c; }
   .modcard.soon { cursor: default; opacity: .7; }
   .modcard.soon:hover { transform: none; box-shadow: 0 1px 2px #0000000d, 0 8px 28px #0000001a; }
   .modcard.soon .abrir { color: #be185d; }
@@ -640,13 +636,13 @@
     </button>
     <!-- Comercial: só placeholder, ainda sem módulo (botão desabilitado) -->
     <button type="button" class="modcard co soon" data-modulo="comercial" disabled aria-disabled="true">
-      <span class="modicone modicone-prov"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="15" width="36" height="25" rx="4"/><path d="M17 15v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4M6 26h36M21 26v4h6v-4"/></svg></span>
+      <span class="modicone"><img src="modulo-comercial.png" alt=""></span>
       <h3>Comercial</h3>
       <p>Propostas, clientes e contratos. Módulo previsto para uma próxima versão.</p>
       <span class="abrir">Em breve</span>
     </button>
     <button type="button" class="modcard en" data-modulo="engenharia">
-      <span class="modicone modicone-prov"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 30a15 15 0 0 1 30 0M5 30h38v5H5zM24 11v10M17 14l2 7M31 14l-2 7"/></svg></span>
+      <span class="modicone"><img src="modulo-engenharia.png" alt=""></span>
       <h3>Engenharia</h3>
       <p>Cadastro de obras: criar, editar, categorizar, excluir e finalizar. Obra finalizada deixa de aparecer nos apontamentos.</p>
       <span class="abrir">Abrir ›</span>
@@ -4349,8 +4345,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-20";
+const VERSAO = "v1.031226-21";
 const NOVIDADES = [
+  ["v1.031226-21", "04/12/2026", ["Comercial e Engenharia: novos ícones na tela inicial."]],
   ["v1.031226-20", "03/12/2026", ["Correção: abertura da Logística (RDA) carregada em 1 única chamada ao servidor."]],
   ["v1.031226-19", "03/12/2026", ["Correção: abertura do RDA (aba inicial da Logística) sem chamadas paralelas que travavam o servidor."]],
   ["v1.031226-18", "03/12/2026", ["Correção: abertura da Logística muito mais rápida, sem chamadas duplicadas ao servidor."]],
