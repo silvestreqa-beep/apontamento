@@ -219,6 +219,8 @@
   .modcard.soon { cursor: default; opacity: .7; }
   .modcard.soon:hover { transform: none; box-shadow: 0 1px 2px #0000000d, 0 8px 28px #0000001a; }
   .modcard.soon .abrir { color: #be185d; }
+  .modcard.adm .modicone { background: linear-gradient(145deg, #9ca3af, #4b5563); }
+  .modcard.plan .modicone { background: linear-gradient(145deg, #be123c, #7f1d1d); }
   /* MÓDULO QUALIDADE */
   #qlpdlg, #qlidlg { width: min(900px, 96vw); max-width: 96vw; max-height: 92vh; overflow: auto; }
   #qlidlg { width: min(640px, 94vw); }
@@ -689,6 +691,19 @@
       <h3>Engenharia</h3>
       <p>Cadastro de obras: criar, editar, categorizar, excluir e finalizar. Obra finalizada deixa de aparecer nos apontamentos.</p>
       <span class="abrir">Abrir ›</span>
+    </button>
+    <!-- Administração e Planejamento: só placeholders, ainda sem módulo (botões desabilitados) -->
+    <button type="button" class="modcard adm soon" data-modulo="administracao" disabled aria-disabled="true">
+      <span class="modicone"><img src="modulo-administracao.png" alt=""></span>
+      <h3>Administração</h3>
+      <p>Módulo previsto para uma próxima versão.</p>
+      <span class="abrir">Em breve</span>
+    </button>
+    <button type="button" class="modcard plan soon" data-modulo="planejamento" disabled aria-disabled="true">
+      <span class="modicone"><img src="modulo-planejamento.png" alt=""></span>
+      <h3>Planejamento</h3>
+      <p>Módulo previsto para uma próxima versão.</p>
+      <span class="abrir">Em breve</span>
     </button>
   </div>
 </section>
@@ -1958,7 +1973,7 @@ async function resumo() {
     cartaoAus.onclick = () => { if (!cartaoAus.classList.toggle("toggled")) cartaoAus.blur(); };
     cartaoAus.append(h("small", { className: "ver" }, "ver nomes ▾"), h("div", { className: "painelaus" },
       ...aus.pessoas.map(p => { const m = h("span", {}, p.motivo); pintar(m, p.motivo);
-        return h("div", {}, p.nome + " — ", m, p.foraDaTaxa ? h("small", {}, " (fora da taxa)") : ""); })));
+        return h("div", {}, p.nome + " — ", m, p.foraDaTaxa ? h("small", {}, " (fora da taxa)") : "", p.falta && p.equipe ? h("small", { className: "dica" }, " · " + p.equipe) : ""); })));
   }
   $("#rsaida").replaceChildren(
     h("div", { className: "rtopo" }, h("h2", {}, "Resumo do dia"), h("span", { className: "chip" }, `${br(dataR)} · ${turnoR}`)),
@@ -2851,13 +2866,10 @@ function lgAtividades(l, i, pintar) {
 }
 const lgRotCentro = maiusc => h("span", {}, h("b", { className: "rotcc" }, maiusc ? "CENTRO DE CUSTO" : "Centro de custo"), maiusc ? " / OBRA" : " / Obra");
 const lgEstado = l => (!lgTem(l) ? ["vazio", "sem obra"] : l.st === "alterado" ? ["alt", "alterado"] : l.st === "sugerido" ? ["sug", "sugerido · igual a " + br(l.de).slice(0, 5)] : ["salvo", "salvo"]);
-// Visual novo: bloco "Motorista padrão do dia" + linha do tempo das atividades + "+ Adicionar atividade". editA redesenha o cartão; mudarA só atualiza o estado.
+// Visual novo: linha do tempo das atividades + "+ Adicionar atividade". Nova atividade já vem com l.motPadrao (pré-preenchimento, sem campo próprio). editA redesenha o cartão; mudarA só atualiza o estado.
 function lgAtivsUI(l, v, editA, mudarA) {
-  const mp = lgSelectMotorista(l.motPadrao, v.CATEGORIA); lgMarca(mp, "aria-label", "Motorista padrão do dia");
-  mp.onchange = () => { const ant = l.motPadrao; l.motPadrao = mp.value; editA(() => l.ativs.forEach(a => { const m = a.motoristas.filter(Boolean); if (!m.length || (m.length === 1 && m[0] === ant)) a.motoristas = mp.value ? [mp.value] : []; })); };
   const lista = l.ativs.map((a, i) => (i === l.abertaIdx ? lgFormAtiv(l, v, a, i, editA, mudarA) : lgResumoAtiv(l, a, i, editA)));
-  return [h("label", { className: "lgativlab" }, h("span", { className: "lgrot" }, "Motorista padrão do dia"), mp, h("small", { className: "dica" }, "Cada atividade já vem com este motorista; troque na atividade quando mudar.")),
-    h("div", { className: "lgtimeline" }, ...lista),
+  return [h("div", { className: "lgtimeline" }, ...lista),
     ...(l.ativs.length < 10 ? [h("button", { type: "button", className: "sec lgmini", onclick: () => editA(() => { l.ativs.push({ ...lgAtivVazia(), motoristas: l.motPadrao ? [l.motPadrao] : [] }); l.abertaIdx = l.ativs.length - 1; }) }, "+ Adicionar atividade")] : []),
     ...(l.obras.length > 1 ? [h("small", { className: "dica" }, "dia dividido igualmente entre " + l.obras.length + " obras (horário é só histórico)")] : [])];
 }
@@ -4774,8 +4786,11 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-27";
+const VERSAO = "v1.031226-30";
 const NOVIDADES = [
+  ["v1.031226-30", "07/12/2026", ["Início: novos cartões Administração e Planejamento (em breve), com ícones próprios."]],
+  ["v1.031226-29", "07/12/2026", ["Resumo: nas faltas da lista de ausências aparece, em cinza, a equipe de cada pessoa."]],
+  ["v1.031226-28", "04/12/2026", ["Apontamento Frota: removido o campo de motorista padrão; as atividades novas continuam já vindo com o motorista do dia."]],
   ["v1.031226-27", "04/12/2026", ["Engenharia: cadastro de empresas (nossas empresas e clientes) com logo; cada obra mostra o contratante e o cliente final, com a logo."]],
   ["v1.031226-26", "04/12/2026", ["Exportar Excel: visualize antes de baixar, na tela ou no período filtrado."]],
   ["v1.031226-25", "04/12/2026", ["Apontamento Diário: botão Exportar Excel, com o filtro atual da tela ou um período filtrado por equipe, função, TC e obra."]],
