@@ -614,6 +614,10 @@
 #avisoversao h2{font-size:28px;margin:0 0 12px}
 #avisoversao p{font-size:18px;line-height:1.4;margin:0 0 24px}
 #avisoversao button{font-size:18px;font-weight:600;padding:14px 24px;border:0;border-radius:10px;background:#1f6feb;color:#fff;cursor:pointer}
+#avisoversao .avisoversao-botoes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#avisoversao button.sec{background:#e4e7eb;color:#1f2933}
+#versaobanner{position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;background:#1f6feb;color:#fff;padding:8px 16px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#versaobanner button{font-size:14px;font-weight:600;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#1f6feb;cursor:pointer}
 </style>
 </head>
 <body>
@@ -5449,8 +5453,9 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-43";
+const VERSAO = "v1.031226-44";
 const NOVIDADES = [
+  ["v1.031226-44", "07/12/2026", ["Aviso de atualização: dá para fechar o aviso e continuar trabalhando; uma faixa no topo lembra de sair quando for a hora."]],
   ["v1.031226-43", "07/12/2026", ["Aviso de atualização: quando sai uma versão nova, uma tela grande avisa e pede para sair e entrar de novo."]],
   ["v1.031226-42", "07/12/2026", ["Administração: cadastro de RH das pessoas (CPF, PIS, admissão, salário e contrato), visível só para o administrador."]],
   ["v1.031226-41", "07/12/2026", ["Comercial: a lista de propostas carrega mais rápido (as seções só são pedidas ao abrir a proposta); validação de data corrigida, que aceitava datas inexistentes."]],
@@ -5689,12 +5694,22 @@ async function versaoPublicada() {
   return m ? m[1] : "";
 }
 function avisoAtualizacao(nova) {
-  if ($("#avisoversao")) return;
+  if ($("#avisoversao") || $("#versaobanner")) return;
+  const sairAgora = () => $("#bsair").click();
+  // Fechar: a pessoa salva o que estava fazendo; a faixa no topo continua avisando até sair
+  const fechar = () => { $("#avisoversao").remove(); mostrarFaixaAtualizacao(nova, sairAgora); };
   document.body.append(h("div", { id: "avisoversao", role: "alertdialog" },
     h("div", { className: "avisoversao-caixa" },
       h("h2", {}, "Nova versão disponível"),
-      h("p", {}, `A versão ${nova} foi publicada. Saia e entre novamente para atualizar o aplicativo.`),
-      h("button", { type: "button", onclick: () => $("#bsair").click() }, "Sair e entrar de novo"))));
+      h("p", {}, `A versão ${nova} foi publicada. Salve o que estiver fazendo e saia para atualizar o aplicativo.`),
+      h("div", { className: "avisoversao-botoes" },
+        h("button", { type: "button", className: "sec", onclick: fechar }, "Fechar"),
+        h("button", { type: "button", onclick: sairAgora }, "Sair e entrar de novo")))));
+}
+function mostrarFaixaAtualizacao(nova, sairAgora) {
+  document.body.append(h("div", { id: "versaobanner", role: "status" },
+    h("span", {}, `Nova versão ${nova} disponível.`),
+    h("button", { type: "button", onclick: sairAgora }, "Sair e entrar de novo")));
 }
 async function verificarVersao() {
   if (!token) return;
