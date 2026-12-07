@@ -608,6 +608,12 @@
     body { background: #fff; }
     th { position: static; }
   }
+/* aviso de nova versão: tela bloqueada até o usuário sair e entrar de novo */
+#avisoversao{position:fixed;inset:0;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px}
+#avisoversao .avisoversao-caixa{background:#fff;color:#1f2933;border-radius:16px;padding:32px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#avisoversao h2{font-size:28px;margin:0 0 12px}
+#avisoversao p{font-size:18px;line-height:1.4;margin:0 0 24px}
+#avisoversao button{font-size:18px;font-weight:600;padding:14px 24px;border:0;border-radius:10px;background:#1f6feb;color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -650,6 +656,7 @@
     <button data-aba="planejamento" data-mod="planejamento">PLANEJAMENTO</button>
     <button data-aba="cmpropostas" data-mod="comercial">PROPOSTAS</button>
     <button data-aba="cmkickoff" data-mod="comercial">KICK-OFF</button>
+    <button data-aba="administracao" data-admin data-mod="administracao">ADMINISTRAÇÃO</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
   </nav>
 </header>
@@ -726,11 +733,11 @@
       <span class="abrir">Abrir ›</span>
     </button>
     <!-- Administração, Planejamento e Financeiro: só placeholders, ainda sem módulo (botões desabilitados) -->
-    <button type="button" class="modcard adm soon" data-modulo="administracao" disabled aria-disabled="true">
+    <button type="button" class="modcard adm" data-modulo="administracao">
       <span class="modicone"><img src="modulo-administracao.png" alt=""></span>
       <h3>Administração</h3>
-      <p>Módulo previsto para uma próxima versão.</p>
-      <span class="abrir">Em breve</span>
+      <p>Cadastro de RH das pessoas: CPF, PIS, admissão, salário e contrato. Só para o administrador.</p>
+      <span class="abrir">Abrir ›</span>
     </button>
     <button type="button" class="modcard plan" data-modulo="planejamento">
       <span class="modicone"><img src="modulo-planejamento.png" alt=""></span>
@@ -1284,8 +1291,34 @@
   <datalist id="qlieqs"></datalist><datalist id="qliobras"></datalist>
 </section>
 
-<section id="engenharia" hidden>
+<section id="administracao" hidden>
   <div class="barra">
+    <input type="search" id="admbusca" placeholder="Buscar por nome" aria-label="Buscar por nome">
+    <select id="admfiltro" aria-label="Situação"><option value="ativos">Ativos</option><option value="desl">Desligados</option><option value="todos">Todos</option></select>
+  </div>
+  <p class="dica" id="admcont" aria-live="polite"></p>
+  <div class="lgfgrade" id="admlista"></div>
+  <dialog id="admdlg" class="pergunta">
+    <form id="admform">
+      <b id="admtitulo">Pessoa</b>
+      <p class="dica" id="admsub"></p>
+      <div class="lgcampos">
+        <label>CPF <input id="admcpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00"></label>
+        <label>PIS <input id="admpis" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.00000.00-0"></label>
+        <label>Data de nascimento <input id="admnasc" type="date"></label>
+        <label>Data de admissão <input id="admadm" type="date"></label>
+        <label>Salário (R$) <input id="admsal" inputmode="decimal" maxlength="14" autocomplete="off" placeholder="1.234,56"></label>
+        <label>Tipo de contrato <input id="admcontr" maxlength="40" autocomplete="off"></label>
+        <label>Telefone <input id="admtel" maxlength="30" autocomplete="off"></label>
+        <label class="cheio">Observação <textarea id="admobs" rows="3" maxlength="300"></textarea></label>
+      </div>
+      <div class="lgerro" id="admerro" role="alert"></div>
+      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="admfechar">Fechar</button></div>
+    </form>
+  </dialog>
+</section>
+
+<section id="engenharia" hidden>  <div class="barra">
     <select id="enfiltro" aria-label="Situação"><option value="ativas">Ativas</option><option value="fin">Finalizadas</option></select>
     <input type="search" id="enbusca" placeholder="Buscar abreviação, nome, código, local" aria-label="Buscar">
     <button id="ennovo">+ Obra</button>
@@ -1681,6 +1714,7 @@ function mostrar(id) {
   if (id.startsWith("lg")) lgAbrir(id);
   if (id.startsWith("ql")) qlAbrir(id);
   if (id === "engenharia") enAbrir();
+  if (id === "administracao") admAbrir();
   if (id === "planejamento") plAbrir();
   if (id === "cmpropostas" || id === "cmkickoff") cmAbrir(id);
   if (id === "dashboard" && !dUlt) dashboard();
@@ -1700,13 +1734,13 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 // As alterações não salvas do apontamento ficam na memória ao trocar de módulo; só Equipes pede confirmação.
 let modAtual = "inicio";
 // cor de cada módulo = cor do seu ícone: [destaque escuro (texto branco >= 4,5:1), tom claro]
-const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"] };
-const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "planejamento" ? "planejamento" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : "apontamento");
+const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"], administracao: ["#4b5563", "#e5e7eb"] };
+const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "administracao" ? "administracao" : modAtual === "planejamento" ? "planejamento" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : "apontamento");
 // quem entra em qual módulo: FROTAS só Logística, QUALIDADE só Qualidade, ADMIN em todos, VISITANTE (chefes) só Apontamento Diário e Logística, somente leitura; o servidor também barra
 // ENGENHARIA só no módulo Engenharia; Comercial ainda é só um cartão "Em breve" (visível ao ADMIN)
-const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !visitante() : !frotas() && !qualidade() && !engenharia() && !planejamento());
+const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "planejamento" ? admin() || planejamento() : m === "comercial" || m === "administracao" ? admin() : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !visitante() : !frotas() && !qualidade() && !engenharia() && !planejamento());
 function trocarModulo(m) {
-  if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "planejamento", "comercial"].includes(m)) m = "apontamento";
+  if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "planejamento", "comercial", "administracao"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
   modAtual = m;
   const [cor, corClaro] = MODCOR[m];
@@ -1719,7 +1753,7 @@ function trocarModulo(m) {
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
   $("#binicio").hidden = ini; $("nav").hidden = ini;
-  $("#titulo").textContent = ini ? "" : m === "concreto" ? "· Concreto" : m === "logistica" ? "· Logística" : m === "qualidade" ? "· Qualidade" : m === "engenharia" ? "· Engenharia" : m === "planejamento" ? "· Planejamento" : m === "comercial" ? "· Comercial" : "· Apontamento Diário";
+  $("#titulo").textContent = ini ? "" : m === "concreto" ? "· Concreto" : m === "logistica" ? "· Logística" : m === "qualidade" ? "· Qualidade" : m === "engenharia" ? "· Engenharia" : m === "planejamento" ? "· Planejamento" : m === "comercial" ? "· Comercial" : m === "administracao" ? "· Administração" : "· Apontamento Diário";
   if (ini) return mostrar("inicio");
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod || "apontamento";
@@ -5326,8 +5360,58 @@ $("#enform").onsubmit = async e => {
   } catch (x) { lgErro("#enerro", x); }
 };
 
-// ---- painel "O que a equipe fez" (ADMIN, tela inicial) ----
-const fmtDH = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7) + " " + iso.slice(11, 16);
+// ---- MÓDULO ADMINISTRAÇÃO: cadastro de RH (CPF, salário...). Dados sensíveis: vêm sempre do servidor, ficam só na memória da página (nunca gravados no aparelho) ----
+let admDados = null, admPessoa = null; // admDados: {pessoas, rh}; admPessoa: pessoa aberta no diálogo
+const admSoDigitos = s => String(s || "").replace(/\D/g, "");
+const admMascara = (s, forma) => { const d = admSoDigitos(s).slice(0, forma.replace(/\D/g, "").length); let i = 0; return forma.replace(/0/g, () => (i < d.length ? d[i++] : "")).replace(/[.\-]+$/, ""); };
+const admMascCpf = s => admMascara(s, "000.000.000-00"), admMascPis = s => admMascara(s, "000.00000.00-0");
+const admRhDe = nome => ((admDados && admDados.rh) || []).find(r => r.NOME === nome) || {};
+const admDeslig = p => ["NÃO", "NAO"].includes(String(p.ATIVO).toUpperCase());
+const admSalarioTxt = v => { const n = parseFloat(String(v == null ? "" : v).replace(/\./g, "").replace(",", ".")); return v === "" || v == null || isNaN(n) ? "" : plReais(n); };
+async function admAbrir() {
+  admDados = null; $("#admcont").textContent = ""; $("#admlista").replaceChildren(h("p", { className: "dica" }, "Carregando…"));
+  try { admDados = await api("getRH"); } catch (x) { $("#admlista").replaceChildren(); $("#admcont").textContent = "Não foi possível carregar o cadastro de RH."; return; }
+  admDesenhar();
+}
+function admDesenhar() {
+  if (!admDados) return;
+  const f = $("#admfiltro").value, q = $("#admbusca").value.trim().toUpperCase();
+  const lista = admDados.pessoas.filter(p => (f === "todos" || admDeslig(p) === (f === "desl")) && (!q || String(p.NOME).toUpperCase().includes(q)))
+    .sort((a, b) => String(a.NOME).localeCompare(String(b.NOME), "pt-BR"));
+  $("#admcont").textContent = lista.length + (lista.length === 1 ? " pessoa" : " pessoas");
+  const cab = ["Nome", "Função", "Equipe", "Admissão", "Salário", "Situação"];
+  $("#admlista").replaceChildren(h("table", {}, h("thead", {}, h("tr", {}, ...cab.map(c => h("th", {}, c)))),
+    h("tbody", {}, ...lista.map(p => {
+      const r = admRhDe(p.NOME), adm = String(r.DATA_ADMISSAO || "").slice(0, 10);
+      const tr = h("tr", { tabIndex: 0, style: "cursor:pointer", onclick: () => admEditar(p) },
+        ...[p.NOME, p["FUNÇÃO"], p.EQUIPE, /^\d{4}-\d{2}-\d{2}$/.test(adm) ? br(adm) : "", admSalarioTxt(r.SALARIO), admDeslig(p) ? "Desligado" + (p["DESLIGADO EM"] ? " em " + enData(p["DESLIGADO EM"]) : "") : "Ativo"].map(x => h("td", {}, x == null ? "" : String(x))));
+      tr.onkeydown = e => { if (e.key === "Enter") admEditar(p); };
+      return tr;
+    }))));
+}
+function admEditar(p) {
+  admPessoa = p; const r = admRhDe(p.NOME), set = (id, x) => { $(id).value = x == null ? "" : x; };
+  $("#admtitulo").textContent = p.NOME; $("#admsub").textContent = p["FUNÇÃO"] || "";
+  set("#admcpf", admMascCpf(r.CPF)); set("#admpis", admMascPis(r.PIS)); set("#admnasc", String(r.DATA_NASCIMENTO || "").slice(0, 10)); set("#admadm", String(r.DATA_ADMISSAO || "").slice(0, 10));
+  set("#admsal", r.SALARIO === "" || r.SALARIO == null ? "" : String(r.SALARIO).replace(".", ",")); set("#admcontr", r.TIPO_CONTRATO); set("#admtel", r.TELEFONE); set("#admobs", r.OBS);
+  $("#admerro").textContent = ""; $("#admdlg").showModal(); $("#admcpf").focus();
+}
+$("#admcpf").oninput = e => { e.target.value = admMascCpf(e.target.value); };
+$("#admpis").oninput = e => { e.target.value = admMascPis(e.target.value); };
+$("#admfechar").onclick = () => $("#admdlg").close();
+["#admfiltro", "#admbusca"].forEach(i => { $(i).oninput = () => admDesenhar(); });
+$("#admform").onsubmit = async e => {
+  e.preventDefault(); $("#admerro").textContent = "";
+  const v = id => $(id).value.trim();
+  const dados = { CPF: admSoDigitos($("#admcpf").value), PIS: admSoDigitos($("#admpis").value), DATA_NASCIMENTO: v("#admnasc"), DATA_ADMISSAO: v("#admadm"), SALARIO: v("#admsal"), TIPO_CONTRATO: v("#admcontr"), TELEFONE: v("#admtel"), OBS: v("#admobs") };
+  try {
+    const linha = await api("salvarRH", admPessoa.NOME, dados);
+    admDados = { ...admDados, rh: [...admDados.rh.filter(r => r.NOME !== admPessoa.NOME), linha] };
+    $("#admdlg").close(); admDesenhar(); aviso("RH salvo.");
+  } catch (x) { lgErro("#admerro", x); }
+};
+
+// ---- painel "O que a equipe fez" (ADMIN, tela inicial) ----const fmtDH = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7) + " " + iso.slice(11, 16);
 const ATV_MODULO = { apontamento: "Apontamento", concreto: "Concreto", logistica: "Logística", qualidade: "Qualidade", engenharia: "Engenharia", planejamento: "Planejamento", comercial: "Comercial" };
 const atvVerTudoBtn = () => h("button", { type: "button", className: "lnk", onclick: atvVerTudo }, "Ver tudo");
 function atvDesenhar(r) {
@@ -5365,8 +5449,10 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-41";
+const VERSAO = "v1.031226-43";
 const NOVIDADES = [
+  ["v1.031226-43", "07/12/2026", ["Aviso de atualização: quando sai uma versão nova, uma tela grande avisa e pede para sair e entrar de novo."]],
+  ["v1.031226-42", "07/12/2026", ["Administração: cadastro de RH das pessoas (CPF, PIS, admissão, salário e contrato), visível só para o administrador."]],
   ["v1.031226-41", "07/12/2026", ["Comercial: a lista de propostas carrega mais rápido (as seções só são pedidas ao abrir a proposta); validação de data corrigida, que aceitava datas inexistentes."]],
   ["v1.031226-40", "07/12/2026",["Comercial: largura das colunas das tabelas da proposta segue o tamanho do conteúdo (coluna do número estreita, observações largas)."]],
   ["v1.031226-39", "07/12/2026",["Comercial: células da tabela das seções agora quebram linha, para o texto longo aparecer inteiro."]],
@@ -5594,6 +5680,31 @@ if (localStorage.getItem("versaoVista") !== VERSAO) { // mostra as novidades uma
   localStorage.setItem("versaoVista", VERSAO);
   setTimeout(abrirNovidades, 800);
 }
+
+// Aviso de atualização: se o site publicou outra VERSAO, a tela fica bloqueada até o usuário sair e entrar de novo.
+const VERIFICAR_VERSAO_MS = 5 * 60 * 1000;
+async function versaoPublicada() {
+  const r = await fetch("index.html?v=" + Date.now(), { cache: "no-store" });
+  const m = (await r.text()).match(/const VERSAO = "([^"]+)"/);
+  return m ? m[1] : "";
+}
+function avisoAtualizacao(nova) {
+  if ($("#avisoversao")) return;
+  document.body.append(h("div", { id: "avisoversao", role: "alertdialog" },
+    h("div", { className: "avisoversao-caixa" },
+      h("h2", {}, "Nova versão disponível"),
+      h("p", {}, `A versão ${nova} foi publicada. Saia e entre novamente para atualizar o aplicativo.`),
+      h("button", { type: "button", onclick: () => $("#bsair").click() }, "Sair e entrar de novo"))));
+}
+async function verificarVersao() {
+  if (!token) return;
+  try {
+    const nova = await versaoPublicada();
+    if (nova && nova !== VERSAO) avisoAtualizacao(nova);
+  } catch (e) { /* sem rede: tenta de novo na próxima verificação */ }
+}
+setInterval(verificarVersao, VERIFICAR_VERSAO_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) verificarVersao(); });
 
 // ---- início ----
 $("#data").value = $("#rdata").value = $("#ddata").value = hoje;
