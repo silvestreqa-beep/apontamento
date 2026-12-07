@@ -221,6 +221,7 @@
   .modcard.soon .abrir { color: #be185d; }
   .modcard.adm .modicone { background: linear-gradient(145deg, #9ca3af, #4b5563); }
   .modcard.plan .modicone { background: linear-gradient(145deg, #be123c, #7f1d1d); }
+  .modcard.fin .modicone { background: linear-gradient(145deg, #ef4444, #991b1b); }
   /* MÓDULO QUALIDADE */
   #qlpdlg, #qlidlg { width: min(900px, 96vw); max-width: 96vw; max-height: 92vh; overflow: auto; }
   #qlidlg { width: min(640px, 94vw); }
@@ -572,6 +573,35 @@
     #rsaida table, #cadastros table, #historico table, #usuarios table, #lgmot table, #lgcust table, #lgrat table { display: block; overflow-x: auto; max-width: 100%; }
   }
   @media (min-width: 600px) and (max-width: 1100px) { #grade #gfil { grid-template-columns: repeat(3, 1fr); } }
+  /* Comercial: cartões de proposta e situação colorida */
+  .cmcard { display: flex; flex-direction: column; gap: 6px; }
+  .cmtopo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .cmpill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #e5e7eb; white-space: nowrap; }
+  .cmpill.ab { background: #fef3c7; }
+  .cmpill.ap { background: #dcfce7; }
+  .cmpill.pe { background: #f1f5f9; color: #64748b; }
+  .cmbloco { margin-top: 14px; border-top: 1px solid #e5e7eb; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .cmlinha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .cmsec { border: 1px solid #d9d2c5; border-radius: 10px; padding: 8px; margin: 8px 0; display: grid; gap: 6px; }
+  .cmsec { min-width: 0; }
+  .cmsechead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; }
+  .cmsechead input { min-width: 0; }
+  .cmsec textarea { width: 100%; box-sizing: border-box; }
+  .cmtabbox { overflow-x: auto; }
+  .cmtab { border-collapse: collapse; min-width: 100%; }
+  .cmtab th, .cmtab td { padding: 2px; vertical-align: middle; }
+  .cmtab td input, .cmtab th input { width: 100%; min-width: 0; box-sizing: border-box; }
+  .cmtab td textarea { width: 100%; min-width: 0; box-sizing: border-box; resize: vertical; font: inherit; }
+  .cmthcel { display: flex; gap: 4px; align-items: center; min-width: 0; }
+  .cmthcel input { flex: 1 1 auto; }
+  .cmsub { margin-top: 6px; }
+  /* Planejamento: grade diária por item (planejado editável, realizado somente leitura) */
+  .plgrade { border-collapse: collapse; font-size: 13px; }
+  .plgrade th, .plgrade td { border: 1px solid #e5e7eb; padding: 3px 6px; text-align: center; white-space: nowrap; }
+  .plgrade td.el { text-align: left; white-space: normal; min-width: 170px; }
+  .plgrade td.real { background: #f8fafc; color: #334155; }
+  .plgrade tr.tot td { font-weight: 600; background: #f1f5f9; }
+  .plgrade input[type=number] { width: 56px; }
   @media print {
     header, .barra, #msg, .mudagrupo, #gfil, .legenda, #flutuante, .painelaus, small.ver { display: none !important; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -617,6 +647,9 @@
     <button data-aba="qlinst" data-mod="qualidade">INSTRUMENTOS</button>
     <button data-aba="qlexp" data-mod="qualidade">EXPORTAR</button>
     <button data-aba="engenharia" data-mod="engenharia">OBRAS</button>
+    <button data-aba="planejamento" data-mod="planejamento">PLANEJAMENTO</button>
+    <button data-aba="cmpropostas" data-mod="comercial">PROPOSTAS</button>
+    <button data-aba="cmkickoff" data-mod="comercial">KICK-OFF</button>
     <button data-aba="usuarios" data-admin data-mod="*">USUÁRIOS</button>
   </nav>
 </header>
@@ -680,11 +713,11 @@
       <span class="abrir">Abrir ›</span>
     </button>
     <!-- Comercial: só placeholder, ainda sem módulo (botão desabilitado) -->
-    <button type="button" class="modcard co soon" data-modulo="comercial" disabled aria-disabled="true">
+    <button type="button" class="modcard co" data-modulo="comercial">
       <span class="modicone"><img src="modulo-comercial.png" alt=""></span>
       <h3>Comercial</h3>
-      <p>Propostas, clientes e contratos. Módulo previsto para uma próxima versão.</p>
-      <span class="abrir">Em breve</span>
+      <p>Propostas em aberto, revisões, andamento, contatos, documentos aprovados e kick-off das obras.</p>
+      <span class="abrir">Abrir ›</span>
     </button>
     <button type="button" class="modcard en" data-modulo="engenharia">
       <span class="modicone"><img src="modulo-engenharia.png" alt=""></span>
@@ -692,16 +725,22 @@
       <p>Cadastro de obras: criar, editar, categorizar, excluir e finalizar. Obra finalizada deixa de aparecer nos apontamentos.</p>
       <span class="abrir">Abrir ›</span>
     </button>
-    <!-- Administração e Planejamento: só placeholders, ainda sem módulo (botões desabilitados) -->
+    <!-- Administração, Planejamento e Financeiro: só placeholders, ainda sem módulo (botões desabilitados) -->
     <button type="button" class="modcard adm soon" data-modulo="administracao" disabled aria-disabled="true">
       <span class="modicone"><img src="modulo-administracao.png" alt=""></span>
       <h3>Administração</h3>
       <p>Módulo previsto para uma próxima versão.</p>
       <span class="abrir">Em breve</span>
     </button>
-    <button type="button" class="modcard plan soon" data-modulo="planejamento" disabled aria-disabled="true">
+    <button type="button" class="modcard plan" data-modulo="planejamento">
       <span class="modicone"><img src="modulo-planejamento.png" alt=""></span>
       <h3>Planejamento</h3>
+      <p>Cronograma diário por peça: o planejado por dia, o realizado vindo da concretagem e da qualidade, e o valor em R$.</p>
+      <span class="abrir">Abrir ›</span>
+    </button>
+    <button type="button" class="modcard fin soon" data-modulo="financeiro" disabled aria-disabled="true">
+      <span class="modicone"><img src="modulo-financeiro.png" alt=""></span>
+      <h3>Financeiro</h3>
       <p>Módulo previsto para uma próxima versão.</p>
       <span class="abrir">Em breve</span>
     </button>
@@ -759,6 +798,8 @@
     <button class="sec" id="cadd">+ Adicionar linha</button>
     <input type="search" id="cbusca" placeholder="🔍 Pesquisar em todas as colunas" aria-label="Pesquisar nos cadastros" autocomplete="off">
     <button id="csalvar">Salvar</button>
+    <button class="sec" id="cxlsx">Excel</button>
+    <button class="sec" id="cpng">Imagem</button>
   </div>
   <p class="dica" id="cdica"></p>
   <div class="barra"><button class="sec" id="climpar">Limpar filtros</button><span id="ccont"></span></div>
@@ -772,6 +813,8 @@
     <button class="sec" id="eqnova">+ Nova equipe</button>
     <button class="sec" id="eqdesfazer">Desfazer alterações</button>
     <button id="eqsalvar">Salvar (0)</button>
+    <button class="sec" id="eqxlsx">Excel</button>
+    <button class="sec" id="eqpng">Imagem</button>
   </div>
   <div id="eqquadro"></div>
 </section>
@@ -797,7 +840,7 @@
   <form class="barra" id="fnovo">
     <input id="unome" placeholder="Novo usuário" autocomplete="off" autocapitalize="none" required>
     <input id="usenha" type="password" placeholder="Senha inicial" autocomplete="new-password" required>
-    <select id="uperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option></select>
+    <select id="uperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option></select>
     <button>Criar usuário</button>
   </form>
   <div class="rolagem"><table>
@@ -805,7 +848,7 @@
   </table></div>
   <h3>Convidar</h3>
   <div class="barra">
-    <select id="ivperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option></select>
+    <select id="ivperfil"><option>APONTADOR</option><option>ADMIN</option><option value="FROTAS">FROTAS (Controlador de Frotas)</option><option value="QUALIDADE">QUALIDADE (Inspetor de Qualidade)</option><option value="ENGENHARIA">ENGENHARIA (Gestor de Obras)</option><option value="PLANEJAMENTO">PLANEJAMENTO (Planejador)</option></select>
     <button id="ivgerar">Gerar link de convite</button>
   </div>
   <div class="barra" id="ivcaixa" hidden>
@@ -1301,6 +1344,73 @@
   </dialog>
 </section>
 
+<section id="planejamento" hidden>
+  <div class="barra">
+    <select id="plobra" aria-label="Obra"></select>
+    <button type="button" class="sec" id="plant">‹ Anterior</button>
+    <button type="button" class="sec" id="plhoje">Hoje</button>
+    <button type="button" class="sec" id="plprox">Próxima ›</button>
+    <button type="button" id="plnovo">+ Item</button>
+  </div>
+  <p class="dica" id="plres" aria-live="polite"></p>
+  <div style="overflow-x:auto"><table class="plgrade" id="plgrade"></table></div>
+  <dialog id="pldlg" class="pergunta">
+    <form id="plform">
+      <b id="pltitulo">Item</b>
+      <div class="lgcampos">
+        <label class="cheio">Elemento * <input id="plel" maxlength="120" autocomplete="off" required></label>
+        <label>Qtd contratada * <input id="plqtd" type="number" min="1" step="1" required></label>
+        <label>m³ por unidade <input id="plm3" type="number" min="0" step="any"></label>
+        <label>Valor unitário (R$) <input id="plvalor" type="number" min="0" step="any"></label>
+        <label>Ordem <input id="plordem" type="number" min="0" step="1"></label>
+      </div>
+      <div class="lgerro" id="plerro" role="alert"></div>
+      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="plexcluir">Excluir</button><button type="button" class="sec" id="plcancelar">Cancelar</button></div>
+    </form>
+  </dialog>
+</section>
+
+<section id="cmpropostas" hidden>
+  <div class="barra">
+    <select id="cmstatus" aria-label="Situação"><option value="">Todas as situações</option><option value="EM ABERTO">Em aberto</option><option value="APROVADA">Aprovadas</option><option value="PERDIDA">Perdidas</option><option value="CANCELADA">Canceladas</option></select>
+    <select id="cmemp" aria-label="Empresa emissora"></select>
+    <input type="search" id="cmbusca" placeholder="Buscar referência, obra, cliente" aria-label="Buscar">
+    <button type="button" id="cmnova">+ Proposta</button>
+    <button type="button" class="sec" id="cmexemplo">Proposta de exemplo (REV 06)</button>
+  </div>
+  <table class="plgrade" id="cmresumo"></table>
+  <p class="dica" id="cmcont" aria-live="polite"></p>
+  <div class="lgfgrade" id="cmlista"></div>
+  <dialog id="cmdlg" class="pergunta" style="max-width:min(96vw,920px)">
+    <form id="cmform">
+      <div class="barra"><b id="cmtitulo">Proposta</b><button type="button" id="cmimprimir">Visualizar impressão</button></div>
+      <p class="dica" id="cmemissao"></p>
+      <div class="lgcampos" id="cmcampos"></div>
+      <div id="cmsecoes"></div>
+      <div class="lgcampos">
+        <label class="cheio">Motivo da nova revisão (preencha só se mudar a REV) <input id="cmmotivo" maxlength="300" autocomplete="off"></label>
+      </div>
+      <div class="lgerro" id="cmerro" role="alert"></div>
+      <div class="barra"><button>Salvar</button><button type="button" class="sec" id="cmfechar">Fechar</button></div>
+    </form>
+    <div id="cmextra"></div>
+    <div class="barra" id="cmaprova" hidden>
+      <label>Abreviação da obra <input id="cmobra" maxlength="20" autocomplete="off"></label>
+      <button type="button" id="cmaprovar">Aprovar proposta (salve antes)</button>
+    </div>
+  </dialog>
+  <dialog id="cmvis" class="pergunta" style="width:min(96vw,860px);max-width:min(96vw,860px)">
+    <div class="barra"><b>Visualização da impressão</b><button type="button" id="cmvisimprimir">Imprimir / Salvar PDF</button><button type="button" class="sec" id="cmvisfechar">Fechar</button></div>
+    <p class="dica">Na caixa de impressão, escolha "Salvar como PDF" para gerar o arquivo.</p>
+    <iframe id="cmvisframe" title="Visualização da proposta" style="width:100%;height:70vh;border:1px solid #bbb;background:#fff"></iframe>
+  </dialog>
+</section>
+
+<section id="cmkickoff" hidden>
+  <p class="dica">Kick-off: checklist de início de cada obra aprovada. Marque o que já foi feito; a data de conclusão é gravada sozinha.</p>
+  <div class="lgfgrade" id="cmkolista"></div>
+</section>
+
 <section id="qlexp" hidden>
   <div class="barra">
     <label>De <input type="date" id="qlxde"></label>
@@ -1571,6 +1681,8 @@ function mostrar(id) {
   if (id.startsWith("lg")) lgAbrir(id);
   if (id.startsWith("ql")) qlAbrir(id);
   if (id === "engenharia") enAbrir();
+  if (id === "planejamento") plAbrir();
+  if (id === "cmpropostas" || id === "cmkickoff") cmAbrir(id);
   if (id === "dashboard" && !dUlt) dashboard();
 }
 async function podeSairEquipes(destino) {
@@ -1588,13 +1700,13 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = async () => { i
 // As alterações não salvas do apontamento ficam na memória ao trocar de módulo; só Equipes pede confirmação.
 let modAtual = "inicio";
 // cor de cada módulo = cor do seu ícone: [destaque escuro (texto branco >= 4,5:1), tom claro]
-const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"] };
-const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "concreto" ? "concreto" : "apontamento");
+const MODCOR = { inicio: ["#2f5d8a", "#e0ecf8"], apontamento: ["#1f4f86", "#e8f0fa"], concreto: ["#2563a8", "#e6eef9"], logistica: ["#c2410c", "#fff1e6"], qualidade: ["#0f766e", "#e6f6f3"], comercial: ["#be185d", "#fce7f3"], engenharia: ["#b91c1c", "#fee2e2"], planejamento: ["#7f1d1d", "#fbe9ea"] };
+const abaDoModulo = () => (modAtual === "logistica" ? "lgrda" : modAtual === "qualidade" ? "qlpecas" : modAtual === "engenharia" ? "engenharia" : modAtual === "planejamento" ? "planejamento" : modAtual === "comercial" ? "cmpropostas" : modAtual === "concreto" ? "concreto" : "apontamento");
 // quem entra em qual módulo: FROTAS só Logística, QUALIDADE só Qualidade, ADMIN em todos, VISITANTE (chefes) só Apontamento Diário e Logística, somente leitura; o servidor também barra
 // ENGENHARIA só no módulo Engenharia; Comercial ainda é só um cartão "Em breve" (visível ao ADMIN)
-const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "comercial" ? admin() : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !visitante() : !frotas() && !qualidade() && !engenharia());
+const moduloPermitido = m => (m === "logistica" ? admin() || frotas() || visitante() : m === "qualidade" ? admin() || qualidade() : m === "engenharia" ? admin() || engenharia() : m === "planejamento" ? admin() || planejamento() : m === "comercial" ? admin() : m === "concreto" ? !frotas() && !qualidade() && !engenharia() && !planejamento() && !visitante() : !frotas() && !qualidade() && !engenharia() && !planejamento());
 function trocarModulo(m) {
-  if (!["inicio", "concreto", "logistica", "qualidade", "engenharia"].includes(m)) m = "apontamento";
+  if (!["inicio", "concreto", "logistica", "qualidade", "engenharia", "planejamento", "comercial"].includes(m)) m = "apontamento";
   if (m !== "inicio" && !moduloPermitido(m)) m = "inicio";
   modAtual = m;
   const [cor, corClaro] = MODCOR[m];
@@ -1607,7 +1719,7 @@ function trocarModulo(m) {
   document.body.classList.toggle("nainicio", ini);
   if (m !== "apontamento") $("#flutuante").replaceChildren(); // aviso do apontamento não segue para outras telas
   $("#binicio").hidden = ini; $("nav").hidden = ini;
-  $("#titulo").textContent = ini ? "" : m === "concreto" ? "· Concreto" : m === "logistica" ? "· Logística" : m === "qualidade" ? "· Qualidade" : m === "engenharia" ? "· Engenharia" : "· Apontamento Diário";
+  $("#titulo").textContent = ini ? "" : m === "concreto" ? "· Concreto" : m === "logistica" ? "· Logística" : m === "qualidade" ? "· Qualidade" : m === "engenharia" ? "· Engenharia" : m === "planejamento" ? "· Planejamento" : m === "comercial" ? "· Comercial" : "· Apontamento Diário";
   if (ini) return mostrar("inicio");
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod || "apontamento";
@@ -2619,6 +2731,55 @@ $("#bxlsx").onclick = async () => {
   aviso(ap.length + " apontamento(s) exportado(s).");
 };
 
+// ---- Exportar Equipes e Cadastros em Excel ou imagem (PNG) ----
+const FONTE_PNG = "13px system-ui, sans-serif", PAD_PNG = 8, ALT_LINHA_PNG = 24;
+// Imagem de uma tabela: título, cabeçalho azul do Apontamento e linhas zebradas; desenhada em 2x para ficar nítida
+function tabelaPng(titulo, cabecalho, linhas) {
+  const medidor = document.createElement("canvas").getContext("2d");
+  const medir = (texto, negrito) => { medidor.font = (negrito ? "bold " : "") + FONTE_PNG; return medidor.measureText(String(texto ?? "")).width; };
+  const larguras = cabecalho.map((col, j) => Math.ceil(Math.max(medir(col, true), ...linhas.map(l => medir(l[j], false))) + 2 * PAD_PNG));
+  const largura = larguras.reduce((a, b) => a + b, 0), altura = 40 + ALT_LINHA_PNG * (linhas.length + 1) + 8;
+  const cv = Object.assign(document.createElement("canvas"), { width: largura * 2, height: altura * 2 }), g = cv.getContext("2d");
+  g.scale(2, 2); g.fillStyle = "#fff"; g.fillRect(0, 0, largura, altura);
+  g.fillStyle = "#1f2937"; g.font = "bold 15px system-ui, sans-serif"; g.textBaseline = "middle"; g.fillText(titulo, PAD_PNG, 20);
+  const desenharLinha = (valores, y, fundo, cor, negrito) => {
+    g.fillStyle = fundo; g.fillRect(0, y, largura, ALT_LINHA_PNG);
+    let x = 0;
+    valores.forEach((v, j) => { g.fillStyle = cor; g.font = (negrito ? "bold " : "") + FONTE_PNG; g.fillText(String(v ?? ""), x + PAD_PNG, y + ALT_LINHA_PNG / 2); x += larguras[j]; });
+  };
+  desenharLinha(cabecalho, 40, "#1f4f86", "#fff", true);
+  linhas.forEach((l, i) => desenharLinha(l, 40 + ALT_LINHA_PNG * (i + 1), i % 2 ? "#f1f5f9" : "#fff", "#1f2937", false));
+  return cv.toDataURL("image/png");
+}
+function baixarPng(nomeArquivo, url) {
+  const a = h("a", { href: url, download: nomeArquivo });
+  document.body.append(a); a.click(); a.remove();
+}
+const arquivoHoje = () => hoje.replace(/-/g, "");
+// Cadastros: a tabela aberta, como foi carregada (sem alterações pendentes)
+function cadastroPronto() {
+  if (!tab.nome) return aviso("Abra uma tabela antes de exportar.", true), false;
+  if (tab.sujo) return aviso("Salve ou descarte as alterações antes de exportar.", true), false;
+  return true;
+}
+$("#cxlsx").onclick = () => { if (cadastroPronto()) baixarXlsx([tabelaXlsx(tab.nome, { cabecalho: tab.cab, linhas: tab.linhas })], `Cadastro_${tab.nome}_${arquivoHoje()}.xlsx`); };
+$("#cpng").onclick = () => {
+  if (!cadastroPronto()) return;
+  baixarPng(`Cadastro_${tab.nome}_${arquivoHoje()}.png`, tabelaPng(`Cadastro · ${tab.nome} · ${br(hoje)}`, tab.cab, tab.linhas.map(l => tab.cab.map(c => l[c]))));
+};
+// Equipes: pessoas ativas com a equipe que está na tela (inclui mudanças ainda não salvas)
+function equipesTabela() {
+  const cabecalho = [...eqs.pcab.filter(c => c !== "EQUIPE"), "EQUIPE"];
+  return { cabecalho, linhas: eqs.pessoas.map((p, i) => ({ ...p, EQUIPE: eqEquipe(i) })).filter(p => p.ATIVO !== "NÃO") };
+}
+const equipesPronto = () => (eqs.pessoas.length ? true : (aviso("Abra as equipes antes de exportar.", true), false));
+$("#eqxlsx").onclick = () => { if (equipesPronto()) baixarXlsx([tabelaXlsx("Equipes", equipesTabela())], `Equipes_${arquivoHoje()}.xlsx`); };
+$("#eqpng").onclick = () => {
+  if (!equipesPronto()) return;
+  const t = equipesTabela();
+  baixarPng(`Equipes_${arquivoHoje()}.png`, tabelaPng(`Equipes · ${br(hoje)}`, t.cabecalho, t.linhas.map(l => t.cabecalho.map(c => l[c]))));
+};
+
 // Exportar Excel do Apontamento Diário: caixa com duas opções
 const comTodos = (sel, rotulo, itens) => sel.replaceChildren(h("option", { value: "" }, rotulo),
   ...[...new Set(itens.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")).map(x => h("option", { value: x }, x)));
@@ -2685,6 +2846,7 @@ $("#xfechar").onclick = () => $("#xdlg").close();
 const frotas = () => eu && eu.perfil === "FROTAS";
 const qualidade = () => eu && eu.perfil === "QUALIDADE"; // declarada junto de frotas(): moduloPermitido() a usa
 const engenharia = () => eu && eu.perfil === "ENGENHARIA"; // idem
+const planejamento = () => eu && eu.perfil === "PLANEJAMENTO"; // idem
 const brl = n => (Number(n) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const brMes = m => m.slice(5) + "/" + m.slice(0, 4);
 let lgDados = null;    // {veiculos, motoristas, motoristasPessoas, obras}
@@ -4379,7 +4541,7 @@ async function acaoUsuario(usuario, perfil, ativo, senha, ok) {
 async function listarUsuarios() {
   const l = await api("listarUsuarios");
   $("#ucorpo").replaceChildren(...l.map(u => {
-    const p = h("select", {}, ...["APONTADOR", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA"].map(x => h("option", { value: x }, x)));
+    const p = h("select", {}, ...["APONTADOR", "ADMIN", "FROTAS", "QUALIDADE", "ENGENHARIA", "PLANEJAMENTO"].map(x => h("option", { value: x }, x)));
     p.value = u.perfil;
     p.onchange = () => acaoUsuario(u.usuario, p.value, u.ativo, "", "Perfil de " + u.usuario + " alterado.");
     const alterna = h("button", { className: "sec", onclick: () => acaoUsuario(u.usuario, u.perfil, !u.ativo, "", u.usuario + (u.ativo ? " desativado." : " ativado.")) }, u.ativo ? "Desativar" : "Ativar");
@@ -4569,6 +4731,423 @@ $("#lrimg").onclick = () => {
   catch (x) { aviso("Ocorreu um erro ao exportar a imagem. Tente novamente.", true); }
 };
 
+// ---- MÓDULO PLANEJAMENTO: grade diária por item. Regras no servidor (getPlanejamento, salvarItemPlan, excluirItemPlan, salvarPlanDia); aqui só a tela ----
+const PL_JANELA = 14; // dias mostrados por vez (duas semanas)
+let plObra = "", plIni = "", plDados = null, plEditId = "";
+const plSoma = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
+const plSegunda = () => plSoma(hoje, -((new Date().getDay() + 6) % 7));
+const plDias = () => Array.from({ length: PL_JANELA }, (_, k) => plSoma(plIni, k));
+const plRotulo = iso => new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "") + " " + br(iso).slice(0, 5);
+const plSomar = linhas => linhas.reduce((t, x) => t + x, 0);
+const plReais = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const plAb = o => String(o["ABREVIAÇÃO"]).trim();
+async function plAbrir() {
+  const obras = (await api("getObras")).linhas.filter(o => plAb(o) && o.ATIVA !== "NÃO");
+  $("#plobra").replaceChildren(...obras.map(o => h("option", { value: plAb(o) }, plAb(o) + (o.NOME ? " — " + o.NOME : ""))));
+  if (!obras.some(o => plAb(o) === plObra)) plObra = obras.length ? plAb(obras[0]) : "";
+  $("#plobra").value = plObra;
+  if (!plIni) plIni = plSegunda();
+  await plCarregar();
+}
+async function plCarregar() {
+  plDados = plObra ? await api("getPlanejamento", plObra) : { itens: [], dias: [], realizado: {} };
+  plDesenhar();
+}
+// Planejado por item e dia (editável) e realizado por item e dia (somente leitura, vindo da concretagem e da qualidade)
+function plDesenhar() {
+  const dias = plDias(), { itens, realizado: real } = plDados;
+  const plan = Object.fromEntries(plDados.dias.map(d => [d.ID_ITEM + "|" + d.DATA, Number(d.QTD) || 0]));
+  const planDia = (id, d) => plan[id + "|" + d] || 0, realDia = (id, d) => (real[id] && real[id][d]) || 0;
+  const valorDia = d => plSomar(itens.map(i => realDia(i.ID, d) * (Number(i.VALOR_UN) || 0)));
+  const linhas = itens.flatMap(i => {
+    const totPlan = plSomar(dias.map(d => planDia(i.ID, d))), totReal = plSomar(dias.map(d => realDia(i.ID, d)));
+    return [
+      h("tr", {}, h("td", { className: "el", rowSpan: 2 }, h("button", { type: "button", className: "sec", onclick: () => plAbrirItem(i) }, i.ELEMENTO)),
+        h("td", { rowSpan: 2 }, String(i.QTD)), h("td", {}, "Plan."),
+        ...dias.map(d => h("td", {}, h("input", { type: "number", min: "0", step: "1", value: planDia(i.ID, d) || "", "aria-label": "Planejado " + i.ELEMENTO + " " + br(d), onchange: e => plSalvarDia(i.ID, d, e.target.value) }))),
+        h("td", {}, String(totPlan))),
+      h("tr", {}, h("td", { className: "real" }, "Real."),
+        ...dias.map(d => h("td", { className: "real" }, realDia(i.ID, d) ? String(realDia(i.ID, d)) : "")),
+        h("td", { className: "real" }, String(totReal))),
+    ];
+  });
+  const totais = [
+    ["Total planejado (peças)", d => plSomar(itens.map(i => planDia(i.ID, d))), String],
+    ["Total realizado (peças)", d => plSomar(itens.map(i => realDia(i.ID, d))), String],
+    ["Realizado (R$)", valorDia, plReais],
+  ].map(([rotulo, valor, formato]) => {
+    const vals = dias.map(valor);
+    return h("tr", { className: "tot" }, h("td", { colSpan: 3 }, rotulo), ...vals.map(v => h("td", {}, formato(v))), h("td", {}, formato(plSomar(vals))));
+  });
+  const cabecalho = h("tr", {}, h("th", {}, "Elemento"), h("th", {}, "Contratado"), h("th", {}, ""), ...dias.map(d => h("th", {}, plRotulo(d))), h("th", {}, "Total"));
+  const corpo = itens.length ? [...linhas, ...totais] : [h("tr", {}, h("td", { colSpan: PL_JANELA + 4 }, "Nenhum item para esta obra. Use + Item."))];
+  $("#plgrade").replaceChildren(h("thead", {}, cabecalho), h("tbody", {}, ...corpo));
+  const contratado = plSomar(itens.map(i => Number(i.QTD) || 0)), realAcum = plSomar(itens.map(i => plSomar(Object.values(real[i.ID] || {}))));
+  const semana = k => plReais(plSomar(dias.slice(k * 7, k * 7 + 7).map(valorDia)));
+  $("#plres").textContent = "Contratado: " + contratado + " peças · Realizado acumulado: " + realAcum + " (" + pct(contratado ? realAcum / contratado : 0) + ") · R$ realizado: semana 1 " + semana(0) + ", semana 2 " + semana(1);
+}
+// Guarda o planejado de um dia (0 apaga) e atualiza só o que mudou; o servidor valida
+async function plSalvarDia(id, data, valor) {
+  const qtd = valor === "" ? 0 : Number(valor);
+  if (!Number.isInteger(qtd) || qtd < 0) { aviso("Quantidade do dia inválida.", true); return plDesenhar(); }
+  try {
+    await api("salvarPlanDia", id, data, qtd);
+    const outros = plDados.dias.filter(x => !(String(x.ID_ITEM) === String(id) && x.DATA === data));
+    plDados = { ...plDados, dias: qtd > 0 ? [...outros, { ID_ITEM: id, DATA: data, QTD: qtd }] : outros };
+  } catch (x) { /* o erro já aparece no aviso de api() */ }
+  plDesenhar();
+}
+function plAbrirItem(item) {
+  plEditId = item ? String(item.ID) : "";
+  $("#pltitulo").textContent = item ? "Editar item" : "Novo item";
+  $("#plel").value = item ? item.ELEMENTO : ""; $("#plqtd").value = item ? item.QTD : ""; $("#plm3").value = item ? item.M3_UN : "";
+  $("#plvalor").value = item ? item.VALOR_UN : ""; $("#plordem").value = item ? item.ORDEM : "";
+  $("#plexcluir").hidden = !item; $("#plerro").textContent = "";
+  $("#pldlg").showModal(); $("#plel").focus();
+}
+$("#plnovo").onclick = () => (plObra ? plAbrirItem(null) : aviso("Escolha uma obra.", true));
+$("#plcancelar").onclick = () => $("#pldlg").close();
+$("#plobra").onchange = () => { plObra = $("#plobra").value; plCarregar(); };
+$("#plant").onclick = () => { plIni = plSoma(plIni, -PL_JANELA); plDesenhar(); };
+$("#plprox").onclick = () => { plIni = plSoma(plIni, PL_JANELA); plDesenhar(); };
+$("#plhoje").onclick = () => { plIni = plSegunda(); plDesenhar(); };
+$("#plform").onsubmit = async e => {
+  e.preventDefault(); $("#plerro").textContent = "";
+  try {
+    await api("salvarItemPlan", { ID: plEditId, OBRA: plObra, ELEMENTO: $("#plel").value, QTD: $("#plqtd").value, M3_UN: $("#plm3").value, VALOR_UN: $("#plvalor").value, ORDEM: $("#plordem").value });
+    $("#pldlg").close(); await plCarregar(); aviso("Item salvo.");
+  } catch (x) { $("#plerro").textContent = x.message; }
+};
+$("#plexcluir").onclick = async () => {
+  if (!(await confirmar("Excluir este item e todo o planejado dele?"))) return;
+  try {
+    await api("excluirItemPlan", plEditId);
+    $("#pldlg").close(); await plCarregar(); aviso("Item excluído.");
+  } catch (x) { $("#plerro").textContent = x.message; }
+};
+
+// ---- MÓDULO COMERCIAL: propostas (edição, revisões, andamento, contatos, documentos), aprovação e kick-off. Regras no servidor (getComercial, salvarRegistro, excluirRegistro, aprovarProposta) ----
+let cmDados = null, cmAtual = "";
+const CM_EXEMPLO = { REF: "0452-26ARN", OBRA: "Produção de Paredes em L e Pré-Lajes - VALE Samarco (Mariana-MG)", EMPRESA: "ARN", CLIENTE: "CONSAG", TIPO_SERVICO: "Fabricação, carga e transporte de elementos pré-fabricados", STATUS: "EM ABERTO", REV: "06", DATA_EMISSAO: "2026-07-29", VALIDADE_DIAS: "30", VOLUME_M3: "1367.87", VALOR_M3: "5456", VALOR_TOTAL: "", PRAZO_FABRICACAO_DIAS: "110", PRAZO_INICIO_DIAS: "43", RESPONSAVEL: "Marildo Fonseca Maltez", ESCOPO_CONTRATADA: "Fabricação de elementos pré-fabricados de concreto armado (Paredes em L e T: 232 und; Pré-Lajes: 174 und; total 406 und). Formas customizadas, ART de execução, concreto, aço e materiais de consumo, mão de obra especializada, carregamento no pátio e transporte até o canteiro. Controle tecnológico conforme ABNT NBR 12655 e DataBook com rompimentos Fc28.", ESCOPO_CONTRATANTE: "Descarga das peças no canteiro; toda movimentação e lançamento/montagem; fornecimento dos projetos executivos para pré-fabricados.", PAGAMENTO: "Faturamento semanal conforme fabricação: 90% do m³, pagamento em 30 dias. Faturamento por carga transportada: 10% do m³, pagamento em 30 dias. Medições quinzenais. Cobrança bancária. Entregas futuras: NF 1 = 121,59 m³ (R$ 663.395,04, pagamento em 5 dias); NF 2 = 176,97 m³ (R$ 965.548,32, pagamento em 15 dias); compensadas nas medições finais.", CONDICOES: "Fabricação/transporte em 110 dias corridos; início das entregas em 43 dias corridos após o contrato. Estoque, se necessário: R$ 1,95/m³/dia. Diária de carreta não descarregada na data: R$ 1.700,00. Neoprene não incluso. Acordos só por escrito. Validade: 30 dias.", OBS: "Cabeçalho do PDF original é AQUASOLIS; assinatura ARN. Conferir a empresa emissora.", CABECALHO: "AQUASOLIS Soluções Construtivas Ltda.\nMário Campos – MG", LOCAL_EMISSAO: "Mário Campos – MG" };
+const CM_CAMPOS = {
+  propostas: [["REF", "Referência *"], ["OBRA", "Obra *", "cheio"], ["EMPRESA", "Empresa emissora (do grupo) *", "emp"], ["CLIENTE", "Cliente *", "cli"], ["TIPO_SERVICO", "Tipo de serviço", "cheio"], ["STATUS", "Situação", "status"], ["REV", "Revisão *"], ["DATA_EMISSAO", "Data de emissão", "data"], ["VALIDADE_DIAS", "Validade (dias)", "num"], ["VOLUME_M3", "Volume previsto (m³)", "num"], ["VALOR_M3", "Valor do m³ (R$)", "num"], ["VALOR_TOTAL", "Valor total (R$), vazio = volume × m³", "num"], ["PRAZO_FABRICACAO_DIAS", "Prazo de fabricação (dias)", "num"], ["PRAZO_INICIO_DIAS", "Início das entregas (dias após o contrato)", "num"], ["RESPONSAVEL", "Responsável interno", "cheio"], ["OBS", "Observação (interna, não sai na impressão)", "area"], ["CABECALHO", "Cabeçalho da emissora na impressão (uma linha por item: nome, endereço, CNPJ, telefone)", "area"], ["LOCAL_EMISSAO", "Local de emissão (ex.: Mário Campos – MG)"]],
+  contatos: [["LADO", "Lado", "lado"], ["NOME", "Nome *"], ["FUNCAO", "Função"], ["TELEFONE", "Telefone"], ["EMAIL", "E-mail", "cheio"]],
+  eventos: [["DATA", "Data", "data"], ["TIPO", "Tipo", "evento"], ["DESCRICAO", "Descrição *", "cheio"], ["PROXIMO_PRAZO", "Próximo retorno", "data"], ["RESPONSAVEL", "Responsável"]],
+  documentos: [["TIPO", "Tipo", "doc"], ["NUMERO", "Número"], ["DATA", "Data", "data"], ["VALOR", "Valor (R$)", "num"], ["STATUS", "Situação", "docstatus"], ["LINK", "Link ou arquivo", "cheio"], ["OBS", "Observação", "cheio"]],
+};
+const CM_OPCOES = { emp: () => cmDados.empresas.grupo, cli: () => cmDados.empresas.clientes, status: () => cmDados.constantes.status, lado: () => cmDados.constantes.lados, evento: () => cmDados.constantes.eventos, doc: () => cmDados.constantes.docs, docstatus: () => cmDados.constantes.docStatus };
+const CM_CLASSE = { "EM ABERTO": "ab", APROVADA: "ap", PERDIDA: "pe", CANCELADA: "pe" };
+const cmPropostaPorId = id => cmDados.propostas.find(p => p.ID === id);
+const cmDoProposta = (tipo, id) => cmDados[tipo].filter(x => x.ID_PROPOSTA === id);
+const cmLerCampos = el => Object.fromEntries([...el.querySelectorAll("[data-c]")].map(c => [c.dataset.c, c.value]));
+function cmSelect(opcoes, valor) {
+  const lista = ["", ...opcoes];
+  if (valor && !opcoes.includes(valor)) lista.push(valor);
+  return h("select", {}, ...lista.map(o => h("option", { value: o, selected: o === valor }, o === "" ? "— escolha —" : opcoes.includes(o) ? o : o + " (não cadastrado)")));
+}
+// Campo do formulário; a chave fica em dataset.c para cmLerCampos
+function cmCampo([chave, rotulo, tipo = "txt"], valor) {
+  const v = valor == null ? "" : String(valor);
+  let controle;
+  if (CM_OPCOES[tipo]) controle = cmSelect(CM_OPCOES[tipo](), v);
+  else if (tipo === "area") controle = h("textarea", { rows: 3, value: v });
+  else {
+    const props = { type: tipo === "num" ? "number" : tipo === "data" ? "date" : "text", value: v };
+    if (tipo === "num") { props.min = "0"; props.step = "any"; }
+    controle = h("input", props);
+  }
+  controle.dataset.c = chave;
+  return h("label", { className: tipo === "area" || tipo === "cheio" ? "cheio" : "" }, rotulo, " ", controle);
+}
+// As seções não vêm na lista (são o maior campo): pedem-se ao abrir a proposta
+async function cmAbrirProposta(p, valores) {
+  let base = valores || {};
+  if (p) {
+    try { base = { ...p, SECOES: await api("getPropostaSecoes", p.ID) }; }
+    catch (x) { return; /* o aviso já aparece em api() */ }
+  }
+  cmAtual = p ? p.ID : "";
+  $("#cmtitulo").textContent = p ? p.REF + " · REV " + p.REV : "Nova proposta";
+  $("#cmemissao").textContent = p ? "Emitida por " + p.EMPRESA + " para " + p.CLIENTE + "." : "Escolha a empresa emissora (do grupo) e o cliente: eles aparecem em todas as telas desta proposta.";
+  $("#cmcampos").replaceChildren(...CM_CAMPOS.propostas.map(c => cmCampo(c, base[c[0]])));
+  cmEditarSecoes(cmSecoesDe(base));
+  $("#cmmotivo").value = ""; $("#cmerro").textContent = "";
+  $("#cmaprova").hidden = !(p && p.STATUS === "EM ABERTO");
+  cmExtra(p);
+  if (!$("#cmdlg").open) $("#cmdlg").showModal();
+}
+function cmRefrescar() {
+  const p = cmPropostaPorId(cmAtual);
+  if (p && $("#cmdlg").open) cmExtra(p);
+  cmDesenharLista();
+}
+function cmLinhas(tipo, linhas, texto, podeExcluir = true) {
+  if (!linhas.length) return [h("p", { className: "dica" }, "Nenhum registro ainda.")];
+  return linhas.map(x => h("div", { className: "cmlinha" }, h("span", {}, texto(x)), podeExcluir ? h("button", { type: "button", className: "sec", onclick: () => cmExcluir(tipo, x.ID) }, "Excluir") : ""));
+}
+function cmSubForm(tipo, idProposta) {
+  const caixa = h("div", { className: "lgcampos cmsub" }, ...CM_CAMPOS[tipo].map(c => cmCampo(c, "")), h("button", { type: "button", onclick: () => cmSalvarSub(tipo, caixa, idProposta) }, "+ Adicionar"));
+  return caixa;
+}
+async function cmSalvarSub(tipo, caixa, idProposta) {
+  try { cmDados = await api("salvarRegistro", tipo, { ...cmLerCampos(caixa), ID_PROPOSTA: idProposta }); cmRefrescar(); }
+  catch (x) { /* o erro já aparece no aviso de api() */ }
+}
+async function cmExcluir(tipo, id) {
+  if (!(await confirmar("Excluir este registro? Ele sai da proposta."))) return;
+  try { cmDados = await api("excluirRegistro", tipo, id); cmRefrescar(); }
+  catch (x) { /* o erro já aparece no aviso de api() */ }
+}
+function cmExtra(p) {
+  const bloco = (titulo, ...kids) => h("div", { className: "cmbloco" }, h("b", {}, titulo), ...kids);
+  if (!p) { $("#cmextra").replaceChildren(h("p", { className: "dica" }, "Salve a proposta para registrar revisões, contatos, andamento e documentos.")); return; }
+  const id = p.ID;
+  $("#cmextra").replaceChildren(
+    bloco("Revisões (a atual e as anteriores)", h("div", { className: "cmlinha" }, h("span", {}, "REV " + p.REV + " · atual · emitida em " + (p.DATA_EMISSAO ? br(p.DATA_EMISSAO) : "—") + " · " + plReais(Number(p.VALOR_TOTAL) || 0)), ""), ...cmLinhas("revisoes", cmDoProposta("revisoes", id), x => "REV " + x.REV + " · emitida em " + (x.DATA ? br(x.DATA) : "—") + " · " + plReais(Number(x.VALOR_TOTAL) || 0) + " · motivo da troca: " + (x.MOTIVO || "—"), false)),
+    bloco("Contatos (cliente e nossa equipe)", ...cmLinhas("contatos", cmDoProposta("contatos", id), x => x.LADO + ": " + x.NOME + (x.FUNCAO ? " (" + x.FUNCAO + ")" : "") + " · " + [x.TELEFONE, x.EMAIL].filter(Boolean).join(" · ")), cmSubForm("contatos", id)),
+    bloco("Andamento", ...cmLinhas("eventos", cmDoProposta("eventos", id), x => (x.DATA ? br(x.DATA) : "") + " · " + x.TIPO + ": " + x.DESCRICAO + (x.PROXIMO_PRAZO ? " · retorno em " + br(x.PROXIMO_PRAZO) : "")), cmSubForm("eventos", id)),
+    bloco("Documentos (aprovados e a aprovar)", ...cmLinhas("documentos", cmDoProposta("documentos", id), x => x.TIPO + " " + x.NUMERO + " · " + (x.VALOR ? plReais(Number(x.VALOR)) : "") + " · " + x.STATUS + (x.LINK ? " · " + x.LINK : "")), cmSubForm("documentos", id)),
+  );
+}
+// Impressão: HTML da proposta no layout da REV de exemplo (cabeçalho, data e local, destinatário, 8 seções, assinaturas)
+const cmEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const cmNumBR = v => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cmLinhasDe = t => String(t || "").split("\n").map(s => s.trim()).filter(Boolean);
+const cmListar = t => { const l = cmLinhasDe(t); return l.length ? "<ol>" + l.map(s => "<li>" + cmEsc(s) + "</li>").join("") + "</ol>" : "<p>—</p>"; };
+// Seções da proposta: lista editável (texto, lista ou tabela), na ordem da impressão. Sem seções salvas, o modelo padrão vem dos campos antigos.
+// Quadro do item 2.8 da proposta REV 06 (obrigações da contratada). Sub-itens separados por "; "
+const CM_OBRIGACOES = [
+  ["1", "Dosagem racional do concreto", "Antes da fabricação", "Laudo e Carta Traço para concreto de 40Mpa com rompimentos de no mínimo 3, 7, 14 e 28 dias"],
+  ["2", "Ensaios de caracterização dos agregados (graúdo e miúdo)", "Antes da fabricação", "Granulometria; Massa específica; Massa unitária; Absorção; Impurezas orgânicas; Teor de material pulverulento; Abrasão Los Angeles; Reação álcali-agregado; Teor de argila e torrões"],
+  ["3", "Análise da água", "Antes da fabricação", "Apresentação de Laudo de análise da água em nome da Pádua ou de terceiros com apresentação de Carta de Cessão"],
+  ["4", "Certificado de Qualidade do Cimento", "Antes da fabricação", "Ensaio físico do cimento (índice de pega)"],
+  ["5", "Certificado de Qualidade do Aditivo", "Antes da fabricação", "-"],
+  ["6", "Certificado de Qualidade do Aço", "Mensal", "Enviar de forma ordenada em book compreendendo período mensal do dia 21 do mês anterior ao dia 20 do mês corrente"],
+  ["7", "Carta traço", "Antes da fabricação", "-"],
+  ["8", "Certificados dos instrumentos calibráveis", "Antes da fabricação", "De todos os instrumentos calibráveis: balanças de agregados e prensa de concreto utilizados para rompimentos de corpos de prova"],
+  ["9", "Ensaio de módulo de elasticidade", "Envio único durante o fornecimento", "O relatório deve ser confeccionado conforme descrito na NBR 9062:2017 item 12.6"],
+  ["10", "Relatório fotográfico das etapas de execução dos serviços", "Envio único durante o fornecimento", "Serviços: armação; forma; concretagem; cura do concreto"],
+  ["11", "Etiqueta (fixa na peça) de identificação/rastreabilidade junto às peças", "Durante o fornecimento", "Informação mínima: data de fabricação; sequencial de fabricação"],
+  ["12", "Procedimento executivo de Fabricação", "Antes da fabricação", "-"],
+  ["13", "Relatório dos rompimentos dos corpos de provas das peças fabricadas", "Mensal", "Enviar de forma ordenada em book compreendendo período mensal do dia 21 do mês anterior ao dia 20 do mês corrente"],
+  ["14", "Cronograma de rupturas dos corpos de prova", "Durante o fornecimento", "Enviar cronograma de rupturas de acordo com cronograma de concretagem"],
+];
+function cmSecoesPadrao(p) {
+  const vol = p.VOLUME_M3 ? cmNumBR(p.VOLUME_M3) + " m³" : "";
+  const valM3 = p.VALOR_M3 ? "R$ " + cmNumBR(p.VALOR_M3) : "";
+  const total = p.VALOR_TOTAL !== "" && p.VALOR_TOTAL != null ? p.VALOR_TOTAL : (p.VOLUME_M3 && p.VALOR_M3 ? Number(p.VOLUME_M3) * Number(p.VALOR_M3) : "");
+  const fim = p.DATA_EMISSAO && p.VALIDADE_DIAS ? plSoma(p.DATA_EMISSAO, Number(p.VALIDADE_DIAS)) : "";
+  const prazos = [p.PRAZO_FABRICACAO_DIAS && "Fabricação e transporte: " + p.PRAZO_FABRICACAO_DIAS + " dias corridos.", p.PRAZO_INICIO_DIAS && "Início das entregas: " + p.PRAZO_INICIO_DIAS + " dias corridos após o contrato."].filter(Boolean).join("\n");
+  return [
+    { t: "Objeto", k: "texto", v: p.TIPO_SERVICO || "" },
+    { t: "Preço", k: "tabela", c: ["Volume previsto", "Valor do m³", "Valor total"], l: [[vol, valM3, total !== "" ? "R$ " + cmNumBR(total) : ""]] },
+    { t: "Fornecimento da contratada", k: "lista", v: p.ESCOPO_CONTRATADA || "" },
+    { t: "Responsabilidade pela apresentação do controle e ensaios dos agregados do concreto", k: "tabela", c: ["Nº", "Obrigações da Contratada", "Periodicidade", "Observações"], l: CM_OBRIGACOES.map(r => [...r]) },
+    { t: "Fornecimento do contratante", k: "lista", v: p.ESCOPO_CONTRATANTE || "" },
+    { t: "Pagamento", k: "lista", v: p.PAGAMENTO || "" },
+    { t: "Prazos", k: "lista", v: prazos },
+    { t: "Condições gerais", k: "lista", v: p.CONDICOES || "" },
+    { t: "Validade", k: "texto", v: p.VALIDADE_DIAS ? "Proposta válida por " + p.VALIDADE_DIAS + " dias" + (fim ? ", até " + br(fim) : "") + "." : "" },
+  ];
+}
+function cmSecoesDe(p) {
+  if (p.SECOES) {
+    try { const s = JSON.parse(p.SECOES); if (Array.isArray(s)) return s; } catch (e) { /* seções salvas inválidas: volta ao modelo padrão */ }
+  }
+  return cmSecoesPadrao(p);
+}
+const cmSecaoHtml = (n, s) => {
+  const corpo = s.k === "tabela" ? cmTabelaHtml(s) : s.k === "lista" ? cmListar(s.v) : "<p>" + cmEsc(s.v).replace(/\n/g, "<br>") + "</p>";
+  return "<h2>" + n + ". " + cmEsc(s.t) + "</h2>" + corpo;
+};
+const cmTabelaHtml = s => "<table><tr>" + s.c.map(c => "<th>" + cmEsc(c) + "</th>").join("") + "</tr>" + s.l.map(r => "<tr>" + r.map(v => "<td>" + cmEsc(v) + "</td>").join("") + "</tr>").join("") + "</table>";
+function cmHtmlProposta(p) {
+  const contatos = p.ID ? cmDoProposta("contatos", p.ID) : [];
+  const cliente = contatos.find(c => c.LADO === "CLIENTE"), nosso = contatos.find(c => c.LADO === "NOSSO");
+  const cab = cmLinhasDe(p.CABECALHO || p.EMPRESA);
+  const corpo = cmSecoesDe(p).map((s, i) => cmSecaoHtml(i + 1, s)).join("");
+  const local = [p.LOCAL_EMISSAO, p.DATA_EMISSAO ? br(p.DATA_EMISSAO) : ""].filter(Boolean).join(", ");
+  const destinatario = "<p><b>" + cmEsc(p.CLIENTE || "—") + "</b>" + (cliente ? "<br>A/C: " + cmEsc(cliente.NOME) + (cliente.FUNCAO ? " (" + cmEsc(cliente.FUNCAO) + ")" : "") + [cliente.TELEFONE && "Fone: " + cmEsc(cliente.TELEFONE), cliente.EMAIL && "E-mail: " + cmEsc(cliente.EMAIL)].filter(Boolean).map(x => "<br>" + x).join("") : "") + "</p>";
+  const obra = "<p><b>Obra:</b> " + cmEsc(p.OBRA || "—") + "</p>";
+  const assinaturaNossa = "<div class=\"assina\"><div><b>" + cmEsc(p.EMPRESA || "") + "</b><br>" + cmEsc(p.RESPONSAVEL || "") + (nosso ? "<br>" + [nosso.TELEFONE, nosso.EMAIL].filter(Boolean).map(cmEsc).join(" · ") : "") + "</div>"
+    + "<div><b>De acordo: " + cmEsc(p.CLIENTE || "") + "</b><br>Nome:<br>Cargo:<br>Data:</div></div>";
+  return "<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><title>" + cmEsc(p.REF) + " REV " + cmEsc(p.REV) + "</title><style>"
+    + "@page{size:A4;margin:16mm 18mm 20mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#111;line-height:1.45;margin:0}"
+    + ".cab{border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:14px}.cab b{font-size:13pt}"
+    + ".ref{display:flex;justify-content:space-between;margin:10px 0 14px}"
+    + "h2{font-size:11pt;margin:14px 0 4px;border-bottom:1px solid #bbb;padding-bottom:2px}"
+    + "ol,ul{margin:4px 0 4px 18px;padding:0}table{border-collapse:collapse;width:100%;margin:4px 0}td,th{border:1px solid #999;padding:4px 6px;text-align:left}"
+    + ".assina{display:flex;gap:40px;margin-top:36px}.assina div{flex:1;border-top:1px solid #222;padding-top:4px;min-height:70px}"
+    + ".rodape{position:fixed;bottom:0;left:0;right:0;font-size:8pt;color:#555;border-top:1px solid #bbb;padding-top:3px}"
+    + "@media screen{body{max-width:190mm;margin:16px auto;padding:0 6px;box-sizing:border-box}.rodape{position:static;margin-top:24px}}</style></head><body>"
+    + "<div class=\"cab\">" + cab.map((l, i) => (i === 0 ? "<b>" + cmEsc(l) + "</b>" : "<div>" + cmEsc(l) + "</div>")).join("") + "</div>"
+    + "<div class=\"ref\"><span><b>Ref.:</b> " + cmEsc(p.REF || "—") + " · REV " + cmEsc(p.REV || "—") + "</span><span>" + cmEsc(local) + "</span></div>"
+    + destinatario + obra + corpo + assinaturaNossa
+    + "<div class=\"rodape\">" + cmEsc(p.EMPRESA || "") + " · Ref. " + cmEsc(p.REF || "") + " · REV " + cmEsc(p.REV || "") + "</div></body></html>";
+}
+// Visualização dentro do app (quadro com a folha A4); a impressão sai daqui, sem janela extra
+function cmVisualizar(p) {
+  $("#cmvisframe").srcdoc = cmHtmlProposta(p);
+  $("#cmvis").showModal();
+}
+$("#cmvisimprimir").onclick = () => $("#cmvisframe").contentWindow.print();
+$("#cmvisfechar").onclick = () => $("#cmvis").close();
+
+// Editor das seções: texto, lista (um item por linha) ou tabela editável; tudo em cmSecoes, enviado como JSON
+let cmSecoes = [];
+function cmEditarSecoes(nova) { cmSecoes = nova; cmDesenharSecoes(); }
+function cmAtualizarSecao(i, mudanca) { cmSecoes = cmSecoes.map((s, j) => (j === i ? { ...s, ...mudanca } : s)); }
+function cmEditarTabela(i, fn) { cmSecoes = cmSecoes.map((s, j) => (j === i ? fn(s) : s)); }
+function cmTrocarTipo(s, k) {
+  if (k === s.k) return s;
+  return k === "tabela" ? { t: s.t, k, c: ["Item", "Valor"], l: [["", ""]] } : { t: s.t, k, v: s.k === "tabela" ? "" : s.v };
+}
+function cmCelula(valor, aoMudar) { const el = h("input", { type: "text", value: valor }); el.oninput = e => aoMudar(e.target.value); return el; }
+// Célula do corpo: área de texto que quebra linha, para o conteúdo longo aparecer inteiro
+function cmCelulaArea(valor, aoMudar) {
+  const linhas = Math.min(12, Math.max(2, Math.ceil(String(valor).length / 20)));
+  const el = h("textarea", { rows: linhas, value: valor }); el.oninput = e => aoMudar(e.target.value); return el;
+}
+function cmTabelaEditor(s, i) {
+  const apagarColuna = j => () => cmEditarSecoes(cmSecoes.map((t, k) => (k === i ? { ...t, c: t.c.filter((_, n) => n !== j), l: t.l.map(r => r.filter((_, n) => n !== j)) } : t)));
+  const apagarLinha = r => () => cmEditarSecoes(cmSecoes.map((t, k) => (k === i ? { ...t, l: t.l.filter((_, q) => q !== r) } : t)));
+  // Largura de cada coluna pelo tamanho do conteúdo (texto mais longo = coluna mais larga), sem mínimo fixo
+  // +22: espaço para o título do cabeçalho e o botão × não ficarem cortados
+  const pesos = s.c.map((col, j) => 22 +Math.min(80, Math.max(8, String(col).length, ...s.l.map(r => String(r[j] || "").length))));
+  const soma = pesos.reduce((a, b) => a + b, 0);
+  const cabecalho = s.c.map((col, j) => {
+    const th = h("th", {}, h("div", { className: "cmthcel" }, cmCelula(col, v => cmEditarTabela(i, t => ({ ...t, c: t.c.map((x, k) => (k === j ? v : x)) }))), s.c.length > 1 ? h("button", { type: "button", className: "sec", title: "Remover coluna", onclick: apagarColuna(j) }, "×") : ""));
+    th.style.width = (pesos[j] / soma * 100).toFixed(1) + "%";
+    th.style.minWidth = "100px"; // cabeçalho curto (ex.: Nº) não fica cortado
+    return th;
+  });
+  const linhas = s.l.map((linha, r) => h("tr", {}, ...linha.map((val, j) => h("td", {}, cmCelulaArea(val, v => cmEditarTabela(i, t => ({ ...t, l: t.l.map((lr, q) => (q === r ? lr.map((x, n) => (n === j ? v : x)) : lr)) }))))), h("td", {}, h("button", { type: "button", className: "sec", onclick: apagarLinha(r) }, "×"))));
+  return h("div", {},
+    h("div", { className: "cmtabbox" }, h("table", { className: "cmtab" }, h("thead", {}, h("tr", {}, ...cabecalho, h("th", {}, ""))), h("tbody", {}, ...linhas))),
+    h("div", { className: "barra" },
+      h("button", { type: "button", className: "sec", onclick: () => cmEditarSecoes(cmSecoes.map((t, k) => (k === i ? { ...t, c: [...t.c, "Coluna"], l: t.l.map(r => [...r, ""]) } : t))) }, "+ Coluna"),
+      h("button", { type: "button", className: "sec", onclick: () => cmEditarSecoes(cmSecoes.map((t, k) => (k === i ? { ...t, l: [...t.l, t.c.map(() => "")] } : t))) }, "+ Linha")));
+}
+function cmSecaoEditor(s, i) {
+  const titulo = h("input", { type: "text", value: s.t, maxLength: 120 });
+  titulo.oninput = e => cmAtualizarSecao(i, { t: e.target.value });
+  const tipo = h("select", {}, ...[["texto", "Texto"], ["lista", "Lista"], ["tabela", "Tabela"]].map(([v, r]) => h("option", { value: v, selected: v === s.k }, r)));
+  tipo.onchange = e => cmEditarSecoes(cmSecoes.map((x, j) => (j === i ? cmTrocarTipo(x, e.target.value) : x)));
+  const mover = d => () => { const k = i + d; if (k < 0 || k >= cmSecoes.length) return; const nova = cmSecoes.slice(); [nova[i], nova[k]] = [nova[k], nova[i]]; cmEditarSecoes(nova); };
+  const cabeca = h("div", { className: "cmsechead" }, h("b", {}, (i + 1) + "."), titulo, tipo,
+    h("button", { type: "button", className: "sec", onclick: mover(-1) }, "↑"),
+    h("button", { type: "button", className: "sec", onclick: mover(1) }, "↓"),
+    h("button", { type: "button", className: "sec", onclick: () => cmEditarSecoes(cmSecoes.filter((_, j) => j !== i)) }, "Remover"));
+  let corpo;
+  if (s.k === "tabela") corpo = cmTabelaEditor(s, i);
+  else {
+    corpo = h("textarea", { rows: 3, value: s.v, placeholder: s.k === "lista" ? "Um item por linha" : "Texto do parágrafo" });
+    corpo.oninput = e => cmAtualizarSecao(i, { v: e.target.value });
+  }
+  return h("div", { className: "cmsec" }, cabeca, corpo);
+}
+function cmDesenharSecoes() {
+  $("#cmsecoes").replaceChildren(
+    h("p", { className: "dica" }, "Conteúdo da proposta, na ordem da impressão. Lista: um item por linha. Tabela: edite colunas e linhas. Depois de emitida, mudar o conteúdo exige nova REV."),
+    ...cmSecoes.map((s, i) => cmSecaoEditor(s, i)),
+    h("div", { className: "barra" }, h("button", { type: "button", className: "sec", onclick: () => cmEditarSecoes([...cmSecoes, { t: "Nova seção", k: "texto", v: "" }]) }, "+ Seção")));
+}
+// Validade só importa para proposta em aberto
+function cmValidade(p) {
+  if (p.STATUS !== "EM ABERTO") return "";
+  if (!p.DATA_EMISSAO || !p.VALIDADE_DIAS) return "validade não informada";
+  const fim = plSoma(p.DATA_EMISSAO, Number(p.VALIDADE_DIAS));
+  const dias = Math.round((new Date(fim + "T12:00:00") - new Date(hoje + "T12:00:00")) / 86400000);
+  return dias >= 0 ? "vence em " + dias + " dia(s), " + br(fim) : "vencida em " + br(fim);
+}
+function cmCard(p) {
+  const prox = cmDoProposta("eventos", p.ID).map(e => e.PROXIMO_PRAZO).filter(Boolean).sort()[0];
+  return h("div", { className: "lgcard cmcard" },
+    h("div", { className: "cmtopo" }, h("b", {}, p.REF + " · REV " + p.REV), h("span", { className: "cmpill " + (CM_CLASSE[p.STATUS] || "") }, p.STATUS)),
+    h("div", {}, p.OBRA || "—"),
+    h("div", { className: "cmquem" }, h("span", {}, "Emitida por "), h("b", {}, p.EMPRESA || "—"), h("span", {}, " para "), h("b", {}, p.CLIENTE || "—")),
+    h("div", {}, plReais(Number(p.VALOR_TOTAL) || 0) + (p.VOLUME_M3 ? " · " + p.VOLUME_M3 + " m³" : "") + (p.VALOR_M3 ? " · " + plReais(Number(p.VALOR_M3)) + "/m³" : "")),
+    h("div", { className: "dica" }, [cmValidade(p), prox ? "próximo retorno em " + br(prox) : "", p.RESPONSAVEL || ""].filter(Boolean).join(" · ")),
+    h("button", { type: "button", className: "sec", onclick: () => cmAbrirProposta(p) }, "Abrir ›"));
+}
+function cmDesenharResumo() {
+  const soma = ps => plSomar(ps.map(p => Number(p.VALOR_TOTAL) || 0));
+  const linha = e => {
+    const ps = cmDados.propostas.filter(p => p.EMPRESA === e), ab = ps.filter(p => p.STATUS === "EM ABERTO"), ap = ps.filter(p => p.STATUS === "APROVADA");
+    return h("tr", {}, h("td", { className: "el" }, e), h("td", {}, ab.length + " · " + plReais(soma(ab))), h("td", {}, ap.length + " · " + plReais(soma(ap))), h("td", {}, String(ps.length - ab.length - ap.length)));
+  };
+  $("#cmresumo").replaceChildren(
+    h("thead", {}, h("tr", {}, h("th", {}, "Empresa emissora"), h("th", {}, "Em aberto (qtd · R$)"), h("th", {}, "Aprovadas (qtd · R$)"), h("th", {}, "Perdidas / canceladas"))),
+    h("tbody", {}, ...cmDados.empresas.grupo.map(linha)));
+}
+function cmDesenharLista() {
+  if (!cmDados) return;
+  const st = $("#cmstatus").value, emp = $("#cmemp").value, q = $("#cmbusca").value.trim().toUpperCase();
+  const lista = cmDados.propostas
+    .filter(p => (!st || p.STATUS === st) && (!emp || p.EMPRESA === emp) && (!q || [p.REF, p.OBRA, p.CLIENTE].some(x => String(x || "").toUpperCase().includes(q))))
+    .sort((a, b) => String(b.DATA_EMISSAO).localeCompare(String(a.DATA_EMISSAO)));
+  $("#cmcont").textContent = lista.length + " de " + cmDados.propostas.length + " propostas";
+  $("#cmlista").replaceChildren(...lista.map(cmCard));
+  cmDesenharResumo();
+}
+function cmDesenharKickoff() {
+  const aprovadas = cmDados.propostas.filter(p => p.STATUS === "APROVADA");
+  if (!aprovadas.length) { $("#cmkolista").replaceChildren(h("p", { className: "dica" }, "Nenhuma proposta aprovada ainda. Aprove uma proposta na tela Propostas.")); return; }
+  $("#cmkolista").replaceChildren(...aprovadas.map(p => {
+    const itens = cmDoProposta("kickoff", p.ID), feitos = itens.filter(k => k.STATUS === "FEITO").length;
+    return h("div", { className: "lgcard cmcard" },
+      h("div", { className: "cmtopo" }, h("b", {}, "Obra " + (p.OBRA_ABREV || "—") + " · " + p.REF), h("span", { className: "cmpill ap" }, feitos + " de " + itens.length + " feitos")),
+      h("div", {}, p.OBRA),
+      h("div", { className: "dica" }, "Emitida por " + p.EMPRESA + " para " + p.CLIENTE),
+      ...itens.map(k => cmKickoffLinha(k, p)));
+  }));
+}
+function cmKickoffLinha(k, p) {
+  const marcar = e => cmSalvarKick(k, p, { STATUS: e.target.checked ? "FEITO" : "PENDENTE" });
+  const campo = (tipo, valor, mudar) => { const el = h("input", { type: tipo, value: valor || "" }); el.onchange = e => mudar(e.target.value); return el; };
+  return h("div", { className: "cmlinha" },
+    h("label", {}, h("input", { type: "checkbox", checked: k.STATUS === "FEITO", onchange: marcar }), " " + k.ITEM),
+    campo("text", k.RESPONSAVEL, v => cmSalvarKick(k, p, { RESPONSAVEL: v })),
+    campo("date", k.PRAZO, v => cmSalvarKick(k, p, { PRAZO: v })));
+}
+async function cmSalvarKick(k, p, mudanca) {
+  const reg = { ID_PROPOSTA: p.ID, ITEM: k.ITEM, RESPONSAVEL: k.RESPONSAVEL, PRAZO: k.PRAZO, STATUS: k.STATUS, OBS: k.OBS, ...mudanca };
+  try { cmDados = await api("salvarRegistro", "kickoff", reg, k.ID); cmDesenharKickoff(); }
+  catch (x) { cmDesenharKickoff(); /* o erro já aparece no aviso de api() */ }
+}
+async function cmAbrir(id) {
+  cmDados = await api("getComercial");
+  $("#cmemp").replaceChildren(h("option", { value: "" }, "Todas as empresas"), ...cmDados.empresas.grupo.map(e => h("option", { value: e }, e)));
+  if (id === "cmkickoff") cmDesenharKickoff(); else cmDesenharLista();
+}
+$("#cmstatus").onchange = cmDesenharLista;
+$("#cmemp").onchange = cmDesenharLista;
+$("#cmbusca").oninput = cmDesenharLista;
+$("#cmnova").onclick = () => cmAbrirProposta(null, { STATUS: "EM ABERTO" });
+$("#cmexemplo").onclick = () => cmAbrirProposta(null, CM_EXEMPLO);
+$("#cmfechar").onclick = () => $("#cmdlg").close();
+// Imprime o que está no formulário (mesmo sem salvar); os contatos e a REV vêm da proposta salva
+$("#cmimprimir").onclick = () => cmVisualizar({ ...cmLerCampos($("#cmcampos")), ID: cmAtual, SECOES: JSON.stringify(cmSecoes) });
+$("#cmform").onsubmit = async e => {
+  e.preventDefault(); $("#cmerro").textContent = "";
+  const antes = new Set(cmDados.propostas.map(p => p.ID));
+  try {
+    cmDados = await api("salvarRegistro", "propostas", { ...cmLerCampos($("#cmcampos")), SECOES: JSON.stringify(cmSecoes) }, cmAtual, $("#cmmotivo").value);
+    const salva = cmAtual ? cmPropostaPorId(cmAtual) : cmDados.propostas.find(p => !antes.has(p.ID));
+    cmAbrirProposta(salva);
+    cmDesenharLista();
+    aviso("Proposta salva.");
+  } catch (x) { $("#cmerro").textContent = x.message; }
+};
+$("#cmaprovar").onclick = async () => {
+  $("#cmerro").textContent = "";
+  try {
+    cmDados = await api("aprovarProposta", cmAtual, $("#cmobra").value);
+    $("#cmdlg").close(); cmDesenharLista();
+    aviso("Proposta aprovada. Kick-off criado.");
+  } catch (x) { $("#cmerro").textContent = x.message; }
+};
+
 // ---- MÓDULO ENGENHARIA: cadastro de obras. As regras (código, exclusão só sem apontamento, finalizar) ficam no servidor; aqui só a tela ----
 let enObras = null, enOrig = "", enSel = new Set(); // enSel: abreviações marcadas para o lote
 const enSit = o => (o.ATIVA === "NÃO" ? "fin" : "at"), enAb = o => String(o["ABREVIAÇÃO"]).trim(); // linhas da aba Obras; abreviação da obra aberta no diálogo ("" = nova)
@@ -4749,7 +5328,7 @@ $("#enform").onsubmit = async e => {
 
 // ---- painel "O que a equipe fez" (ADMIN, tela inicial) ----
 const fmtDH = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7) + " " + iso.slice(11, 16);
-const ATV_MODULO = { apontamento: "Apontamento", concreto: "Concreto", logistica: "Logística", qualidade: "Qualidade", engenharia: "Engenharia" };
+const ATV_MODULO = { apontamento: "Apontamento", concreto: "Concreto", logistica: "Logística", qualidade: "Qualidade", engenharia: "Engenharia", planejamento: "Planejamento", comercial: "Comercial" };
 const atvVerTudoBtn = () => h("button", { type: "button", className: "lnk", onclick: atvVerTudo }, "Ver tudo");
 function atvDesenhar(r) {
   const box = $("#atv"), pessoas = resumirAtividades(r.itens), s = selosAtiv(r.porModulo);
@@ -4786,8 +5365,19 @@ $("#atvfechar").onclick = () => $("#atvdlg").close();
 
 // ---- versão e novidades ----
 // A cada publicação: nova VERSAO (formato v1.DDMMAA, pedido do idealizador; 2ª do dia = "-2") e uma entrada no topo de NOVIDADES.
-const VERSAO = "v1.031226-30";
+const VERSAO = "v1.031226-41";
 const NOVIDADES = [
+  ["v1.031226-41", "07/12/2026", ["Comercial: a lista de propostas carrega mais rápido (as seções só são pedidas ao abrir a proposta); validação de data corrigida, que aceitava datas inexistentes."]],
+  ["v1.031226-40", "07/12/2026",["Comercial: largura das colunas das tabelas da proposta segue o tamanho do conteúdo (coluna do número estreita, observações largas)."]],
+  ["v1.031226-39", "07/12/2026",["Comercial: células da tabela das seções agora quebram linha, para o texto longo aparecer inteiro."]],
+  ["v1.031226-38", "07/12/2026",["Comercial: layout do editor de seções e das tabelas ajustado para caber na tela (botões de remover coluna visíveis); visualização da impressão sem rodapé sobreposto ao texto."]],
+  ["v1.031226-37", "07/12/2026",["Comercial: quadro de obrigações da contratada (item 2.8 da REV 06) no modelo da proposta, editável como tabela. Botão Visualizar impressão no topo do formulário."]],
+  ["v1.031226-36", "07/12/2026",["Comercial: seções da proposta editáveis (texto, lista ou tabela), em quantas forem preciso; visualização da impressão dentro do app antes de imprimir. Mudar o conteúdo de uma proposta emitida exige nova REV, e o histórico guarda as seções de cada REV."]],
+  ["v1.031226-35", "07/12/2026",["Comercial: impressão/PDF da proposta no layout da REV de exemplo (cabeçalho da emissora, destinatário, 8 seções e assinaturas). Revisão atual aparece no histórico; valores e condições só mudam com nova REV, e REV usada não volta."]],
+  ["v1.031226-34", "07/12/2026",["Comercial: propostas em aberto (com empresa emissora e cliente), revisões com motivo, andamento, contatos, documentos e aprovação que abre o kick-off da obra. Proposta de exemplo REV 06 para editar."]],
+  ["v1.031226-33", "07/12/2026", ["Apontamento: as abas Equipes e Cadastros podem ser exportadas em Excel ou em imagem (PNG)."]],
+  ["v1.031226-32", "07/12/2026", ["Planejamento: novo módulo com a grade diária por peça (planejado editável por dia, realizado automático da concretagem e da qualidade, e valor em R$ por dia e por semana). Perfil PLANEJAMENTO."]],
+  ["v1.031226-31", "07/12/2026", ["Início: novo cartão Financeiro (em breve), com ícone em vermelho."]],
   ["v1.031226-30", "07/12/2026", ["Início: novos cartões Administração e Planejamento (em breve), com ícones próprios."]],
   ["v1.031226-29", "07/12/2026", ["Resumo: nas faltas da lista de ausências aparece, em cinza, a equipe de cada pessoa."]],
   ["v1.031226-28", "04/12/2026", ["Apontamento Frota: removido o campo de motorista padrão; as atividades novas continuam já vindo com o motorista do dia."]],
